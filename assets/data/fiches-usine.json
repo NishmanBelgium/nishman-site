@@ -1,9 +1,21 @@
 {
- "_source": "NISHMAN Ürün Bilgileri Kataloğu (usine, turc, 29 novembre 2026) — traduit et apparié par EAN. NE CONTIENT AUCUNE COMPOSITION : le document source n'est pas une liste INCI.",
+ "_source": "NISHMAN Ürün Bilgileri Kataloğu (usine, turc, 29 novembre 2026), traduit et apparié par EAN sur trois preuves : la photo produit, la contenance et le code de référence. NE CONTIENT AUCUNE COMPOSITION : le document source est compilé à partir des visuels et n'est pas une liste INCI.",
  "fiches": {
+  "8681665066826": {
+   "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux mouillés, humides ou secs, puis donnez la forme voulue.",
+   "type": "Cire crème à l'aspect naturel"
+  },
   "8681665066840": {
    "mode_emploi": "Pompez une petite quantité dans la paume. Répartissez uniformément sur la peau fraîchement rasée. Massez doucement le visage et le cou. Peut aussi se réappliquer dans la journée pour raviver le parfum.",
    "type": "Crème et eau de Cologne 2 en 1"
+  },
+  "8682035080152": {
+   "mode_emploi": "Vaporisez légèrement sur une barbe et une moustache propres et sèches. Répartissez uniformément à la main ou au peigne, puis coiffez à votre goût.",
+   "type": "Spray de soin et de parfum sans alcool"
+  },
+  "8682035080169": {
+   "mode_emploi": "Vaporisez légèrement sur une barbe et une moustache propres et sèches. Répartissez uniformément à la main ou au peigne, puis coiffez à votre goût.",
+   "type": "Spray de soin et de parfum sans alcool"
   },
   "8682035080176": {
    "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
@@ -21,6 +33,14 @@
    },
    "type": "Eau de Cologne en spray"
   },
+  "8682035080183": {
+   "mode_emploi": "Agitez bien. Appliquez à 25–30 cm sur la coiffure terminée. À utiliser en fin de coiffage, comme spray fixant.",
+   "type": "Spray de finition à tenue très forte"
+  },
+  "8682035080411": {
+   "mode_emploi": "Prélevez une petite quantité. Répartissez entre les paumes. Écartez les mains en étirant le produit pour former les fils caractéristiques. Appliquez sur cheveux secs ou humides, puis coiffez.",
+   "type": "Cire Spider, effet fibreux"
+  },
   "8682035080794": {
    "mode_emploi": "Nettoyez et séchez la peau. Appliquez une petite quantité sur les mains et le visage. Massez doucement jusqu'à absorption.",
    "type": "Crème de soin hydratante quotidienne"
@@ -37,6 +57,14 @@
    "mode_emploi": "Prélevez une petite quantité du bout des doigts. Assouplissez le produit en le travaillant entre les paumes. Répartissez de l'arrière vers l'avant sur cheveux secs ou légèrement humides, puis coiffez.",
    "type": "Cire mate à tenue forte et souple"
   },
+  "8682035081081": {
+   "mode_emploi": "Prélevez une petite quantité du bout des doigts. Assouplissez le produit en le travaillant entre les paumes. Répartissez de l'arrière vers l'avant sur cheveux secs ou légèrement humides, puis coiffez.",
+   "type": "Cire mate à contrôle maximal"
+  },
+  "8682035081098": {
+   "mode_emploi": "Prélevez une petite quantité du bout des doigts. Assouplissez le produit en le travaillant entre les paumes. Répartissez de l'arrière vers l'avant sur cheveux secs ou légèrement humides, puis coiffez.",
+   "type": "Pâte fibreuse mate à tenue forte"
+  },
   "8682035081326": {
    "mode_emploi": "Prélevez une petite quantité du bout des doigts. Assouplissez le produit en le travaillant entre les paumes. Répartissez de l'arrière vers l'avant sur cheveux secs ou légèrement humides, puis coiffez.",
    "type": "Cire mate à tenue moyenne et souple"
@@ -44,6 +72,9 @@
   "8682035081616": {
    "mode_emploi": "Versez une petite quantité de gel dans la paume. Répartissez entre les deux mains. Appliquez uniformément des racines aux pointes, sur cheveux humides ou secs. Coiffez aux doigts ou au peigne. Pour une tenue et un volume maximum, appliquez sur cheveux humides ; une quantité excessive peut rigidifier la coiffure.",
    "type": "Gel coiffant à tenue très forte"
+  },
+  "8682035081722": {
+   "type": "Gel de rasage Fresh Active / Gold One"
   },
   "8682035081739": {
    "mode_emploi": "Saupoudrez les fibres sur les zones à densifier. Fixez avec une quantité suffisante de spray fixant. Lavez au shampoing pour éliminer le produit.",
@@ -102,6 +133,14 @@
   "8682035082910": {
    "mode_emploi": "Appliquez la cire sur les cheveux et coiffez à votre goût.",
    "type": "Cire colorante à tenue légère"
+  },
+  "8682035082989": {
+   "type": "Peigne NISHMAN Collection 046"
+  },
+  "8682035083504": {
+   "mode_emploi": "Appliquez sur cheveux humides. Faites mousser en massant, puis rincez soigneusement. Terminez le soin par un après-shampoing.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Shampoing de soin pour cheveux abîmés"
   },
   "8682035083658": {
    "mode_emploi": "Prélevez une petite quantité. Répartissez entre les paumes. Écartez les mains en étirant le produit pour former les fils caractéristiques. Appliquez sur cheveux secs ou humides, puis coiffez.",
@@ -251,6 +290,10 @@
    "mode_emploi": "Appliquez une petite quantité sur les mains et le visage. Massez doucement jusqu'à absorption.",
    "type": "Crème de soin hydratante quotidienne"
   },
+  "8682035084143": {
+   "mode_emploi": "Répartissez une petite quantité de produit entre les paumes. Appliquez sur cheveux humides. Laissez poser 5 à 10 minutes, puis rincez soigneusement. Usage conseillé : une à deux fois par semaine.",
+   "type": "Masque de soin riche et crémeux"
+  },
   "8682035084518": {
    "mode_emploi": "Appliquez sur cheveux secs. Agitez légèrement le flacon et saupoudrez une petite quantité sur les cheveux. Répartissez aux doigts en soulevant la racine, puis donnez la forme voulue.",
    "notes": {
@@ -273,6 +316,12 @@
     ]
    },
    "type": "Poudre coiffante"
+  },
+  "8682035084525": {
+   "type": "Masque visage peel-off"
+  },
+  "8682035084532": {
+   "type": "Masque visage peel-off"
   },
   "8682035084549": {
    "type": "Masque visage peel-off"
@@ -315,9 +364,24 @@
   "8682035084839": {
    "type": "Coffret soin et coiffage du cheveu"
   },
+  "8682035084846": {
+   "type": "Coffret coiffage et soin après-rasage"
+  },
+  "8682035085072": {
+   "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
+   "type": "Coiffant souple à tenue moyenne"
+  },
   "8682035085089": {
    "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
    "type": "Coiffant mat à tenue moyenne"
+  },
+  "8682035085096": {
+   "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
+   "type": "Coiffant à tenue forte et grand volume"
+  },
+  "8682035085775": {
+   "mode_emploi": "Prélevez une petite quantité de Black Gel. Appliquez uniformément sur les zones blanches ou grises, puis peignez et coiffez à votre goût. Lavez au shampoing pour éliminer le produit.",
+   "type": "Gel colorant et coiffant"
   },
   "8682035085799": {
    "mode_emploi": "Agitez bien. Pompez une petite quantité de mousse dans la main. Répartissez uniformément des racines aux pointes, sur cheveux humides ou secs. Coiffez aux doigts ou au peigne.",
@@ -327,9 +391,21 @@
    "mode_emploi": "Prélevez une petite quantité du bout des doigts. Assouplissez le produit en le travaillant entre les paumes. Répartissez de l'arrière vers l'avant sur cheveux secs ou légèrement humides, puis coiffez.",
    "type": "Coiffant mat à tenue forte"
   },
+  "8682035086444": {
+   "mode_emploi": "Coiffez à votre goût, puis vaporisez légèrement par-dessus.",
+   "type": "Spray de finition nourrissant et hydratant"
+  },
+  "8682035087502": {
+   "mode_emploi": "Appliquez sur cheveux mouillés ou secs, puis coiffez.",
+   "type": "Pommade coiffante"
+  },
   "8682035087984": {
    "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
    "type": "Cire à l'eau coiffante"
+  },
+  "8682035087991": {
+   "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
+   "type": "Coiffant à l'argile mate, tenue forte"
   },
   "8682035088004": {
    "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
@@ -399,6 +475,10 @@
    "mode_emploi": "Prélevez une petite quantité et répartissez-la entre les mains. Appliquez uniformément sur cheveux secs ou essorés à la serviette. Coiffez aux doigts.",
    "type": "Cire mate à tenue forte"
   },
+  "8682035088233": {
+   "mode_emploi": "Agitez jusqu'à ce que les deux phases se mélangent. Vaporisez sur cheveux et barbe humides. Peignez et coiffez. Ne rincez pas.",
+   "type": "Spray de soin biphasé sans rinçage"
+  },
   "8682035088455": {
    "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
    "type": "Cire à l'eau coiffante"
@@ -427,6 +507,14 @@
    "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
    "type": "Cire à l'eau coiffante"
   },
+  "8682035088523": {
+   "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux mouillés, humides ou secs, puis donnez la forme voulue.",
+   "type": "Cire crème à l'aspect naturel"
+  },
+  "8682035088547": {
+   "mode_emploi": "Prélevez une petite quantité. Répartissez entre les paumes. Écartez les mains en étirant le produit pour former les fils caractéristiques. Appliquez sur cheveux secs ou humides, puis coiffez.",
+   "type": "Cire Spider, effet fibreux"
+  },
   "8682035088554": {
    "mode_emploi": "Prélevez une petite quantité. Répartissez entre les paumes. Écartez les mains en étirant le produit pour former les fils caractéristiques. Appliquez sur cheveux secs ou humides, puis coiffez.",
    "type": "Cire Spider, effet fibreux"
@@ -447,6 +535,49 @@
    "mode_emploi": "Rincez la peau après le rasage. Appliquez sur le visage et le cou, puis massez doucement jusqu'à absorption. Convient au soin quotidien après le rasage.",
    "type": "Crème et eau de Cologne 2 en 1"
   },
+  "8682035088851": {
+   "mode_emploi": "Appliquez sur cheveux secs. Agitez légèrement le flacon et saupoudrez une petite quantité sur les cheveux. Répartissez aux doigts en soulevant la racine, puis donnez la forme voulue.",
+   "notes": {
+    "Notes de tête": [
+     "orange",
+     "pamplemousse",
+     "ananas"
+    ],
+    "Notes de cœur": [
+     "rose",
+     "myrrhe"
+    ],
+    "Notes de fond": [
+     "gousse de vanille",
+     "fève tonka",
+     "accord barbe à papa",
+     "bois de santal",
+     "cèdre",
+     "musc animal"
+    ]
+   },
+   "type": "Poudre coiffante"
+  },
+  "8682035088875": {
+   "type": "Gel de rasage hydratant et rafraîchissant"
+  },
+  "8682035088899": {
+   "type": "Gel de rasage Fresh Active / Easy Shave"
+  },
+  "8682035088912": {
+   "mode_emploi": "Appliquez sur cheveux humides ou mouillés. Faites mousser en massant, puis rincez soigneusement. Terminez le soin par un après-shampoing.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Shampoing de soin pour cheveux abîmés"
+  },
+  "8682035089254": {
+   "mode_emploi": "Humidifiez à l'eau tiède la zone à raser. Appliquez le gel en massant doucement. Rasez-vous avec une lame propre et bien affûtée. Rincez la peau à l'eau fraîche.",
+   "type": "Gel de rasage Fresh Active / Easy Shave"
+  },
+  "8682035089964": {
+   "mode_emploi": "Versez une petite quantité de gel dans la paume. Appliquez sur cheveux mouillés ou secs, puis coiffez.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants. Ne convient pas aux enfants de moins de trois ans.",
+   "type": "Gel à tenue très forte et brillance intense"
+  },
   "8682035089971": {
    "mode_emploi": "Appliquez sur une barbe et une moustache propres. Massez uniformément le poil et la peau. Peignez et coiffez.",
    "type": "Crème de soin hydratante"
@@ -458,6 +589,9 @@
   "8684736670120": {
    "mode_emploi": "Comblez les zones clairsemées avec le crayon à barbe. Estompez la couleur et dessinez la forme à la brosse à barbe.",
    "type": "Crayon à barbe 2 en 1, quatre pointes"
+  },
+  "8684736670441": {
+   "type": "Spray nettoyant, refroidissant et lubrifiant"
   },
   "8684736670960": {
    "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
@@ -506,8 +640,102 @@
    },
    "type": "Poudre coiffante"
   },
+  "8684736671271": {
+   "mode_emploi": "Agitez jusqu'à ce que les deux phases se mélangent. Vaporisez par pressions courtes à 15–20 cm, sur cheveux et barbe humides ou secs. Séchez et coiffez. Ne rincez pas.",
+   "precautions": "Réservé à l'usage professionnel.",
+   "type": "Spray de soin biphasé sans rinçage"
+  },
+  "8684736671288": {
+   "mode_emploi": "Agitez jusqu'à ce que les deux phases se mélangent. Vaporisez par pressions courtes à 15–20 cm, sur cheveux et barbe humides ou secs. Séchez et coiffez. Ne rincez pas.",
+   "precautions": "Réservé à l'usage professionnel.",
+   "type": "Spray de soin biphasé sans rinçage"
+  },
+  "8684736671387": {
+   "mode_emploi": "Appliquez sur cheveux secs. Agitez légèrement le flacon et saupoudrez une petite quantité sur les cheveux. Répartissez aux doigts en soulevant la racine, puis donnez la forme voulue.",
+   "notes": {
+    "Notes de tête": [
+     "framboise",
+     "poire",
+     "cassis",
+     "pêche"
+    ],
+    "Notes de cœur": [
+     "muguet",
+     "héliotrope"
+    ],
+    "Notes de fond": [
+     "vanille",
+     "bois de santal",
+     "patchouli"
+    ]
+   },
+   "type": "Poudre coiffante"
+  },
+  "8684736671523": {
+   "mode_emploi": "Essorez à la serviette les cheveux ou la barbe propres et humides. Pompez la mousse dans la paume. Répartissez uniformément sur les cheveux et la barbe. Peignez ou coiffez ; ne rincez pas.",
+   "type": "Mousse de soin sans rinçage"
+  },
+  "8684736671691": {
+   "type": "Poudre volume matifiante X1"
+  },
+  "8684736671813": {
+   "mode_emploi": "Versez une quantité suffisante de shampoing dans la paume. Répartissez uniformément sur cheveux mouillés. Massez doucement le cuir chevelu. Rincez abondamment à l'eau.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Ne convient pas aux enfants de moins de trois ans.",
+   "type": "Nettoyage du cheveu et du cuir chevelu"
+  },
+  "8684736671820": {
+   "mode_emploi": "Versez une quantité suffisante de shampoing dans la paume. Répartissez uniformément sur cheveux mouillés. Massez doucement le cuir chevelu. Rincez abondamment à l'eau.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Nettoyage du cheveu et du cuir chevelu"
+  },
+  "8684736671837": {
+   "mode_emploi": "Versez une quantité suffisante de shampoing dans la paume. Répartissez uniformément sur cheveux mouillés. Massez doucement le cuir chevelu. Rincez abondamment à l'eau.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Shampoing de soin du cheveu et de la racine"
+  },
+  "8684736672278": {
+   "mode_emploi": "Rincez les cheveux à l'eau claire ; n'utilisez ni shampoing ni savon à cette étape. Enfilez des gants et versez dans la paume gantée la quantité adaptée à la zone à traiter. Répartissez rapidement et uniformément sur les cheveux ou la barbe. Laissez poser 60 secondes au maximum. Rincez abondamment à l'eau.",
+   "precautions": "Les colorations capillaires peuvent provoquer des réactions allergiques graves. Lire et suivre les instructions du produit.",
+   "type": "Sachet colorant et révélateur 2 en 1"
+  },
+  "8684736672285": {
+   "mode_emploi": "Rincez les cheveux à l'eau claire ; n'utilisez ni shampoing ni savon à cette étape. Enfilez des gants et versez dans la paume gantée la quantité adaptée à la zone à traiter. Répartissez rapidement et uniformément sur les cheveux ou la barbe. Laissez poser 60 secondes au maximum. Rincez abondamment à l'eau.",
+   "precautions": "Les colorations capillaires peuvent provoquer des réactions allergiques graves. Lire et suivre les instructions du produit.",
+   "type": "Sachet colorant et révélateur 2 en 1"
+  },
   "8684736672810": {
    "type": "Poudre texturisante"
+  },
+  "8684736673305": {
+   "mode_emploi": "Commencez sur cheveux propres et humides. Versez une petite quantité de crème dans la paume. Répartissez uniformément aux doigts, puis séchez. Laissez agir sans rincer.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Crème de soin coiffante sans rinçage"
+  },
+  "8684736673329": {
+   "mode_emploi": "Lavez les cheveux au shampoing NISHMAN et séchez-les. Avec des gants et un peigne, appliquez sur les zones clairsemées et massez bien. Laissez poser 8 à 10 minutes. Rincez doucement à faible pression, de l'avant vers l'arrière.",
+   "type": "Crème correctrice effet densité"
+  },
+  "8684736673350": {
+   "mode_emploi": "Appliquez sur cheveux secs. Agitez légèrement le flacon et saupoudrez une petite quantité sur les cheveux. Répartissez aux doigts en soulevant la racine, puis donnez la forme voulue.",
+   "notes": {
+    "Notes de tête": [
+     "pêche",
+     "lait"
+    ],
+    "Notes de cœur": [
+     "mimosa"
+    ],
+    "Notes de fond": [
+     "lait chaud",
+     "vanille"
+    ]
+   },
+   "precautions": "Ne pas inhaler. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Poudre coiffante"
+  },
+  "8684736673473": {
+   "mode_emploi": "Prélevez l'équivalent d'une noisette et massez la barbe. Couvrez entièrement de gel la zone à raser. Rasez-vous sur peau mouillée ou sèche. Rincez le gel restant.",
+   "type": "Gel de rasage hydratant"
   },
   "8684736673572": {
    "mode_emploi": "Appliquez sur cheveux secs. Agitez légèrement le flacon et saupoudrez une petite quantité sur les cheveux. Répartissez aux doigts en soulevant la racine, puis donnez la forme voulue.",
@@ -538,9 +766,26 @@
    "mode_emploi": "Shampoing : massez sur barbe mouillée, puis rincez. Crème : répartissez sur barbe propre, massez, puis peignez. Baume : réchauffez une petite quantité entre les doigts, puis mettez en forme.",
    "type": "Coffret de soin multi-pièces"
   },
+  "8684736673657": {
+   "mode_emploi": "S'utilise sur cheveux mouillés ou secs. Répartissez la mousse sur les cheveux. Coiffez en dessinant les boucles et en créant du volume.",
+   "type": "Mousse définition des boucles et volume"
+  },
+  "8684736673664": {
+   "type": "Gel de rasage Fresh Active / Easy Shave"
+  },
   "8684736673671": {
    "mode_emploi": "Répartissez une petite quantité de produit entre vos paumes. Appliquez sur cheveux secs ou humides. Donnez la forme voulue aux doigts ou au peigne.",
    "type": "Cire mate texture naturelle et volume"
+  },
+  "8684736674012": {
+   "mode_emploi": "Mouillez le visage. Agitez bien le flacon et tenez-le à la verticale. Déposez une petite quantité dans la main et appliquez-la uniformément sur le visage. Rincez soigneusement après usage.",
+   "precautions": "Aérosol inflammable. Ne pas vaporiser directement sur le visage ou les yeux. Tenir à l'écart de la chaleur et des flammes. Tenir hors de portée des enfants.",
+   "type": "Mousse à raser Pro-Defence Technology"
+  },
+  "8684736674029": {
+   "mode_emploi": "Agitez bien le flacon et tenez-le à la verticale. Déposez une petite quantité dans la main et répartissez-la uniformément sur le visage. Rasez-vous, puis rincez soigneusement.",
+   "precautions": "Ne pas vaporiser directement sur le visage ou les yeux. Tenir à l'écart de la chaleur et des flammes. Tenir hors de portée des enfants.",
+   "type": "Mousse à raser Pro-Defence Technology"
   },
   "8684736674036": {
    "mode_emploi": "Suivez les instructions figurant sur l'étiquette du produit.",
@@ -554,6 +799,11 @@
   "8684736674357": {
    "mode_emploi": "Appliquez quelques gouttes sur une barbe et une moustache propres. Massez uniformément le poil et la peau en dessous. Peignez et coiffez.",
    "type": "Mélange d'huiles naturelles"
+  },
+  "8684736674470": {
+   "mode_emploi": "Prélevez une petite quantité et répartissez-la entre les paumes. Répartissez sur les cheveux, puis coiffez aux doigts ou au peigne.",
+   "precautions": "Usage externe uniquement. Éviter le contact avec les yeux. Tenir hors de portée des enfants.",
+   "type": "Pommade-gel coiffante à base d'eau"
   },
   "8684736674883": {
    "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
@@ -686,6 +936,11 @@
    },
    "precautions": "Éviter le contour des yeux.",
    "type": "Eau de Cologne en spray"
+  },
+  "8684736675255": {
+   "mode_emploi": "Oreilles : retirez le bouchon et chauffez au sèche-cheveux à 10–15 cm pendant 30 à 40 secondes. Placez à l'entrée de l'oreille et tournez ; n'enfoncez pas, la tige doit rester au contact de l'oreille externe. Maintenez immobile environ 20 secondes. La cire durcit en 90 à 120 secondes. Tenez fermement et retirez d'un geste unique et rapide ; vérifiez qu'il ne reste pas de cire dans l'oreille.",
+   "precautions": "Ne pas laisser plus de 120 secondes dans l'oreille. Lire toutes les instructions et mises en garde de l'emballage avant usage.",
+   "type": "Spatule d'application Disposable Easy Wax"
   },
   "8684736676047": {
    "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
