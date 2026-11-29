@@ -366,17 +366,54 @@ export async function disponibiliteAnnoncee(env, eans, attendre) {
  * peut pas juger de la vraisemblance d'un relevé qui ne porte que sur lui.
  * Reste le filet qui compte : si Odoo ne répond pas, on ne conclut rien.
  *
+ * ET SURTOUT, LE DÉLAI. Une fiche produit répondait en 126 ms au relevé du
+ * 18 novembre. Y brancher Odoo sans précaution, c'est accepter que la page
+ * attende parfois plusieurs secondes — le défaut corrigé le 14 novembre sur
+ * /api/prix, qu'on ne va pas réintroduire par la petite porte pour afficher
+ * une mention de disponibilité.
+ *
+ * On laisse donc au relevé le temps que met le cache partagé quand il est
+ * chaud, c'est-à-dire presque rien, et pas une milliseconde de plus. Passé
+ * ce délai, la page sort avec « on ne sait pas » — donc « en stock », donc
+ * l'affichage d'avant. Le relevé, lui, n'est pas annulé : il part en
+ * arrière-plan et réchauffe le cache pour le visiteur suivant. Une page
+ * lente aujourd'hui ne vaut pas une mention exacte.
+ *
  * @returns true (en stock), false (rupture), ou null (on ne sait pas).
  */
-export async function disponibiliteUnitaire(env, ean, attendre) {
+const DELAI_FICHE_MS = 400;
+
+export async function disponibiliteUnitaire(env, ean, attendre, delaiMs) {
   const code = String(ean || "").trim();
   if (!code) return null;
-  try {
-    const t = await stockVendable(env, [code], attendre ? { attendre: attendre } : undefined);
-    return (t[code] || 0) > 0;
-  } catch (e) {
-    return null;
+
+  const limite = Number(delaiMs) > 0 ? Number(delaiMs) : DELAI_FICHE_MS;
+
+  const releve = (async () => {
+    try {
+      const t = await stockVendable(env, [code], attendre ? { attendre: attendre } : undefined);
+      return (t[code] || 0) > 0;
+    } catch (e) {
+      return null;
+    }
+  })();
+
+  let minuteur;
+  const tropLong = new Promise((resoudre) => {
+    minuteur = setTimeout(() => resoudre(null), limite);
+  });
+
+  const reponse = await Promise.race([releve, tropLong]);
+  clearTimeout(minuteur);
+
+  /* Le relevé perdant la course continue : on le confie à la plateforme
+     pour qu'elle le laisse finir, sinon il serait interrompu avec la
+     requête et le cache ne se réchaufferait jamais. */
+  if (reponse === null && typeof attendre === "function") {
+    try { attendre(releve); } catch (e) { /* sans waitUntil, tant pis */ }
   }
+
+  return reponse;
 }
 
 /**
