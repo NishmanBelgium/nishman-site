@@ -688,6 +688,17 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
   }
 
   const base = origine(request);
+
+  /* Lancé AVANT le catalogue, et attendu tout à la fin.
+   *
+   * Mesuré en production le 29 novembre : enchaîné après le catalogue, ce
+   * second fichier ajoutait une centaine de millisecondes à chaque fiche
+   * enrichie — 85 ms sans, 200 ms avec. Le cache de dix minutes ne sert à
+   * rien ici : les instances Cloudflare sont nombreuses et froides, chacune
+   * refait la lecture. Les deux fichiers ne dépendent pas l'un de l'autre,
+   * donc les deux attentes se recouvrent et la seconde devient gratuite. */
+  const usinePromesse = fichesUsine(request);
+
   let trouve;
   try { trouve = await parSlug(request, params.fiche); }
   catch (e) { return new Response("Boutique momentanément indisponible.", { status: 503 }); }
@@ -715,7 +726,7 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
      Une fiche doit sortir même si Odoo ne répond pas. */
   const enStock = await disponibiliteUnitaire(env, trouve.produit.ean, waitUntil);
 
-  const usine = (await fichesUsine(request))[String(trouve.produit.ean)] || null;
+  const usine = (await usinePromesse)[String(trouve.produit.ean)] || null;
 
   return new Response(page(trouve.produit, base, indexable, autres, enStock, usine), {
     headers: {
