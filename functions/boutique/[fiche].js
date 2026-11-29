@@ -343,7 +343,38 @@ export function descriptionSeo(p, desc, odeur) {
   return resume([tete + parfum, corps].filter(Boolean).join(" "));
 }
 
-function page(p, base, indexable, autres, enStock) {
+/* --- Le catalogue produit de l'usine ------------------------------------
+ *
+ * Mode d'emploi, pyramide olfactive et précautions, traduits du document
+ * « NISHMAN Ürün Bilgileri Kataloğu » reçu le 29 novembre 2026. Ce fichier
+ * ne contient AUCUNE composition : le document source est compilé à partir
+ * des visuels produit et n'est pas une liste INCI. Une composition ne peut
+ * venir que de l'emballage réel ou du dossier d'information produit.
+ *
+ * Seules les références appariées avec certitude y figurent. Un mode
+ * d'emploi posé sur le mauvais produit est pire que pas de mode d'emploi,
+ * et certains portent une précaution d'emploi.
+ *
+ * Le chargement ne lève jamais : une fiche doit sortir même si ce fichier
+ * manque. Elle ressemblera alors à ce qu'elle était avant. */
+let usineCache = null;
+let usineExpire = 0;
+
+async function fichesUsine(request) {
+  if (usineCache && Date.now() < usineExpire) return usineCache;
+  try {
+    const r = await fetch(new URL("/assets/data/fiches-usine.json", request.url));
+    if (!r.ok) throw new Error("fiches usine injoignables");
+    const tout = await r.json();
+    usineCache = (tout && tout.fiches) || {};
+  } catch (e) {
+    usineCache = {};
+  }
+  usineExpire = Date.now() + 10 * 60 * 1000;
+  return usineCache;
+}
+
+function page(p, base, indexable, autres, enStock, usine) {
   const url = base + "/boutique/" + p.slug + "/";
   const slugFam = slugFamille(p.famille);
   const fam = slugFam ? FAMILLES[slugFam] : null;
@@ -424,6 +455,19 @@ function page(p, base, indexable, autres, enStock) {
   .fiche-fil a:hover { color: var(--encre); text-decoration: underline; }
   .fiche-fil span { margin: 0 7px; color: #c3bbab; }
 
+  .fiche-bloc { margin-top: 26px; }
+  .fiche-bloc h2 { font-family: var(--titre); font-weight: 800; font-stretch: 86%;
+                   text-transform: uppercase; letter-spacing: .06em; font-size: .78rem;
+                   color: #8a8070; margin: 0 0 8px; }
+  .fiche-bloc p { margin: 0; line-height: 1.55; }
+  .fiche-pyramide { margin: 0; display: grid; grid-template-columns: auto 1fr;
+                    gap: 4px 14px; align-items: baseline; }
+  .fiche-pyramide dt { font-family: var(--titre); font-weight: 700; font-size: .7rem;
+                       text-transform: uppercase; letter-spacing: .06em; color: #8a8070;
+                       white-space: nowrap; }
+  .fiche-pyramide dd { margin: 0; }
+  .fiche-precautions { margin-top: 24px; font-size: .82rem; line-height: 1.5; color: #6b6355; }
+  .fiche-precautions b { color: #4a443a; }
   .fiche-odeur { display: flex; gap: 14px; align-items: center; margin-top: 22px;
                  padding: 12px; border-radius: 12px; background: #0b0b0c; }
   .fiche-odeur img { width: 76px; height: 76px; border-radius: 8px; object-fit: cover;
@@ -516,6 +560,21 @@ function page(p, base, indexable, autres, enStock) {
     </div>`}
 
     <div class="fiche-texte">${echapper(desc)}</div>
+${usine && usine.mode_emploi ? `
+    <!-- Le mode d'emploi vient du catalogue produit de l'usine, traduit.
+         C'est la question que les salons posaient le plus souvent, et à
+         laquelle la fiche ne répondait pas. -->
+    <div class="fiche-bloc">
+      <h2>Mode d'emploi</h2>
+      <p>${echapper(usine.mode_emploi)}</p>
+    </div>` : ""}
+${usine && usine.notes ? `
+    <div class="fiche-bloc">
+      <h2>La fragrance</h2>
+      <dl class="fiche-pyramide">${Object.keys(usine.notes).map((etage) => `
+        <dt>${echapper(etage)}</dt><dd>${echapper(usine.notes[etage].join(", "))}</dd>`).join("")}
+      </dl>
+    </div>` : ""}
 ${odeur ? `
     <!-- L'inspiration de la fragrance, avec la matière qui la porte.
          C'est le même couple image + mot que sur la page de famille :
@@ -526,6 +585,9 @@ ${odeur ? `
            width="512" height="512" loading="lazy" decoding="async" />
       <div><b>Inspiré par</b><span>${echapper(odeur)}</span></div>
     </div>` : ""}
+
+${usine && usine.precautions ? `
+    <p class="fiche-precautions"><b>Précautions d'emploi.</b> ${echapper(usine.precautions)}</p>` : ""}
 
     <p class="fiche-pro">Vous êtes coiffeur ou barbier ?
       <a href="/">Le catalogue professionnel passe par l'accueil</a> — vente
@@ -653,7 +715,9 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
      Une fiche doit sortir même si Odoo ne répond pas. */
   const enStock = await disponibiliteUnitaire(env, trouve.produit.ean, waitUntil);
 
-  return new Response(page(trouve.produit, base, indexable, autres, enStock), {
+  const usine = (await fichesUsine(request))[String(trouve.produit.ean)] || null;
+
+  return new Response(page(trouve.produit, base, indexable, autres, enStock, usine), {
     headers: {
       // _headers ne s'applique pas aux pages produites par une fonction.
       ...ENTETES_SECURITE,
