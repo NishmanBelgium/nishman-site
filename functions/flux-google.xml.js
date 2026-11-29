@@ -13,6 +13,7 @@
    ========================================================================== */
 
 import { catalogue, echapper, origine } from "./_boutique.js";
+import { disponibiliteAnnoncee } from "./_stock.js";
 
 const TITRE_MAX = 150;
 const DESC_MAX = 5000;
@@ -107,7 +108,7 @@ function unitaire(volume) {
   return { mesure: valeur + " " + unite, base: base };
 }
 
-function article(p, base) {
+function article(p, base, dispo) {
   const nom = p.nom_court || p.nom;
   const titre = couper(["NISHMAN", nom, p.volume].filter(Boolean).join(" "), TITRE_MAX);
   const lien = base + "/boutique/" + p.slug + "/";
@@ -119,7 +120,7 @@ function article(p, base) {
     "<g:description>" + echapper(couper(p.desc_fr, DESC_MAX)) + "</g:description>",
     "<g:link>" + echapper(lien) + "</g:link>",
     "<g:image_link>" + echapper(image) + "</g:image_link>",
-    "<g:availability>in_stock</g:availability>",
+    "<g:availability>" + (dispo === false ? "out_of_stock" : "in_stock") + "</g:availability>",
     "<g:price>" + Number(p.ttc).toFixed(2) + " EUR</g:price>",
     "<g:brand>NISHMAN</g:brand>",
     "<g:condition>new</g:condition>",
@@ -148,7 +149,7 @@ function article(p, base) {
   return "<item>\n      " + lignes.join("\n      ") + "\n    </item>";
 }
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   const base = origine(request);
   let liste;
   try { liste = await catalogue(request); }
@@ -161,13 +162,33 @@ export async function onRequestGet({ request }) {
   // il n'entre dans le flux que le jour où on peut l'acheter.
   const vendables = liste.filter((p) => p && p.ean && p.ttc > 0 && !p.bientot);
 
+  /* La disponibilité réelle, et ce qu'on fait quand on ne l'a pas.
+   *
+   * Jusqu'ici ce flux écrivait « in_stock » en dur pour tout le monde.
+   * Annoncer en Shopping un article qu'on ne peut pas livrer, c'est payer
+   * un clic pour une déception, puis un avertissement Merchant Center.
+   *
+   * Quand le relevé n'est pas digne de confiance, `disponibiliteAnnoncee`
+   * rend null et on retombe exactement sur l'ancien comportement : tout en
+   * stock. La raison est écrite en commentaire dans le flux lui-même —
+   * Google les ignore, un humain qui ouvre l'adresse les lit. Un repli
+   * silencieux est un repli qu'on ne corrige jamais. */
+  const { table: stock, raison } = await disponibiliteAnnoncee(
+    env, vendables.map((p) => p.ean), waitUntil
+  );
+  const dispoDe = (p) => (stock ? (stock[p.ean] || 0) > 0 : null);
+  const note = stock
+    ? "<!-- disponibilité : relevé Odoo du " + new Date().toISOString() + " -->"
+    : "<!-- disponibilité : tout annoncé en stock, " + echapper(raison) + " -->";
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
     <title>NISHMAN — Boutique officielle</title>
     <link>${echapper(base)}/boutique/</link>
     <description>Cires, colognes, poudres et soins barbe NISHMAN. Importateur officiel pour la Belgique, la France et le Luxembourg.</description>
-    ${vendables.map((p) => article(p, base)).join("\n    ")}
+    ${note}
+    ${vendables.map((p) => article(p, base, dispoDe(p))).join("\n    ")}
   </channel>
 </rss>
 `;

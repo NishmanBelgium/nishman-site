@@ -17,6 +17,7 @@ import { ENTETES_SECURITE, CSP_PAGE } from "../_commun.js";
 import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif } from "../_promo_decembre.js";
+import { disponibiliteUnitaire } from "../_stock.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
  *
@@ -173,7 +174,176 @@ function donneesVue(p, nom) {
   }).replace(/</g, "\\u003c");
 }
 
-function page(p, base, indexable, autres) {
+/* ==========================================================================
+   LE TITRE ET LA DESCRIPTION DE RECHERCHE
+
+   Ce que les fiches portaient jusqu'ici : « MATTE PASTE ARGAN M1 —
+   NISHMAN » comme titre, et la description du produit comme description de
+   recherche. Deux défauts, mesurés sur le catalogue du 29 novembre 2026 :
+
+   1. Le titre ne contient aucun mot français. Personne ne tape « matte
+      paste argan m1 » sans connaître déjà la référence — et quelqu'un qui
+      la connaît déjà nous trouve de toute façon. Les requêtes qui amènent
+      un client neuf sont « cire coiffante mate », « poudre volume cheveux »,
+      « eau de cologne barbier ». Aucune n'était dans un titre de fiche.
+
+   2. Les descriptions sont partagées entre références sœurs : 125 articles
+      pour 87 textes distincts. Dix Aqua Wax portaient mot pour mot la même
+      description, huit Mat Wax une autre, huit poudres une troisième. Pour
+      Google, dix pages qui se décrivent de façon identique sont dix pages
+      dont neuf ne méritent pas d'être montrées.
+
+   Le remède tient en une règle : CE QUI DISTINGUE D'ABORD, CE QUI EST
+   COMMUN ENSUITE. Le nom exact et la contenance ouvrent la description, le
+   texte de gamme la termine — et c'est la fin qui est coupée à l'affichage,
+   pas le début.
+   ========================================================================== */
+
+/* Le mot français qui dit ce que l'objet EST. Il manque partout dans les
+   noms d'usine, qui sont anglais et techniques. Les libellés reprennent
+   ceux des pages de famille, pour que le site tienne un seul vocabulaire —
+   « eau de Cologne » et jamais « après-rasage », entre autres. */
+const TYPE_FAMILLE = {
+  "Mat Wax": "Cire coiffante mate",
+  "Aqua Wax": "Cire coiffante à l'eau",
+  "Spider": "Cire fibreuse effet toile",
+  "Gels & Mousses": "Gel coiffant",
+  "Poudres coiffantes": "Poudre coiffante volumatrice",
+  "Crèmes coiffantes": "Crème coiffante",
+  "Pommades & Brillantine": "Pommade coiffante",
+  "Colognes": "Eau de Cologne",
+  "Cream Cologne": "Cologne crème 2 en 1",
+  "Rasage": "Rasage",
+  "Soins barbe": "Soin de la barbe",
+  "Shampoings & Après-shampoings": "Shampoing",
+  "Coloration": "Coloration cheveux",
+  "Crème & Bien-être": "Crème de soin",
+  "Coffrets": "Coffret",
+  "Consommables": "Consommable de salon",
+};
+
+/* Quelques articles démentent leur famille. On ne corrige que ce qu'on sait
+   lire dans le nom : inventer un type est pire que d'en rester au type de
+   la famille. */
+const TYPE_NOM = [
+  [/CONDITIONER|APRES[- ]SHAMPOING|APRÈS[- ]SHAMPOING/i, "Après-shampoing"],
+  [/\bMOUSSE\b|\bFOAM\b/i, "Mousse coiffante"],
+  [/\bSPRAY\b.*\bCOLOGNE\b|\bCOLOGNE\b.*\bSPRAY\b/i, "Eau de Cologne en spray"],
+  [/\bBEARD OIL\b|HUILE.*BARBE/i, "Huile à barbe"],
+  [/\bSHAVING\b|\bRASOIR\b|MOUSSE À RASER/i, "Rasage"],
+  [/\bCAPE\b/i, "Cape de coupe"],
+  [/NETTOYANT TONDEUSE|CLIPPER|SHAVER CLEANER/i, "Entretien de tondeuse"],
+  [/EASY WAX|CIRE DURE/i, "Cire d'épilation"],
+];
+
+export function typeProduit(p) {
+  const nom = String(p.nom_court || p.nom || "");
+  for (const [motif, mot] of TYPE_NOM) if (motif.test(nom)) return mot;
+  return TYPE_FAMILLE[p.famille] || "";
+}
+
+/* La contenance, écrite comme on l'écrit en français : « 150 ml », pas
+   « 150 ML ». Les contenances qui ne sont pas une mesure — « COFFRET 5
+   PIÈCES » — sont rendues telles quelles en casse normale. */
+export function contenance(volume) {
+  const v = String(volume || "").trim();
+  if (!v) return "";
+  const m = /^(\d+(?:[.,]\d+)?)\s*(ml|l|cl|g|gr|kg)$/i.exec(v);
+  if (m) return m[1].replace(",", ".") + " " + m[2].toLowerCase().replace("gr", "g");
+  return v.charAt(0) + v.slice(1).toLowerCase();
+}
+
+/* Google n'affiche qu'une soixantaine de caractères d'un titre, et réécrit
+   ceux qu'il juge trop longs. On construit donc du plus utile au moins
+   utile, et on laisse tomber par la fin plutôt que de couper un mot au
+   milieu : d'abord le type français et la marque, qui portent la requête,
+   puis le nom exact, qui porte la reconnaissance, puis la contenance. */
+const TITRE_CONFORT = 62;
+
+/* Les noms d'usine sont en capitales. Dans une page, la feuille de style
+   décide ; dans un résultat de recherche, les capitales partent telles
+   quelles et Google réécrit volontiers un titre qu'il juge criard. On les
+   adoucit donc, avec trois réserves :
+
+   - tout ce qui porte un chiffre reste intact : M1, 5+, NO:00, 5in1,
+     P5+ sont des références, pas des mots ;
+   - les mots d'une ou deux lettres restent intacts : ce sont des sigles
+     (BG) ou des signes (&, +), et « Bg » ne veut rien dire ;
+   - les particules françaises redescendent en minuscules dès qu'elles ne
+     sont pas en tête, sans quoi « EAU DE COLOGNE » donnerait « Eau De
+     Cologne » et « HUILE À BARBE » donnerait « Huile À Barbe ».
+
+   Relevé sur le catalogue du 29 novembre : les seuls mots courts sont WAX,
+   GEL, SEA, ONE, EAU, OIL, GUM, WEB, SUN, NEZ, DE, À, NO, BG — aucun n'est
+   un sigle qui aurait besoin de ses capitales, sauf les deux derniers. */
+const PARTICULES = new Set([
+  "de", "des", "du", "d'", "à", "a", "au", "aux", "et", "en",
+  "la", "le", "les", "un", "une", "pour", "sur", "par",
+]);
+
+function casseDouce(texte) {
+  return String(texte || "").split(" ").map((mot, i) => {
+    if (!mot) return mot;
+    if (/\d/.test(mot)) return mot;
+    if (!/\p{L}/u.test(mot)) return mot;
+    const bas = mot.toLowerCase();
+    if (i > 0 && PARTICULES.has(bas)) return bas;
+    if (mot.length <= 2) return mot;
+    /* On met en capitale la première LETTRE, pas le premier caractère :
+       « (KERATIN » commence par une parenthèse, et « ( ».toUpperCase()
+       ne fait rien — le mot repartait alors tout en minuscules. */
+    const j = mot.search(/\p{L}/u);
+    return mot.slice(0, j) + mot.charAt(j).toUpperCase() + mot.slice(j + 1).toLowerCase();
+  }).join(" ");
+}
+
+/* Sans accents ni casse, pour comparer un type à un nom. */
+function nu(t) {
+  return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/* Répéter le type quand le nom le dit déjà donnait « Coffret NISHMAN
+   COFFRET SOIN BARBE — Coffret 5 pièces ». */
+function typeUtile(p, nom) {
+  const type = typeProduit(p);
+  if (!type) return "";
+  const premier = nu(type).split(" ")[0];
+  return premier && nu(nom).includes(premier) ? "" : type;
+}
+
+export function titreSeo(p) {
+  const nom = casseDouce(p.nom_court || p.nom || "");
+  const type = typeUtile(p, nom);
+  const vol = contenance(p.volume);
+  const enTete = type ? type + " NISHMAN" : "NISHMAN";
+
+  const complet = [enTete, nom, vol && "— " + vol].filter(Boolean).join(" ");
+  if (complet.length <= TITRE_CONFORT) return complet;
+
+  const sansVolume = [enTete, nom].filter(Boolean).join(" ");
+  if (sansVolume.length <= TITRE_CONFORT) return sansVolume;
+
+  /* Le nom seul reste préférable à un type tronqué : c'est lui que tape
+     quelqu'un qui cherche cette référence précise. */
+  const court = nom + " — NISHMAN";
+  return court.length <= 70 ? court : nom;
+}
+
+/* La description de recherche. Ce qui distingue en tête, le texte de gamme
+   ensuite. Le nom court est unique sur les 125 articles — vérifié — donc
+   deux fiches sœurs ne peuvent plus se présenter de la même façon. */
+export function descriptionSeo(p, desc, odeur) {
+  const nom = casseDouce(p.nom_court || p.nom || "");
+  const vol = contenance(p.volume);
+
+  const tete = [nom, vol].filter(Boolean).join(", ") + ".";
+  const parfum = odeur ? " Inspiré par " + odeur.toLowerCase() + "." : "";
+  const corps = String(desc || "").replace(/\s+/g, " ").trim();
+
+  return resume([tete + parfum, corps].filter(Boolean).join(" "));
+}
+
+function page(p, base, indexable, autres, enStock) {
   const url = base + "/boutique/" + p.slug + "/";
   const slugFam = slugFamille(p.famille);
   const fam = slugFam ? FAMILLES[slugFam] : null;
@@ -182,15 +352,22 @@ function page(p, base, indexable, autres) {
   const image = base + "/assets/img/products/" + p.image;
   const nom = p.nom_court || p.nom;
   const desc = p.desc_fr || "";
-  const dispo = p.bientot ? "PreOrder" : "InStock";
+  /* La disponibilité annoncée doit être la MÊME que celle du flux Google :
+     Google lit la page d'arrivée pour vérifier le flux, et refuse l'article
+     quand les deux se contredisent. Les deux passent donc par `_stock.js`.
+     `enStock` vaut null quand le relevé n'a rien donné — on annonce alors
+     « en stock », comme avant, plutôt que d'inventer une rupture. */
+  const dispo = p.bientot ? "PreOrder" : (enStock === false ? "OutOfStock" : "InStock");
+  const titre = titreSeo(p);
+  const descSeo = descriptionSeo(p, desc, odeur);
 
   return `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>${echapper(nom)} — NISHMAN</title>
-<meta name="description" content="${echapper(resume(desc))}" />
+<title>${echapper(titre)}</title>
+<meta name="description" content="${echapper(descSeo)}" />
 <link rel="canonical" href="${echapper(url)}" />${indexable ? "" : `
 <!-- Pas encore indexable : les fiches n'ouvrent à Google qu'une fois le flux,
      la porte d'entrée et le plan du site en place. Interrupteur côté
@@ -198,8 +375,8 @@ function page(p, base, indexable, autres) {
 <meta name="robots" content="noindex, nofollow" />`}
 <meta property="og:type" content="product" />
 <meta property="og:site_name" content="Nishman — NBD Distribution Belgium" />
-<meta property="og:title" content="${echapper(nom)} — NISHMAN" />
-<meta property="og:description" content="${echapper(resume(desc))}" />
+<meta property="og:title" content="${echapper(titre)}" />
+<meta property="og:description" content="${echapper(descSeo)}" />
 <meta property="og:image" content="${echapper(image)}" />
 <meta property="og:url" content="${echapper(url)}" />
 <meta property="og:locale" content="fr_BE" />
@@ -283,7 +460,7 @@ function page(p, base, indexable, autres) {
 
 <header class="bar">
   <div class="wrap bar-in">
-    <a class="logo" href="/boutique/" aria-label="Nishman, accueil"><img src="/assets/img/nishman.svg" alt="Nishman" /></a>
+    <a class="logo" href="/boutique/" aria-label="Nishman, accueil"><img src="/assets/img/nishman.svg" alt="Nishman" width="188" height="100" /></a>
     <div class="bar-sp"></div>
     <a class="pill" href="/"><span class="long">Accueil</span><span class="court">Accueil</span></a>
     <a class="pill pill-gold" href="/boutique/#panier">Panier</a>
@@ -437,7 +614,7 @@ window.addEventListener("load", function () {
  */
 const PAGES_RESERVEES = new Set(["commander"]);
 
-export async function onRequestGet({ request, params, env }) {
+export async function onRequestGet({ request, params, env, waitUntil }) {
   const demande = String(params.fiche || "").toLowerCase();
   if (PAGES_RESERVEES.has(demande)) {
     // env.ASSETS sert le fichier statique correspondant. S'il manquait, on
@@ -472,7 +649,11 @@ export async function onRequestGet({ request, params, env }) {
   try { autres = voisins(await catalogue(request), trouve.produit); }
   catch (e) { autres = []; }
 
-  return new Response(page(trouve.produit, base, indexable, autres), {
+  /* Ne lève jamais : `disponibiliteUnitaire` rend null plutôt que d'échouer.
+     Une fiche doit sortir même si Odoo ne répond pas. */
+  const enStock = await disponibiliteUnitaire(env, trouve.produit.ean, waitUntil);
+
+  return new Response(page(trouve.produit, base, indexable, autres, enStock), {
     headers: {
       // _headers ne s'applique pas aux pages produites par une fonction.
       ...ENTETES_SECURITE,

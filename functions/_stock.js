@@ -303,6 +303,82 @@ export async function stockVendable(env, eans, options) {
   return rendre();
 }
 
+/* --- La disponibilité ANNONCÉE, par opposition à celle qu'on vérifie -----
+ *
+ * Tout ce qui précède sert à ne pas vendre ce qu'on n'a pas. Ce qui suit
+ * sert à le DIRE à Google, et les deux n'ont pas le même point d'équilibre.
+ *
+ * Le flux Merchant Center et la fiche produit doivent annoncer la même
+ * chose au même moment : Google compare le flux à la page d'arrivée et
+ * refuse l'article quand les deux divergent. Ils passent donc ici tous les
+ * deux.
+ *
+ * UNE RÈGLE DOMINE LES AUTRES : EN CAS DE DOUTE, ON N'ANNONCE PAS LA
+ * RUPTURE. Un relevé raté rend zéro pour toutes les références — la même
+ * réponse, au caractère près, qu'un entrepôt réellement vide. Rien ne
+ * permet de les distinguer de l'intérieur. Or les deux erreurs ne coûtent
+ * pas le même prix : rester « en stock » à tort coûte quelques commandes à
+ * annuler, annoncer la rupture à tort fait disparaître la boutique entière
+ * de Shopping à la lecture suivante du flux, et il faut des jours pour y
+ * revenir. On penche donc du côté le moins cher.
+ *
+ * DEUX GARDE-FOUS, ET IL FAUT LES DEUX. Un seuil en proportion laisse
+ * passer un catalogue minuscule ; un seuil en valeur absolue laisse passer
+ * une grande boutique à moitié morte. C'est la leçon du refus de
+ * synchronisation incomplète : « 95 % du dernier relevé » seul autorise une
+ * dérive lente jusqu'à presque rien.
+ */
+const PLANCHER_PART = 0.4;
+const PLANCHER_ABS = 20;
+
+/**
+ * La table de disponibilité pour un catalogue entier, ou null s'il vaut
+ * mieux se taire. L'appelant qui reçoit null annonce « en stock », comme
+ * avant ce module — c'est le comportement d'origine, conservé comme filet.
+ *
+ * @returns { table, raison }  raison est vide quand table est utilisable.
+ */
+export async function disponibiliteAnnoncee(env, eans, attendre) {
+  const codes = [...new Set((eans || []).map((e) => String(e || "").trim()).filter(Boolean))];
+  if (!codes.length) return { table: null, raison: "aucune référence à relever" };
+
+  let table;
+  try {
+    table = await stockVendable(env, codes, attendre ? { attendre: attendre } : undefined);
+  } catch (e) {
+    return { table: null, raison: "relevé impossible : " + String((e && e.message) || e).slice(0, 120) };
+  }
+
+  const enStock = codes.filter((c) => (table[c] || 0) > 0).length;
+  if (enStock < PLANCHER_ABS || enStock < Math.ceil(codes.length * PLANCHER_PART)) {
+    return {
+      table: null,
+      raison: "relevé jugé non fiable : " + enStock + " référence(s) en stock sur " + codes.length,
+    };
+  }
+  return { table: table, raison: "" };
+}
+
+/**
+ * La même question pour UNE seule référence, pour la fiche produit.
+ *
+ * Les garde-fous ci-dessus n'ont pas de sens sur un article isolé : on ne
+ * peut pas juger de la vraisemblance d'un relevé qui ne porte que sur lui.
+ * Reste le filet qui compte : si Odoo ne répond pas, on ne conclut rien.
+ *
+ * @returns true (en stock), false (rupture), ou null (on ne sait pas).
+ */
+export async function disponibiliteUnitaire(env, ean, attendre) {
+  const code = String(ean || "").trim();
+  if (!code) return null;
+  try {
+    const t = await stockVendable(env, [code], attendre ? { attendre: attendre } : undefined);
+    return (t[code] || 0) > 0;
+  } catch (e) {
+    return null;
+  }
+}
+
 /**
  * Ramène une sélection dans les limites du stock.
  *
