@@ -20,6 +20,7 @@ import {
 import * as equipe from "../_carnet_equipe.js";
 import * as journal from "../_carnet_journal.js";
 import * as salons from "../_carnet_salons.js";
+import * as planning from "../_carnet_planning.js";
 
 /** La direction : le poste « direction » dans le carnet, ou un compte
  *  d'administration du site (Dilhan connectée à son espace). */
@@ -87,6 +88,11 @@ export async function onRequestGet({ request, env }) {
       voirAcces: await estDirection(membre, request, env),
     });
     return json({ ok: true, journal: lignes });
+  }
+
+  if (partie === "planning") {
+    const r = await planning.lire(env.DB, url.searchParams.get("du"), url.searchParams.get("au"));
+    return rendre(r);
   }
 
   if (partie === "salons") {
@@ -232,6 +238,16 @@ export async function onRequestPost({ request, env }) {
     if (action === "equipe-reactiver") return rendre(await equipe.reactiver(env.DB, corps.id, membre.id));
     if (action === "equipe-nouveau-code") return rendre(await equipe.nouveauCode(env.DB, corps.id, membre.id));
     return erreur("Action inconnue.", 400, "action");
+  }
+
+  /* --- planning et rendez-vous ----------------------------------------- */
+  const PLANNING = {
+    "planning": planning.poser, "planning-recopier": planning.recopier,
+    "rdv-ajout": planning.ajouterRdv, "rdv-modif": planning.modifierRdv,
+    "rdv-resultat": planning.resultatRdv, "rdv-archiver": planning.archiverRdv,
+  };
+  if (PLANNING[action]) {
+    return rendre(await PLANNING[action](env.DB, corps, membre, await estDirection(membre, request, env)));
   }
 
   if (action === "visite") {

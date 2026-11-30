@@ -28,6 +28,7 @@
 
 import { nouveauJeton, empreinteJeton } from "./_commun.js";
 import * as salons from "./_carnet_salons.js";
+import * as planning from "./_carnet_planning.js";
 
 /** Trois mois : assez long pour ne jamais gêner, assez court pour qu'un
  *  téléphone perdu finisse par se refermer tout seul. */
@@ -39,7 +40,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 3;
+const VERSION = 4;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -156,6 +157,16 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 3) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 3"
+      ),
+    ]);
+  }
+  if (depuis < 4) {
+    /* PALIER 4 — 30/11/2026 : le planning de l'équipe et les rendez-vous. */
+    await db.batch([
+      ...planning.schema(db),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 4) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 4"
       ),
     ]);
   }
