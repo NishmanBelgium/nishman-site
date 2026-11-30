@@ -266,6 +266,79 @@ input[type=time]{width:100%;background:#1c1c1c;border:1px solid var(--bord);bord
   .vue,.onglets{max-width:1280px;margin-left:auto;margin-right:auto}
   .equipe-now{grid-template-columns:repeat(4,1fr)}
 }
+
+/* ==== la carte (30/11/2026) : sombre, néon, façon GTA ==== */
+body.en-tournee{overflow:hidden}
+#v-tour.active{padding:0}
+#carte.carte-zone{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);
+  bottom:calc(env(safe-area-inset-bottom) + 62px);background:#0b1016;z-index:1}
+.bouton-loc{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 72px);z-index:6;width:44px;height:44px;
+  border-radius:50%;background:rgba(14,18,24,.92);border:1px solid #2b3440;color:var(--orange);font-size:22px;
+  box-shadow:0 0 16px rgba(237,155,36,.25)}
+.tour-panneau{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:5;
+  max-height:56vh;overflow-y:auto;background:rgba(12,16,22,.97);backdrop-filter:blur(10px);
+  border-top:1px solid #2b3440;border-radius:20px 20px 0 0;padding:4px 16px 16px;
+  box-shadow:0 -10px 40px rgba(0,0,0,.6);transition:max-height .25s ease}
+.tour-panneau.replie{max-height:96px;overflow:hidden}
+.poignee-tour{display:block;width:100%;height:22px;position:relative}
+.poignee-tour::after{content:"";position:absolute;left:50%;top:9px;width:44px;height:4px;margin-left:-22px;border-radius:4px;background:#3a4452}
+.tete-tour{font-family:Archivo;font-weight:900;font-style:italic;text-transform:uppercase;font-size:18px;
+  letter-spacing:-.02em;margin:2px 0 4px}
+.tete-tour.petit{font-size:13px;margin-top:16px;color:var(--gris)}
+.legende-carte{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.legende-carte button{border:1px solid #2b3440;border-radius:999px;padding:6px 11px 6px 22px;font-size:12px;font-weight:700;
+  color:#6d7785;position:relative;background:#11161d;min-height:34px}
+.legende-carte button::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;
+  background:var(--c);opacity:.35}
+.legende-carte button.on{color:#e8edf3;border-color:#3a4452}
+.legende-carte button.on::before{opacity:1;box-shadow:0 0 8px var(--c)}
+.arbre{margin:8px 0;max-height:34vh;overflow-y:auto;border:1px solid #1f2731;border-radius:12px}
+.noeud{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #161d26;min-height:46px}
+.noeud.n1{padding-left:26px}.noeud.n2{padding-left:46px}
+.noeud.coche{background:rgba(237,155,36,.08)}
+.case-zone{width:28px;height:28px;flex:0 0 28px;border-radius:7px;border:1.5px solid #3a4452;color:#101010;font-weight:900}
+.noeud.coche .case-zone{background:var(--orange);border-color:var(--orange)}
+.nom-zone{flex:1;text-align:left;font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noeud.n2 .nom-zone{font-weight:600;font-size:13.5px}
+.compte{font-size:12px;color:var(--gris);font-weight:700;white-space:nowrap}
+.compte .r{color:#FF3B3B;font-style:normal}.compte .c{color:var(--orange);font-style:normal}
+.fleche-zone{color:var(--gris);width:14px}
+.nom-zone .pays{font-size:10px;font-weight:800;color:#6d7785;border:1px solid #2b3440;border-radius:4px;padding:1px 4px;margin-right:7px;vertical-align:1px}
+.pied-tour{position:sticky;bottom:-16px;background:rgba(12,16,22,.98);padding:8px 0 4px}
+.pied-tour span{display:block;font-size:13px;color:var(--gris);margin-bottom:4px}
+.segment{display:flex;border:1px solid #2b3440;border-radius:12px;overflow:hidden}
+.segment button{flex:1;padding:11px 4px;font-weight:700;font-size:14px;color:var(--gris);border-right:1px solid #2b3440;min-height:46px}
+.segment button:last-child{border-right:0}
+.segment button.on{background:var(--orange);color:#101010}
+.arrets{margin:10px 0}
+.arret{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1a212b}
+.num-arret{flex:0 0 28px;height:28px;border-radius:8px;background:var(--orange);color:#101010;font-family:Archivo;font-weight:900;
+  display:grid;place-items:center;font-size:13px;box-shadow:0 0 10px rgba(237,155,36,.45)}
+.arret .g{flex:1;min-width:0;text-align:left}
+.arret .t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arret .d{font-size:12px;color:var(--gris)}
+.arret .waze{font-size:12px;font-weight:800;color:#3FD0E0;text-decoration:none;padding:8px 6px}
+.arret .retirer{color:#6d7785;font-size:16px;padding:8px}
+.rang-nav{display:flex;flex-direction:column;gap:0}
+.rang-nav a{text-decoration:none}
+.repere{width:26px;height:26px;border-radius:8px;background:var(--orange);color:#101010;font-family:Archivo;font-weight:900;
+  font-size:13px;display:grid;place-items:center;border:2px solid #05080c;box-shadow:0 0 14px rgba(237,155,36,.8);cursor:pointer}
+.repere.depart{background:#e8edf3;box-shadow:0 0 14px rgba(232,237,243,.6)}
+.moi-point{width:16px;height:16px;border-radius:50%;background:#3F8CFF;border:3px solid #fff;box-shadow:0 0 0 8px rgba(63,140,255,.25)}
+.popup-gta .maplibregl-popup-content{background:#11161d;color:#e8edf3;border:1px solid #2b3440;border-radius:12px;
+  padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.popup-gta .maplibregl-popup-tip{border-top-color:#11161d;border-bottom-color:#11161d}
+.bulle b{display:block;font-size:14px}.bulle .d{font-size:12px;color:var(--gris);margin:2px 0 8px}
+.bulle .rang{display:flex;gap:6px}.bulle .rang button{flex:1;border:1px solid #2b3440;border-radius:8px;padding:7px;font-weight:700;font-size:12.5px}
+.maplibregl-ctrl-attrib{background:rgba(11,16,22,.7)!important;color:#5d6876!important}
+.maplibregl-ctrl-attrib a{color:#7d8896!important}
+@media (min-width: 900px){
+  .tour-panneau{left:14px;right:auto;top:calc(env(safe-area-inset-top) + 72px);bottom:76px;width:400px;max-height:none;
+    border-radius:16px;border:1px solid #2b3440}
+  .tour-panneau.replie{max-height:none}
+  .poignee-tour{display:none}
+  .arbre{max-height:46vh}
+}
 </style>
 </head>
 <body>
@@ -300,6 +373,7 @@ input[type=time]{width:100%;background:#1c1c1c;border:1px solid var(--bord);bord
   <section class="vue" id="v-plus" data-titre="Plus"></section>
 
   <section class="vue" id="v-tour" data-titre="Tournée">
+  <div id="tour-ancien">
   <div class="outils-tour">
     <button id="b-ajouter" class="primaire">+ Salon</button>
     <button id="b-sync">Actualiser</button>
@@ -315,6 +389,7 @@ input[type=time]{width:100%;background:#1c1c1c;border:1px solid var(--bord);bord
   </div>
 
   <div class="liste" id="liste"></div>
+  </div>
   </section>
 
   <nav class="onglets" id="onglets" aria-label="Écrans">
@@ -396,6 +471,7 @@ input[type=time]{width:100%;background:#1c1c1c;border:1px solid var(--bord);bord
 </section>
 
 <script src="/carnet/js/vues.js" defer></script>
+<script src="/carnet/js/carte.js" defer></script>
 <script>
 /* ==========================================================================
    LE CARNET, CÔTÉ TÉLÉPHONE

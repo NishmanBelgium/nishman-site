@@ -41,9 +41,19 @@ await db.batch([
   db.prepare("UPDATE carnet_salons SET etape = '5 - Intéressé', interet = 8, contact = 'Contact Essai', origine = 'crm-2026', notes = 'Note d''essai du CRM' WHERE id = 'se03'"),
   db.prepare("INSERT INTO carnet_visites (salon, statut, note, relance, par, le) VALUES ('se01','rl','rappeler','2026-11-01','claude','2026-10-01T00:00:00Z')"),
 ]);
+await db.batch([
+  db.prepare("UPDATE carnet_salons SET lat = 50.4545, lng = 3.9520, zone = 'BE · Hainaut', bassin = 'Mons', precision = 'cp' WHERE id = 'se01'"),
+  db.prepare("UPDATE carnet_salons SET lat = 50.4560, lng = 3.9600, zone = 'BE · Hainaut', bassin = 'Mons', precision = 'cp' WHERE id = 'se02'"),
+  db.prepare("UPDATE carnet_salons SET lat = 50.4100, lng = 4.1700, zone = 'BE · Hainaut', bassin = 'Thuin', ville = 'Binche', precision = 'cp' WHERE id = 'se03'"),
+  db.prepare("INSERT INTO carnet_salons (id, nom, ville, lat, lng, zone, bassin, statut, origine, etape) VALUES " +
+    "('se04','Lead Essai Quatre','Charleroi',50.411,4.444,'BE · Hainaut','Charleroi','prospect','leads-meta','1 - À contacter'), " +
+    "('se05','Salon Essai Cinq','Namur',50.465,4.867,'BE · Namur','Namur','prospect',NULL,NULL), " +
+    "('se06','Client Essai Six','Valenciennes',50.357,3.523,'FR · Nord (59)','Valenciennes','client',NULL,'7 - Client récurrent')"),
+]);
 const env = { DB: db };
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png" };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost:" + PORT);

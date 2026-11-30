@@ -13,8 +13,9 @@
        garde elle-même sa dernière copie des données et dit sa date.
    ========================================================================== */
 
-const VERSION = "carnet-3";
-const COQUILLE = ["/carnet/", "/carnet/manifest.json", "/carnet/js/vues.js"];
+const VERSION = "carnet-4";
+const COQUILLE = ["/carnet/", "/carnet/manifest.json", "/carnet/js/vues.js", "/carnet/js/carte.js",
+  "/carnet/vendor/maplibre-gl.mjs", "/carnet/vendor/maplibre-gl-worker.mjs", "/carnet/vendor/maplibre-gl.css"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -51,7 +52,9 @@ self.addEventListener("fetch", (e) => {
    * heure de perdue à chercher un bug qui n'était pas là. */
   e.respondWith((async () => {
     const tiroir = await caches.open(VERSION);
-    const enCache = await tiroir.match(requete);
+    /* ignoreSearch : la bibliothèque de carte appelle son travailleur avec
+     * « ?v=… » ; sans cela, hors réseau, la carte ne démarrait pas. */
+    const enCache = await tiroir.match(requete, { ignoreSearch: url.pathname.startsWith("/carnet/vendor/") });
     const reseau = fetch(requete)
       .then((reponse) => {
         if (reponse && reponse.ok && reponse.type === "basic") {

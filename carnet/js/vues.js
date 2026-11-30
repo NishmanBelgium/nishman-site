@@ -181,8 +181,9 @@
     for (const v of document.querySelectorAll(".vue")) v.classList.toggle("active", v.id === id);
     for (const b of document.querySelectorAll("#onglets button")) b.setAttribute("aria-current", b.dataset.v === id ? "true" : "false");
     const s = $(id);
-    if (id !== "v-tour") $("h-secteur").textContent = s ? s.dataset.titre : "";
-    else if (typeof dessiner === "function") dessiner();
+    $("h-secteur").textContent = s ? s.dataset.titre : "";
+    document.body.classList.toggle("en-tournee", id === "v-tour");
+    if (id === "v-tour" && window.montrerTournee) window.montrerTournee();
     window.scrollTo(0, 0);
     dessinerVue();
     if (id === "v-auj" || id === "v-plan") rafraichirPlan(true);
@@ -192,7 +193,7 @@
   function dessinerVue() {
     if (!etat || !etat.moi) return;
     $("o-tour").classList.toggle("cache", moi().poste === "depot");
-    if (vue !== "v-tour" && $(vue)) $("h-secteur").textContent = $(vue).dataset.titre;
+    if ($(vue)) $("h-secteur").textContent = $(vue).dataset.titre;
     if (vue === "v-auj") dessinerAujourdhui();
     else if (vue === "v-plan") dessinerPlanning();
     else if (vue === "v-salons") dessinerSalons();
@@ -757,7 +758,6 @@
     b.appendChild(el("div", "titre-jour", m.nom || ""));
     const poste = POSTES.find((p) => p[0] === m.poste);
     b.appendChild(el("div", "sous-titre", (poste ? poste[1] : "") + (m.secteur ? " · " + m.secteur : "") + " · tout ce que tu écris est signé à ton nom."));
-    if (m.poste !== "depot") b.appendChild(bouton("Changer le secteur de la tournée", "bouton leger", () => $("b-menu").click()));
     b.appendChild(bouton("Actualiser", "bouton leger", () => { synchro(false); rafraichirPlan(); }));
     v.appendChild(b);
 
