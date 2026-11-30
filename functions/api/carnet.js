@@ -21,6 +21,7 @@ import * as equipe from "../_carnet_equipe.js";
 import * as journal from "../_carnet_journal.js";
 import * as salons from "../_carnet_salons.js";
 import * as planning from "../_carnet_planning.js";
+import * as tournees from "../_carnet_tournees.js";
 
 /** La direction : le poste « direction » dans le carnet, ou un compte
  *  d'administration du site (Dilhan connectée à son espace). */
@@ -93,6 +94,12 @@ export async function onRequestGet({ request, env }) {
   if (partie === "planning") {
     const r = await planning.lire(env.DB, url.searchParams.get("du"), url.searchParams.get("au"));
     return rendre(r);
+  }
+
+  if (partie === "carte") return json({ ok: true, salons: await tournees.carte(env.DB), heure: new Date().toISOString() });
+
+  if (partie === "tournees") {
+    return rendre(await tournees.lire(env.DB, url.searchParams.get("du"), url.searchParams.get("au")));
   }
 
   if (partie === "salons") {
@@ -256,6 +263,7 @@ export async function onRequestPost({ request, env }) {
     "planning": planning.poser, "planning-recopier": planning.recopier,
     "rdv-ajout": planning.ajouterRdv, "rdv-modif": planning.modifierRdv,
     "rdv-resultat": planning.resultatRdv, "rdv-archiver": planning.archiverRdv,
+    "tournee-enregistrer": tournees.enregistrer, "tournee-archiver": tournees.archiver,
   };
   if (PLANNING[action]) {
     return rendre(await PLANNING[action](env.DB, corps, membre, await estDirection(membre, request, env)));

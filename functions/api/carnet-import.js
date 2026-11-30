@@ -31,7 +31,7 @@ const MAX_LOT = 100;
 const CHAMPS = {
   nom: 120, adresse: 160, cp: 12, ville: 80, pays: 2, tel: 40, email: 120, site: 200, instagram: 120,
   type: 40, secteur: 60, contact: 120, marques: 200, notes: 4000, origine: 40, commercial: 80,
-  dernier_achat: 10, bce: 20,
+  dernier_achat: 10, bce: 20, zone: 80, bassin: 80, precision: 10,
 };
 const NOMBRES = { ca12: [0, 1e7], interet: [0, 10], nb_commandes: [0, 1e5], lat: [-90, 90], lng: [-180, 180], odoo_id: [0, 1e9] };
 

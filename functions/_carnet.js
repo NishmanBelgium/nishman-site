@@ -29,6 +29,7 @@
 import { nouveauJeton, empreinteJeton } from "./_commun.js";
 import * as salons from "./_carnet_salons.js";
 import * as planning from "./_carnet_planning.js";
+import * as tournees from "./_carnet_tournees.js";
 
 /** Trois mois : assez long pour ne jamais gêner, assez court pour qu'un
  *  téléphone perdu finisse par se refermer tout seul. */
@@ -40,7 +41,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 5;
+const VERSION = 6;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -184,6 +185,20 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 5) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 5"
+      ),
+    ]);
+  }
+  if (depuis < 6) {
+    /* PALIER 6 — 30/11/2026 : la carte et les tournées. Chaque salon a une
+     * zone (province ou département), un arrondissement et la précision de
+     * sa position (code postal, ville ou adresse). */
+    for (const def of ["zone TEXT", "bassin TEXT", "precision TEXT"]) await colonne(db, "carnet_salons", def);
+    await db.batch([
+      ...tournees.schema(db),
+      db.prepare("CREATE INDEX IF NOT EXISTS carnet_salons_zone ON carnet_salons (zone, bassin)"),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 6) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 6"
       ),
     ]);
   }
