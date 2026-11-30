@@ -64,11 +64,15 @@ export async function onRequestPost({ request, env }) {
   const maintenant = new Date().toISOString();
   let crees = 0, completes = 0, relances = 0, refuses = 0;
   const ops = [];
+  /* Un salon créé plus haut dans le même lot n'est pas encore en base au
+   * moment où l'on traite la suite : on s'en souvient ici. (Manqué au
+   * premier import du 30/11 : 5 compléments refusés pour cette raison.) */
+  const creesIci = new Set();
   for (const el of lot) {
     const id = texte(el && el.id, 80);
     const c = nettoyer((el && el.champs) || {});
     if (!id || !/^[a-z0-9_-]+$/i.test(id)) { refuses++; continue; }
-    const existe = await db.prepare("SELECT id FROM carnet_salons WHERE id = ?1").bind(id).first();
+    const existe = creesIci.has(id) || await db.prepare("SELECT id FROM carnet_salons WHERE id = ?1").bind(id).first();
     if (el.nouveau && !existe) {
       if (!c.nom) { refuses++; continue; }
       const cles = Object.keys(c);
@@ -79,6 +83,7 @@ export async function onRequestPost({ request, env }) {
       ).bind(id, ...cles.map((k) => c[k]), c.statut || "prospect",
              JSON.stringify({ import: { le: maintenant, origine: c.origine || "" } }), maintenant));
       ops.push(noter(db, "claude", "salon", id, "import", null, c, { le: maintenant }));
+      creesIci.add(id);
       crees++;
     } else if (existe) {
       /* On ne remplit que le vide. Le statut « client » gagne toujours sur

@@ -75,6 +75,16 @@ const essais = {
     assert.equal((await db.prepare("SELECT statut FROM carnet_salons WHERE id = 'sa01'").first()).statut, "client");
   },
 
+  async completer_un_salon_cree_dans_le_meme_lot() {
+    const { db, env } = await monde();
+    const r = await envoyer(env, { lot: [
+      { id: "c1", nouveau: true, champs: { nom: "Créé", ville: "Mons" } },
+      { id: "c1", nouveau: false, champs: { email: "x@y.be" } },
+    ] }, CLE);
+    assert.deepEqual([r.d.crees, r.d.completes, r.d.refuses], [1, 1, 0]);
+    assert.equal((await db.prepare("SELECT email FROM carnet_salons WHERE id = 'c1'").first()).email, "x@y.be");
+  },
+
   async lot_trop_gros() {
     const { env } = await monde();
     const lot = Array.from({ length: 101 }, (_, i) => ({ id: "z" + i, nouveau: true, champs: { nom: "Z" } }));
