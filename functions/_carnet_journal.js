@@ -54,17 +54,22 @@ export async function lire(db, filtres = {}) {
   const cond = [];
   const vals = [];
   const ajouter = (sql, v) => { vals.push(v); cond.push(sql.replace("?", "?" + vals.length)); };
-  if (filtres.depuis) ajouter("le >= ?", String(filtres.depuis));
-  if (filtres.membre) ajouter("par = ?", String(filtres.membre));
-  if (filtres.objet) ajouter("objet = ?", String(filtres.objet));
-  if (filtres.objetId) ajouter("objet_id = ?", String(filtres.objetId));
-  if (!filtres.voirAcces) cond.push("(objet IS NULL OR objet <> 'membre')");
+  if (filtres.depuis) ajouter("j.le >= ?", String(filtres.depuis));
+  if (filtres.membre) ajouter("j.par = ?", String(filtres.membre));
+  if (filtres.objet) ajouter("j.objet = ?", String(filtres.objet));
+  if (filtres.objetId) ajouter("j.objet_id = ?", String(filtres.objetId));
+  if (!filtres.voirAcces) cond.push("(j.objet IS NULL OR j.objet <> 'membre')");
   let limite = Number(filtres.limite) || LIMITE_DEFAUT;
   limite = Math.max(1, Math.min(LIMITE_MAX, Math.floor(limite)));
   const r = await db.prepare(
-    "SELECT id, par, le, objet, objet_id, action, statut, note, avant, apres FROM carnet_journal" +
+    /* Le nom du salon est joint pour que le fil se lise sans deviner un
+     * identifiant ; la table des salons peut ne pas exister encore pendant
+     * la toute première migration, d'où la jointure externe. */
+    "SELECT j.id, j.par, j.le, j.objet, j.objet_id, j.action, j.statut, j.note, j.avant, j.apres, " +
+    "s.nom AS salon_nom FROM carnet_journal j " +
+    "LEFT JOIN carnet_salons s ON j.objet = 'salon' AND s.id = j.objet_id" +
     (cond.length ? " WHERE " + cond.join(" AND ") : "") +
-    " ORDER BY le DESC, id DESC LIMIT " + limite
+    " ORDER BY j.le DESC, j.id DESC LIMIT " + limite
   ).bind(...vals).all();
   return ((r && r.results) || []).map((l) => ({
     ...l,

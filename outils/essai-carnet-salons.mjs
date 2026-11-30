@@ -102,6 +102,10 @@ const essais = {
     assert.deepEqual(s, { nom: "Nouveau", statut: "prospect", cree_par: "maaaaaaaaaaaa" });
     const etat = (await get(env, "/api/carnet?partie=etat", c)).d;
     assert.ok(etat.ajouts.some((x) => x.id === a.d.id), "l'ancienne page voit encore ses ajouts");
+    assert.deepEqual(etat.relances, [], "relance du 08/12/2026 pas encore due");
+    await post(env, { action: "visite", salon: "sa01", statut: "rl", note: "x", relance: "2026-01-02" }, c);
+    const e2 = (await get(env, "/api/carnet?partie=etat", c)).d;
+    assert.deepEqual(e2.relances.map((x) => [x.salon, x.nom]), [["sa01", "Salon A"]], "relance due, avec le nom");
   },
 
   async retrait_archive_sans_effacer() {

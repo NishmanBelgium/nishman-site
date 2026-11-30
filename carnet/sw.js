@@ -13,8 +13,8 @@
        garde elle-même sa dernière copie des données et dit sa date.
    ========================================================================== */
 
-const VERSION = "carnet-2";
-const COQUILLE = ["/carnet/", "/carnet/manifest.json"];
+const VERSION = "carnet-3";
+const COQUILLE = ["/carnet/", "/carnet/manifest.json", "/carnet/js/vues.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

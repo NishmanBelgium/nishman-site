@@ -129,7 +129,10 @@ export async function onRequestGet({ request, env }) {
     return json({ ok: true, secteurs: (r && r.results) || [] });
   }
 
-  const [visites, ajouts, membres] = await Promise.all([
+  /* Les relances dues (aujourd'hui ou en retard), avec le nom du salon :
+   * l'écran « Aujourd'hui » les montre même hors du secteur chargé. */
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const [visites, ajouts, membres, relances] = await Promise.all([
     env.DB.prepare(
       "SELECT salon, statut, note, relance, par, le FROM carnet_visites"
     ).all(),
@@ -137,6 +140,12 @@ export async function onRequestGet({ request, env }) {
     env.DB.prepare(
       "SELECT id, nom, poste, secteur, couleur, actif FROM carnet_membres ORDER BY nom"
     ).all(),
+    env.DB.prepare(
+      "SELECT v.salon, v.relance, v.par, v.note, s.nom, s.adresse, s.cp, s.ville, s.tel " +
+      "FROM carnet_visites v JOIN carnet_salons s ON s.id = v.salon " +
+      "WHERE v.relance <> '' AND v.relance IS NOT NULL AND v.relance <= ?1 AND s.archive_le IS NULL " +
+      "ORDER BY v.relance LIMIT 200"
+    ).bind(aujourdhui).all(),
   ]);
 
   /* Indexés par identifiant, jamais par code : le code ouvre la porte et
@@ -155,6 +164,7 @@ export async function onRequestGet({ request, env }) {
     membres: parId,
     visites: (visites && visites.results) || [],
     ajouts,
+    relances: (relances && relances.results) || [],
     heure: new Date().toISOString(),
   });
 }

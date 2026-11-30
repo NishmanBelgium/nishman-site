@@ -174,6 +174,98 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .msg{font-size:13.5px;margin-top:14px;min-height:20px}
 .msg.ko{color:var(--rouge)} .msg.ok{color:var(--vert)}
 .pied{font-size:11px;color:#5a5758;margin-top:28px;line-height:1.5}
+
+/* ==== refonte du 30/11/2026 : onglets et nouveaux écrans ==== */
+.vue{display:none}
+.vue.active{display:block}
+.vue{padding-bottom:calc(env(safe-area-inset-bottom) + 90px)}
+.onglets{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(16,16,16,.97);
+  backdrop-filter:blur(8px);border-top:1px solid var(--bord);display:flex;
+  padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+.onglets button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:10.5px;font-weight:700;color:var(--gris);padding:6px 2px;min-height:50px;letter-spacing:.01em}
+.onglets button b{font-size:18px;line-height:1;font-weight:400}
+.onglets button[aria-current="true"]{color:var(--orange)}
+.outils-tour{display:flex;gap:9px;padding:12px 14px 0}
+.outils-tour button{flex:1;border:1px solid var(--bord);border-radius:12px;padding:10px;font-weight:700;
+  font-size:14px;min-height:44px;background:var(--fond)}
+.outils-tour button.primaire{background:var(--orange);color:#101010;border-color:var(--orange)}
+.bloc{padding:14px 14px 4px}
+.bloc h2{font-size:15px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;
+  margin:6px 0 10px;color:var(--blanc)}
+.bloc h2 small{font-family:Manrope;font-style:normal;font-weight:600;text-transform:none;color:var(--gris);
+  font-size:12px;margin-left:6px}
+.titre-jour{font-size:22px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.03em;
+  font-family:Archivo;line-height:1.05}
+.sous-titre{font-size:13px;color:var(--gris);margin-top:4px}
+.creneaux{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.creneau{border:1px solid var(--bord);border-radius:11px;padding:10px 8px;min-height:62px;text-align:left;
+  background:var(--fond);display:flex;flex-direction:column;gap:3px}
+.creneau .h{font-size:11px;opacity:.7;font-weight:700}
+.creneau .s{font-size:13px;font-weight:700}
+.ligne{display:flex;gap:10px;align-items:center;border:1px solid var(--bord);background:var(--fond);
+  border-radius:12px;padding:11px 12px;margin-bottom:8px;width:100%;text-align:left}
+.ligne .g{flex:1;min-width:0}
+.ligne .t{font-weight:700;font-size:14.5px;line-height:1.25}
+.ligne .d{font-size:12.5px;color:var(--gris);margin-top:2px;overflow-wrap:anywhere}
+.ligne .heure{font-family:Archivo;font-weight:800;font-size:15px;min-width:48px}
+.point{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:#333}
+.equipe-now{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.equipe-now .p{border:1px solid var(--bord);border-radius:11px;padding:9px 10px;display:flex;gap:8px;
+  align-items:center;font-size:13px;background:var(--fond);min-width:0}
+.equipe-now .p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bouton{display:block;width:100%;background:var(--orange);color:#101010;border-radius:12px;padding:13px;
+  font-weight:800;font-size:15px;text-align:center;min-height:48px;margin:6px 0}
+.bouton.leger{background:var(--fond);color:var(--blanc);border:1px solid var(--bord);font-weight:700}
+.bandeau{border:1px solid #4a3410;background:#22190a;color:#f3c98a;border-radius:12px;padding:11px 12px;
+  font-size:13.5px;margin:12px 14px 0}
+.semaine-nav{display:flex;align-items:center;gap:8px;padding:12px 14px 4px}
+.semaine-nav .fleche{flex:0 0 auto;border:1px solid var(--bord);border-radius:10px;min-width:48px;min-height:44px;
+  background:var(--fond);font-weight:800;font-size:18px;color:var(--blanc);padding:0 10px}
+.semaine-nav .lib{flex:1;text-align:center;font-weight:800;font-size:14px}
+.puces{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 10px;scrollbar-width:none}
+.puces::-webkit-scrollbar{display:none}
+.puces button{flex:0 0 auto;border:1px solid var(--bord);border-radius:999px;padding:8px 12px;font-size:13px;
+  font-weight:700;color:var(--gris);background:var(--fond);min-height:40px}
+.puces button[aria-current="true"]{background:var(--orange);color:#101010;border-color:var(--orange)}
+.membre-jour{border:1px solid var(--bord);border-radius:12px;padding:10px 11px;margin:0 14px 8px;background:var(--fond)}
+.membre-jour .n{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.membre-jour .n small{color:var(--gris);font-weight:600;font-size:11.5px}
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.case{border-radius:9px;min-height:40px;font-size:11.5px;font-weight:700;padding:5px 6px;text-align:left;
+  background:#222;color:#bbb;border:1px dashed #333;line-height:1.2}
+.case.pleine{border-style:solid;color:#101010}
+.case.moi{outline:2px solid transparent}
+.rdv-mini{font-size:12px;color:#ddd;margin-top:7px;display:flex;gap:6px;align-items:baseline}
+.rdv-mini b{font-family:Archivo;color:var(--orange)}
+.legende{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 12px}
+.legende span{font-size:11px;font-weight:700;border-radius:6px;padding:3px 7px;color:#101010}
+.table-sem{overflow-x:auto;padding:0 14px 12px}
+.table-sem table{border-collapse:separate;border-spacing:3px;min-width:100%}
+.table-sem th{font-size:11.5px;color:var(--gris);font-weight:700;text-align:center;padding:4px}
+.table-sem th.nom{text-align:left;position:sticky;left:0;background:var(--noir);min-width:110px;z-index:1}
+.table-sem td{padding:0}
+.table-sem td.nom{position:sticky;left:0;background:var(--noir);font-weight:700;font-size:13px;padding-right:6px;
+  white-space:nowrap;z-index:1}
+.table-sem .case{min-height:46px;min-width:62px;width:100%;font-size:10.5px;overflow-wrap:anywhere}
+.table-sem th.jour{border-bottom:2px solid var(--bord)}
+.table-sem th.auj{color:var(--orange);border-bottom-color:var(--orange)}
+.recherche{padding:12px 14px 6px}
+.resultats{padding:4px 14px}
+.choix-statut{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.choix-statut button{border-radius:11px;padding:13px 10px;font-weight:800;font-size:14px;color:#101010;min-height:50px;text-align:left}
+.code-montre{font-family:Archivo;font-size:40px;font-weight:900;letter-spacing:.2em;text-align:center;
+  padding:16px;border:1px dashed var(--orange);border-radius:14px;margin:14px 0;color:var(--orange)}
+.feuille .rang{display:flex;gap:9px}
+.feuille .rang > *{flex:1}
+.histo .h-l{font-size:12.5px;color:#cfcfcf;margin:0 0 8px;border-left:2px solid var(--bord);padding-left:8px}
+.histo .h-l small{display:block;color:var(--gris)}
+input[type=time]{width:100%;background:#1c1c1c;border:1px solid var(--bord);border-radius:11px;padding:12px;
+  font-size:16px;min-height:48px}
+@media (min-width: 900px){
+  .vue,.onglets{max-width:1280px;margin-left:auto;margin-right:auto}
+  .equipe-now{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
 <body>
@@ -199,9 +291,19 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
     <span class="marque">CAR<em>NET</em></span>
     <span class="secteur" id="h-secteur"></span>
     <span class="pastille" id="h-etat" title="Synchronisation"></span>
-    <button class="menu-b" id="b-menu" aria-label="Menu">⋯</button>
+    <button class="menu-b cache" id="b-menu" aria-label="Menu">⋯</button>
   </header>
 
+  <section class="vue" id="v-auj" data-titre="Aujourd'hui"></section>
+  <section class="vue" id="v-plan" data-titre="Planning"></section>
+  <section class="vue" id="v-salons" data-titre="Salons"></section>
+  <section class="vue" id="v-plus" data-titre="Plus"></section>
+
+  <section class="vue" id="v-tour" data-titre="Tournée">
+  <div class="outils-tour">
+    <button id="b-ajouter" class="primaire">+ Salon</button>
+    <button id="b-sync">Actualiser</button>
+  </div>
   <nav class="jours" id="jours" aria-label="Journées"></nav>
 
   <div class="jour-tete" id="jour-tete"></div>
@@ -213,11 +315,15 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
   </div>
 
   <div class="liste" id="liste"></div>
+  </section>
 
-  <div class="bas">
-    <button id="b-ajouter" class="primaire">+ Salon</button>
-    <button id="b-sync">Actualiser</button>
-  </div>
+  <nav class="onglets" id="onglets" aria-label="Écrans">
+    <button data-v="v-auj"><b>◉</b>Aujourd'hui</button>
+    <button data-v="v-plan"><b>▦</b>Planning</button>
+    <button data-v="v-tour" id="o-tour"><b>➤</b>Tournée</button>
+    <button data-v="v-salons"><b>⌕</b>Salons</button>
+    <button data-v="v-plus"><b>⋯</b>Plus</button>
+  </nav>
 </div>
 
 <div class="voile" id="voile"></div>
@@ -230,7 +336,9 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
   <div class="rapide">
     <a id="fi-tel" href="#">Appeler</a>
     <a id="fi-maps" href="#" target="_blank" rel="noopener">Itinéraire</a>
+    <a id="fi-waze" href="#" target="_blank" rel="noopener">Waze</a>
   </div>
+  <button class="secondaire" id="fi-rdv">Prendre rendez-vous ici</button>
   <label class="ch">Ce qui s'est passé</label>
   <div class="statuts" id="fi-statuts">
     <button data-v="cm">Commande</button>
@@ -248,6 +356,9 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
   <button class="secondaire" id="fi-suppr">Retirer de la liste</button>
   <div class="histo cache" id="fi-histo"></div>
 </section>
+
+<!-- feuille construite à la demande (planning, rendez-vous, équipe) -->
+<section class="feuille" id="gen" aria-hidden="true"></section>
 
 <!-- ajout d'un salon -->
 <section class="feuille" id="ajout" aria-hidden="true">
@@ -284,6 +395,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
   </div>
 </section>
 
+<script src="/carnet/js/vues.js" defer></script>
 <script>
 /* ==========================================================================
    LE CARNET, CÔTÉ TÉLÉPHONE
@@ -306,7 +418,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
    ========================================================================== */
 "use strict";
 const API = "/api/carnet";
-const V = "1.0";
+const V = "2.0";
 const CLE_CAT = "carnet.cat.";
 const CLE_ETAT = "carnet.etat";
 const CLE_FILE = "carnet.file";
@@ -351,6 +463,14 @@ function jolieDate(iso) {
   if (isNaN(d)) return "";
   return d.toLocaleDateString("fr-BE", { day:"numeric", month:"short" })
     + " " + d.toLocaleTimeString("fr-BE", { hour:"2-digit", minute:"2-digit" });
+}
+/** Le nom d'un membre à partir de son identifiant. Depuis la refonte du
+ *  30/11/2026 les membres sont des objets indexés par identifiant ; les
+ *  vieux caches du téléphone portent encore des chaînes. */
+function nomDe(id) {
+  const m = etat.membres && etat.membres[id];
+  if (!m) return "?";
+  return typeof m === "string" ? m : (m.nom || "?");
 }
 function pastille(classe, titre) {
   const p = $("h-etat");
@@ -397,7 +517,8 @@ async function viderFile() {
 function indexer(d) {
   const v = {};
   for (const l of d.visites || []) v[l.salon] = l;
-  etat = { moi:d.moi, membres:d.membres || {}, visites:v, ajouts:d.ajouts || [], heure:d.heure };
+  etat = { moi:d.moi, membres:d.membres || {}, visites:v, ajouts:d.ajouts || [],
+           relances:d.relances || [], heure:d.heure };
   for (const a of etat.ajouts) {
     noms[a.id] = { i:a.id, n:a.nom, a:a.adresse, cp:a.cp, v:a.ville, t:a.tel,
                    q:adr(a.adresse, a.cp, a.ville), ajout:true, par:a.par };
@@ -415,6 +536,7 @@ async function synchro(silencieux) {
     ecrire(CLE_ETAT, d);
     pastille(fileOk ? "" : "att", fileOk ? "À jour" : "Notes en attente");
     dessiner();
+    if (window.apresSynchro) window.apresSynchro();
   } catch (e) {
     pastille("ko", "Hors réseau — le carnet marche quand même");
   }
@@ -561,7 +683,7 @@ function carte(s, n) {
   if (v.relance) e.appendChild(el("span", null, "→ " + v.relance.split("-").reverse().slice(0, 2).join("/")));
   if (e.childNodes.length) c.appendChild(e);
   if (v.note) c.appendChild(el("div", "note", v.note));
-  if (v.le) c.appendChild(el("div", "sign", (etat.membres[v.par] || "?") + " · " + jolieDate(v.le)));
+  if (v.le) c.appendChild(el("div", "sign", nomDe(v.par) + " · " + jolieDate(v.le)));
   b.appendChild(c);
   b.addEventListener("click", () => ouvrirFiche(s));
   return b;
@@ -583,7 +705,7 @@ function ouvrir(idFeuille) {
 }
 function fermerTout() {
   $("voile").classList.remove("ouvert");
-  for (const id of ["fiche", "ajout", "menu"]) {
+  for (const id of ["fiche", "ajout", "menu", "gen"]) {
     $(id).classList.remove("ouvert");
     $(id).setAttribute("aria-hidden", "true");
   }
@@ -601,6 +723,8 @@ function ouvrirFiche(s) {
   else { a.href = "#"; a.textContent = "Pas de numéro"; a.style.opacity = .4; }
   $("fi-maps").href = "https://www.google.com/maps/dir/?api=1&destination="
     + encodeURIComponent(s.q || adr(s.a, s.cp, s.v));
+  $("fi-waze").href = "https://waze.com/ul?navigate=yes&q=" + encodeURIComponent(s.q || adr(s.a, s.cp, s.v));
+  if (window.apresFiche) window.apresFiche(s);
   for (const b of $("fi-statuts").querySelectorAll("button")) {
     b.setAttribute("aria-pressed", b.dataset.v === (v.statut || "") ? "true" : "false");
   }
@@ -610,7 +734,7 @@ function ouvrirFiche(s) {
   const h = $("fi-histo");
   if (v.le) {
     h.textContent = "";
-    h.appendChild(el("p", null, "Dernière note : " + (etat.membres[v.par] || "?") + ", " + jolieDate(v.le)));
+    h.appendChild(el("p", null, "Dernière note : " + nomDe(v.par) + ", " + jolieDate(v.le)));
     h.classList.remove("cache");
   } else h.classList.add("cache");
   ouvrir("fiche");
@@ -636,7 +760,7 @@ $("fi-ok").addEventListener("click", async () => {
    * attendre le réseau. */
   etat.visites[courant.i] = {
     salon: action.salon, statut: action.statut, note: action.note,
-    relance: action.relance, par: etat.moi.code, le: new Date().toISOString(),
+    relance: action.relance, par: etat.moi.id, le: new Date().toISOString(),
   };
   dessiner(); fermerTout();
   try {
@@ -678,7 +802,7 @@ $("aj-ok").addEventListener("click", async () => {
      * que le serveur remplacera à l'envoi. */
     const id = "tmp" + Date.now().toString(36);
     etat.ajouts.push({ id, nom, adresse:action.adresse, cp:action.cp, ville:action.ville,
-                       tel:action.tel, par:etat.moi.code, le:new Date().toISOString() });
+                       tel:action.tel, par:etat.moi.id, le:new Date().toISOString() });
     noms[id] = { i:id, n:nom, a:action.adresse, cp:action.cp, v:action.ville, t:action.tel,
                  q:adr(action.adresse, action.cp, action.ville), ajout:true };
     enfiler(action); dessiner();
@@ -687,7 +811,7 @@ $("aj-ok").addEventListener("click", async () => {
 
 $("b-menu").addEventListener("click", async () => {
   $("me-nom").textContent = etat.moi ? etat.moi.nom : "";
-  $("me-sous").textContent = "Code " + (etat.moi ? etat.moi.code : "") + " · tes notes sont signées à ce nom.";
+  $("me-sous").textContent = "Tes notes et ton planning sont signés à ce nom.";
   $("me-maj").textContent = etat.heure ? "Dernière synchronisation : " + jolieDate(etat.heure) : "";
   $("me-v").textContent = "version " + V;
   const sel = $("me-secteur");
@@ -759,7 +883,16 @@ async function demarrer() {
     indexer(d); ecrire(CLE_ETAT, d); entrer(); await demarrer();
   } catch (e) {
     const cache = lire(CLE_ETAT, null);
-    if (cache && cache.moi) { indexer(cache); entrer(); dessiner(); pastille("ko", "Hors réseau"); }
+    if (cache && cache.moi) {
+      indexer(cache); entrer();
+      /* Hors réseau, la tournée se redessine depuis le secteur gardé sur le
+       * téléphone. Avant le 30/11/2026 cette ligne manquait : une page
+       * rechargée sans réseau affichait une tournée vide. */
+      const sect = lire(CLE_SECT, null) || (etat.moi && etat.moi.secteur);
+      const enCache = sect && lire(CLE_CAT + sect, null);
+      if (enCache) { cat = enCache; indexerCat(enCache); }
+      dessiner(); pastille("ko", "Hors réseau");
+    }
     else porte();
   }
 })();

@@ -1,0 +1,879 @@
+/* ==========================================================================
+   LES ÉCRANS DU CARNET — Aujourd'hui, Planning, Salons, Plus.
+
+   Ajoutés le 30 novembre 2026, quand le carnet de tournée est devenu le
+   logiciel interne de toute l'équipe. La tournée, elle, reste dans la
+   page (index.html), telle que Dylan l'utilise depuis le 14 novembre :
+   on ne casse pas ce qui sert.
+
+   Ce fichier se sert des outils de la page : $, el, lire, ecrire, poster,
+   enfiler, etat, noms, adr, jolieDate, ouvrir, fermerTout, ouvrirFiche,
+   API. Il est chargé après elle (defer).
+
+   Mêmes principes que la tournée :
+   - on affiche d'abord, on envoie ensuite ; sans réseau, le geste attend
+     dans la file du téléphone et part au retour du réseau ;
+   - chaque écran s'ouvre avec le dernier état connu, puis se rafraîchit ;
+   - tout ce qui vient de la base s'écrit en textContent, jamais en HTML.
+   ========================================================================== */
+"use strict";
+
+(function () {
+  const CLE_VUE = "carnet.vue";
+  const CLE_PLAN = "carnet.plan.";
+  const CRENEAUX = [
+    { n: 1, libelle: "9h – 12h", court: "Matin" },
+    { n: 2, libelle: "13h – 16h", court: "Après-midi" },
+    { n: 3, libelle: "16h – 19h", court: "Fin de journée" },
+  ];
+  const STATUTS_SECOURS = [
+    { code: "rdv", libelle: "Rendez-vous", couleur: "#ED9B24" },
+    { code: "route", libelle: "Sur la route", couleur: "#2FAE6A" },
+    { code: "appels", libelle: "Appels", couleur: "#4E8BD6" },
+    { code: "depot", libelle: "Dépôt", couleur: "#9B6BD6" },
+    { code: "admin", libelle: "Administratif", couleur: "#8E8A8B" },
+    { code: "equipe", libelle: "Journée d'équipe", couleur: "#D6C24E" },
+    { code: "conge", libelle: "Congé / Repos", couleur: "#C8553D" },
+  ];
+  const OBJETS = [
+    ["presentation", "Présentation"], ["livraison", "Livraison"], ["formation", "Formation"],
+    ["relance", "Relance"], ["encaissement", "Encaissement"], ["autre", "Autre"],
+  ];
+  const RESULTATS = [
+    ["cm", "Commande"], ["vu", "Vu, à suivre"], ["rl", "À relancer"], ["no", "Pas intéressé"], ["fe", "Fermé / parti"],
+  ];
+  const POSTES = [["commercial", "Commercial"], ["depot", "Dépôt"], ["bureau", "Bureau"], ["direction", "Direction"]];
+
+  let vue = lire(CLE_VUE, "v-auj");
+  let lundi = lundiDe(localISO());
+  let jourChoisi = jourSemaine(localISO());
+  let plan = null;                 // { du, au, statuts, cases, rdv }
+  let equipeDirection = null;
+
+  /* ---------- les dates : des chaînes AAAA-MM-JJ, jamais des instants ---------- */
+  function localISO(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function plus(iso, n) {
+    return new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  }
+  function jourSemaine(iso) { return (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7; }   // lundi = 0
+  function lundiDe(iso) { return plus(iso, -jourSemaine(iso)); }
+  function libJour(iso, long) {
+    return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-BE",
+      long ? { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }
+           : { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  }
+  function uneHeureApres(hhmm) {
+    const h = Math.min(23, Number(hhmm.slice(0, 2)) + 1);
+    return String(h).padStart(2, "0") + hhmm.slice(2);
+  }
+  function creneauMaintenant() {
+    const h = new Date().getHours();
+    return h < 13 ? 1 : h < 16 ? 2 : 3;
+  }
+
+  /* ---------- petites aides ---------- */
+  const moi = () => (etat && etat.moi) || {};
+  const estDirection = () => !!moi().direction;
+  function membresActifs() {
+    const m = (etat && etat.membres) || {};
+    return Object.keys(m)
+      .filter((id) => typeof m[id] === "object" && m[id].actif !== false)
+      .sort((a, b) => (a === moi().id ? -1 : b === moi().id ? 1 : nomDe(a).localeCompare(nomDe(b), "fr")));
+  }
+  function statuts() { return (plan && plan.statuts && plan.statuts.length) ? plan.statuts : STATUTS_SECOURS; }
+  function statutDe(code) { return statuts().find((s) => s.code === code); }
+  function caseDe(membreId, jour, n) {
+    return plan && plan.cases.find((c) => c.membre_id === membreId && c.jour === jour && Number(c.creneau) === n);
+  }
+  function rdvDe(membreId, jour) {
+    return ((plan && plan.rdv) || []).filter((r) => r.membre_id === membreId && r.jour === jour)
+      .sort((a, b) => a.debut.localeCompare(b.debut));
+  }
+  function nomSalonRdv(r) { return r.salon_nom || r.salon_libre || "Salon"; }
+  function adresseRdv(r) { return r.salon_nom ? adr(r.salon_adresse, r.salon_cp, r.salon_ville) : (r.salon_libre || ""); }
+  function bouton(texte, classe, action) {
+    const b = el("button", classe || "bouton", texte);
+    b.addEventListener("click", action);
+    return b;
+  }
+  function lien(texte, href) {
+    const a = el("a", null, texte); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a;
+  }
+  function champ(libelle, input) {
+    const f = document.createDocumentFragment();
+    const l = el("label", "ch", libelle); f.appendChild(l); f.appendChild(input); return f;
+  }
+  function entree(type, valeur, attrs) {
+    const i = document.createElement(type === "textarea" ? "textarea" : "input");
+    if (type !== "textarea") i.type = type;
+    if (valeur != null) i.value = valeur;
+    for (const k in attrs || {}) i.setAttribute(k, attrs[k]);
+    return i;
+  }
+  function liste(options, valeur) {
+    const s = document.createElement("select");
+    for (const [v, t] of options) {
+      const o = document.createElement("option"); o.value = v; o.textContent = t;
+      if (v === valeur) o.selected = true; s.appendChild(o);
+    }
+    return s;
+  }
+  /** Construit la feuille générique et l'ouvre. */
+  function feuille(titre, sous, contenu) {
+    const f = $("gen");
+    f.textContent = "";
+    f.appendChild(el("div", "poignee"));
+    f.appendChild(el("h3", null, titre));
+    if (sous) f.appendChild(el("div", "sous", sous));
+    for (const c of contenu) if (c) f.appendChild(c);
+    f.appendChild(bouton("Fermer", "secondaire", fermerTout));
+    ouvrir("gen");
+    return f;
+  }
+  /** Un geste qui part tout de suite, ou attend le réseau. */
+  async function envoyer(action) {
+    try {
+      const r = await poster(action);
+      if (!r.ok && r.statut >= 500) { enfiler(action); return { ok: true, attente: true }; }
+      return r;
+    } catch (e) {
+      if (e && e.message === "session") return { ok: false };
+      enfiler(action);
+      return { ok: true, attente: true };
+    }
+  }
+
+  /* ---------- le planning en mémoire ---------- */
+  async function chargerPlan(du, au, silencieux) {
+    const cle = CLE_PLAN + du + "." + au;
+    const cache = lire(cle, null);
+    if (cache && (!plan || plan.du !== du || plan.au !== au)) { plan = cache; dessinerVue(); }
+    try {
+      const r = await fetch(API + "?partie=planning&du=" + du + "&au=" + au, { headers: { accept: "application/json" } });
+      const d = await r.json();
+      if (d.ok) {
+        plan = d; ecrire(cle, d);
+        if (!silencieux || vue === "v-auj" || vue === "v-plan") dessinerVue();
+      }
+    } catch (e) { /* hors réseau : on garde le cache */ }
+  }
+  /** La fenêtre utile : la semaine affichée, ou cette semaine et la suivante. */
+  function fenetre() {
+    if (vue === "v-plan") return [lundi, plus(lundi, 6)];
+    const l = lundiDe(localISO());
+    return [l, plus(l, 13)];
+  }
+  function rafraichirPlan(silencieux) { const [du, au] = fenetre(); return chargerPlan(du, au, silencieux); }
+
+  /* ---------- les onglets ---------- */
+  function montrer(id) {
+    if (id === "v-tour" && moi().poste === "depot") id = "v-auj";
+    vue = id; ecrire(CLE_VUE, id);
+    for (const v of document.querySelectorAll(".vue")) v.classList.toggle("active", v.id === id);
+    for (const b of document.querySelectorAll("#onglets button")) b.setAttribute("aria-current", b.dataset.v === id ? "true" : "false");
+    const s = $(id);
+    if (id !== "v-tour") $("h-secteur").textContent = s ? s.dataset.titre : "";
+    else if (typeof dessiner === "function") dessiner();
+    window.scrollTo(0, 0);
+    dessinerVue();
+    if (id === "v-auj" || id === "v-plan") rafraichirPlan(true);
+  }
+  for (const b of document.querySelectorAll("#onglets button")) b.addEventListener("click", () => montrer(b.dataset.v));
+
+  function dessinerVue() {
+    if (!etat || !etat.moi) return;
+    $("o-tour").classList.toggle("cache", moi().poste === "depot");
+    if (vue !== "v-tour" && $(vue)) $("h-secteur").textContent = $(vue).dataset.titre;
+    if (vue === "v-auj") dessinerAujourdhui();
+    else if (vue === "v-plan") dessinerPlanning();
+    else if (vue === "v-salons") dessinerSalons();
+    else if (vue === "v-plus") dessinerPlus();
+  }
+
+  /* =================================================================
+     AUJOURD'HUI
+     ================================================================= */
+  function dessinerAujourdhui() {
+    const v = $("v-auj");
+    v.textContent = "";
+    const ajd = localISO();
+    const m = moi();
+
+    const tete = el("div", "bloc");
+    tete.appendChild(el("div", "titre-jour", "Bonjour " + String(m.nom || "").split(" ")[0]));
+    tete.appendChild(el("div", "sous-titre", libJour(ajd, true)));
+    v.appendChild(tete);
+
+    /* La semaine prochaine vide, dès le vendredi. */
+    const js = new Date().getDay();
+    if (plan && (js === 5 || js === 6 || js === 0)) {
+      const l2 = plus(lundiDe(ajd), 7);
+      const vide = !plan.cases.some((c) => c.membre_id === m.id && c.jour >= l2 && c.jour <= plus(l2, 6));
+      if (vide && plan.au >= plus(l2, 6)) {
+        const b = el("div", "bandeau", "Ta semaine prochaine est encore vide. Pose-la en une minute : ");
+        const a = el("a", null, "ouvrir le planning"); a.href = "#";
+        a.addEventListener("click", (e) => { e.preventDefault(); lundi = l2; jourChoisi = 0; montrer("v-plan"); });
+        b.appendChild(a); v.appendChild(b);
+      }
+    }
+
+    /* Ma journée */
+    const b1 = el("div", "bloc");
+    b1.appendChild(el("h2", null, "Ma journée"));
+    const cr = el("div", "creneaux");
+    for (const c of CRENEAUX) {
+      const k = caseDe(m.id, ajd, c.n);
+      const st = k && statutDe(k.statut);
+      const t = el("button", "creneau");
+      if (st) { t.style.background = st.couleur; t.style.color = "#101010"; t.style.borderColor = st.couleur; }
+      t.appendChild(el("span", "h", c.libelle));
+      t.appendChild(el("span", "s", st ? st.libelle : "À poser"));
+      t.addEventListener("click", () => choisirStatut(m.id, ajd, c.n));
+      cr.appendChild(t);
+    }
+    b1.appendChild(cr);
+    v.appendChild(b1);
+
+    /* Mes rendez-vous */
+    const b2 = el("div", "bloc");
+    const mesRdv = rdvDe(m.id, ajd);
+    b2.appendChild(el("h2", null, "Mes rendez-vous"));
+    if (!plan) b2.appendChild(el("div", "vide", "Chargement…"));
+    else if (!mesRdv.length) b2.appendChild(el("div", "sous-titre", "Aucun rendez-vous aujourd'hui."));
+    for (const r of mesRdv) b2.appendChild(ligneRdv(r));
+    b2.appendChild(bouton("+ Rendez-vous", "bouton", () => ouvrirRdv({ jour: ajd })));
+    v.appendChild(b2);
+
+    /* Relances */
+    const toutes = (etat.relances || []);
+    const miennes = toutes.filter((r) => r.par === m.id);
+    const b3 = el("div", "bloc");
+    b3.appendChild(el("h2", null, "Mes relances"));
+    const h = b3.lastChild;
+    if (toutes.length > miennes.length) h.appendChild(el("small", null, (toutes.length - miennes.length) + " autres dans l'équipe"));
+    if (!miennes.length) b3.appendChild(el("div", "sous-titre", "Aucune relance due."));
+    for (const r of miennes.slice(0, 30)) {
+      const l = el("button", "ligne");
+      l.appendChild(el("span", "heure", r.relance.slice(8, 10) + "/" + r.relance.slice(5, 7)));
+      const g = el("div", "g");
+      g.appendChild(el("div", "t", r.nom));
+      g.appendChild(el("div", "d", [adr(r.adresse, r.cp, r.ville), r.note].filter(Boolean).join(" — ")));
+      l.appendChild(g);
+      l.addEventListener("click", () => ouvrirFiche(versArret({ id: r.salon, nom: r.nom, adresse: r.adresse, cp: r.cp, ville: r.ville, tel: r.tel })));
+      b3.appendChild(l);
+    }
+    v.appendChild(b3);
+
+    /* L'équipe maintenant */
+    const b4 = el("div", "bloc");
+    b4.appendChild(el("h2", null, "L'équipe maintenant"));
+    const g = el("div", "equipe-now");
+    const n = creneauMaintenant();
+    const hm = new Date().toTimeString().slice(0, 5);
+    for (const id of membresActifs()) {
+      if (id === m.id) continue;
+      const k = caseDe(id, ajd, n);
+      const st = k && statutDe(k.statut);
+      const enRdv = rdvDe(id, ajd).find((r) => r.debut <= hm && hm < (r.fin || uneHeureApres(r.debut)));
+      const p = el("div", "p");
+      const pt = el("span", "point"); if (st) pt.style.background = st.couleur;
+      p.appendChild(pt);
+      p.appendChild(el("span", null, nomDe(id) + " · " + (enRdv ? "RDV " + nomSalonRdv(enRdv) : st ? st.libelle : "—")));
+      g.appendChild(p);
+    }
+    b4.appendChild(g);
+    v.appendChild(b4);
+  }
+
+  function ligneRdv(r, avecNom) {
+    const l = el("button", "ligne");
+    l.appendChild(el("span", "heure", r.debut));
+    const g = el("div", "g");
+    g.appendChild(el("div", "t", (avecNom ? nomDe(r.membre_id) + " · " : "") + nomSalonRdv(r)));
+    const objet = (OBJETS.find((o) => o[0] === r.objet) || [, ""])[1];
+    const res = r.resultat ? (RESULTATS.find((x) => x[0] === r.resultat) || [, ""])[1] : "";
+    g.appendChild(el("div", "d", [adresseRdv(r), objet, res && "✓ " + res].filter(Boolean).join(" · ")));
+    l.appendChild(g);
+    l.addEventListener("click", () => ficheRdv(r));
+    return l;
+  }
+
+  /* =================================================================
+     PLANNING
+     ================================================================= */
+  function large() { return window.matchMedia("(min-width: 900px)").matches; }
+
+  function dessinerPlanning() {
+    const v = $("v-plan");
+    v.textContent = "";
+    const nav = el("div", "semaine-nav");
+    nav.appendChild(bouton("‹", "fleche", () => { lundi = plus(lundi, -7); rafraichirPlan(); dessinerPlanning(); }));
+    const court = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" });
+    nav.appendChild(el("div", "lib", court(lundi) + " – " + court(plus(lundi, 6))));
+    if (lundi !== lundiDe(localISO())) {
+      nav.appendChild(bouton("Auj.", "fleche", () => { lundi = lundiDe(localISO()); jourChoisi = jourSemaine(localISO()); rafraichirPlan(); dessinerPlanning(); }));
+    }
+    nav.appendChild(bouton("›", "fleche", () => { lundi = plus(lundi, 7); rafraichirPlan(); dessinerPlanning(); }));
+    v.appendChild(nav);
+
+    const jours = Array.from({ length: 7 }, (_, i) => plus(lundi, i));
+    const pret = plan && plan.du === lundi;
+    if (!pret) { v.appendChild(el("div", "vide", "Chargement de la semaine…")); return; }
+
+    if (large()) v.appendChild(tableSemaine(jours));
+    else {
+      const puces = el("div", "puces");
+      jours.forEach((j, i) => {
+        const b = el("button", null, libJour(j));
+        b.setAttribute("aria-current", i === jourChoisi ? "true" : "false");
+        b.addEventListener("click", () => { jourChoisi = i; dessinerPlanning(); });
+        puces.appendChild(b);
+      });
+      v.appendChild(puces);
+      const jour = jours[jourChoisi] || jours[0];
+      for (const id of membresActifs()) v.appendChild(blocMembreJour(id, jour));
+    }
+
+    const leg = el("div", "legende");
+    for (const s of statuts()) { const x = el("span", null, s.libelle); x.style.background = s.couleur; leg.appendChild(x); }
+    v.appendChild(leg);
+
+    const actions = el("div", "bloc");
+    actions.appendChild(bouton("+ Rendez-vous", "bouton", () => ouvrirRdv({ jour: large() ? localISO() : jours[jourChoisi] })));
+    actions.appendChild(bouton("Recopier ma semaine précédente", "bouton leger", recopierSemaine));
+    v.appendChild(actions);
+  }
+
+  function boutonCase(id, jour, n, court) {
+    const k = caseDe(id, jour, n);
+    const st = k && statutDe(k.statut);
+    const b = el("button", "case" + (st ? " pleine" : ""), st ? st.libelle : (court ? "" : CRENEAUX[n - 1].court));
+    if (st) { b.style.background = st.couleur; b.style.borderColor = st.couleur; }
+    b.title = nomDe(id) + " · " + libJour(jour) + " · " + CRENEAUX[n - 1].libelle + (k ? " · posé par " + nomDe(k.maj_par) : "");
+    const modifiable = id === moi().id || estDirection();
+    if (modifiable) b.addEventListener("click", () => choisirStatut(id, jour, n));
+    else b.style.cursor = "default";
+    return b;
+  }
+
+  function blocMembreJour(id, jour) {
+    const m = etat.membres[id] || {};
+    const b = el("div", "membre-jour");
+    const n = el("div", "n");
+    const pt = el("span", "point"); if (m.couleur) pt.style.background = m.couleur;
+    n.appendChild(pt);
+    n.appendChild(el("span", null, nomDe(id) + (id === moi().id ? " (moi)" : "")));
+    const poste = POSTES.find((p) => p[0] === m.poste);
+    if (poste) n.appendChild(el("small", null, poste[1]));
+    b.appendChild(n);
+    const c = el("div", "cases");
+    for (const cr of CRENEAUX) c.appendChild(boutonCase(id, jour, cr.n));
+    b.appendChild(c);
+    for (const r of rdvDe(id, jour)) {
+      const x = el("div", "rdv-mini");
+      x.appendChild(el("b", null, r.debut));
+      x.appendChild(el("span", null, nomSalonRdv(r)));
+      x.style.cursor = "pointer";
+      x.addEventListener("click", () => ficheRdv(r));
+      b.appendChild(x);
+    }
+    return b;
+  }
+
+  function tableSemaine(jours) {
+    const boite = el("div", "table-sem");
+    const t = el("table");
+    const h = el("tr");
+    h.appendChild(el("th", "nom", ""));
+    for (const j of jours) { const th = el("th", "jour" + (j === localISO() ? " auj" : ""), libJour(j)); th.colSpan = 3; h.appendChild(th); }
+    t.appendChild(h);
+    for (const id of membresActifs()) {
+      const tr = el("tr");
+      tr.appendChild(el("td", "nom", nomDe(id)));
+      for (const j of jours) for (const cr of CRENEAUX) {
+        const td = el("td");
+        const b = boutonCase(id, j, cr.n, true);
+        const rd = rdvDe(id, j).filter((r) => {
+          const h = Number(r.debut.slice(0, 2));
+          return cr.n === 1 ? h < 13 : cr.n === 2 ? h >= 13 && h < 16 : h >= 16;
+        });
+        if (rd.length) {
+          b.appendChild(el("div", null, rd.map((r) => r.debut + " " + nomSalonRdv(r)).join(" · ")));
+          b.style.fontWeight = "600";
+        }
+        td.appendChild(b); tr.appendChild(td);
+      }
+      t.appendChild(tr);
+    }
+    boite.appendChild(t);
+    return boite;
+  }
+
+  function choisirStatut(membreId, jour, n) {
+    const k = caseDe(membreId, jour, n);
+    const grille = el("div", "choix-statut");
+    for (const s of statuts()) {
+      const b = el("button", null, s.libelle);
+      b.style.background = s.couleur;
+      if (k && k.statut === s.code) b.style.outline = "3px solid #fff";
+      b.addEventListener("click", () => poserCase(membreId, jour, n, s.code));
+      grille.appendChild(b);
+    }
+    feuille(nomDe(membreId) + " · " + libJour(jour), CRENEAUX[n - 1].libelle +
+      (k ? " — posé par " + nomDe(k.maj_par) + ", " + jolieDate(k.maj_le) : ""),
+      [grille, k ? bouton("Vider ce créneau", "secondaire", () => poserCase(membreId, jour, n, "")) : null]);
+  }
+
+  async function poserCase(membreId, jour, n, statut) {
+    fermerTout();
+    if (plan) {
+      plan.cases = plan.cases.filter((c) => !(c.membre_id === membreId && c.jour === jour && Number(c.creneau) === n));
+      if (statut) plan.cases.push({ membre_id: membreId, jour, creneau: n, statut, maj_par: moi().id, maj_le: new Date().toISOString() });
+      dessinerVue();
+    }
+    const r = await envoyer({ action: "planning", membre_id: membreId, jour, creneau: n, statut });
+    if (!r.ok) alerte(r);
+    else if (!r.attente) rafraichirPlan(true);
+  }
+
+  async function recopierSemaine() {
+    const r = await envoyer({ action: "planning-recopier", du: plus(lundi, -7), vers: lundi });
+    if (!r.ok) return alerte(r);
+    await rafraichirPlan();
+    const n = r.d && r.d.copiees;
+    feuille("Semaine recopiée", n == null ? "Elle partira dès que le réseau revient."
+      : n ? n + " créneau(x) posé(s). Ce qui était déjà rempli n'a pas bougé." : "Rien à recopier : la semaine précédente est vide, ou celle-ci est déjà pleine.", []);
+  }
+
+  function alerte(r) {
+    const msg = (r && r.d && (r.d.message || r.d.erreur)) || "Le geste n'est pas passé.";
+    feuille("Pas enregistré", msg, []);
+  }
+
+  /* =================================================================
+     RENDEZ-VOUS
+     ================================================================= */
+  function ouvrirRdv(pref) {
+    pref = pref || {};
+    let salon = pref.salon || null;   // { id, nom, adresse, cp, ville }
+    const jour = entree("date", pref.jour || localISO());
+    const debut = entree("time", "10:00", { step: "300" });
+    const fin = entree("time", "", { step: "300" });
+    const recherche = entree("text", salon ? salon.nom : "", { placeholder: "Nom, ville ou code postal", autocomplete: "off" });
+    const choix = el("div", "resultats");
+    const objet = liste(OBJETS, "presentation");
+    const note = entree("textarea", "", { placeholder: "Ce qu'on vient présenter, qui on voit…" });
+    const qui = estDirection() ? liste(membresActifs().map((id) => [id, nomDe(id)]), pref.membre_id || moi().id) : null;
+    const msg = el("div", "msg");
+    let minuterie = null;
+
+    recherche.addEventListener("input", () => {
+      salon = null;
+      clearTimeout(minuterie);
+      minuterie = setTimeout(async () => {
+        choix.textContent = "";
+        const q = recherche.value.trim();
+        if (q.length < 2) return;
+        const res = await chercherSalons(q, "");
+        for (const s of res.slice(0, 8)) {
+          const l = el("button", "ligne");
+          const g = el("div", "g");
+          g.appendChild(el("div", "t", s.nom));
+          g.appendChild(el("div", "d", adr(s.adresse, s.cp, s.ville)));
+          l.appendChild(g);
+          l.addEventListener("click", () => { salon = s; recherche.value = s.nom; choix.textContent = ""; });
+          choix.appendChild(l);
+        }
+        if (!res.length) choix.appendChild(el("div", "sous-titre", "Pas dans la base : le nom tapé sera gardé tel quel."));
+      }, 300);
+    });
+
+    const ok = bouton("Placer le rendez-vous", "valider", async () => {
+      const action = {
+        action: "rdv-ajout", jour: jour.value, debut: debut.value, fin: fin.value || "",
+        objet: objet.value, note: note.value,
+        salon_id: salon ? salon.id : "", salon_libre: salon ? "" : recherche.value.trim(),
+      };
+      if (qui) action.membre_id = qui.value;
+      if (!action.salon_id && !action.salon_libre) { msg.textContent = "Quel salon ?"; msg.className = "msg ko"; return; }
+      ok.disabled = true;
+      const r = await envoyer(action);
+      ok.disabled = false;
+      if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas enregistré."; msg.className = "msg ko"; return; }
+      if (plan) {
+        plan.rdv.push({ id: (r.d && r.d.id) || "tmp" + Date.now(), membre_id: action.membre_id || moi().id,
+          salon_id: action.salon_id || null, salon_libre: action.salon_libre || null,
+          salon_nom: salon ? salon.nom : null, salon_adresse: salon ? salon.adresse : null,
+          salon_cp: salon ? salon.cp : null, salon_ville: salon ? salon.ville : null, salon_tel: salon ? salon.tel : null,
+          jour: action.jour, debut: action.debut, fin: action.fin, objet: action.objet, note: action.note });
+      }
+      fermerTout(); dessinerVue();
+      if (!r.attente) rafraichirPlan(true);
+    });
+
+    const heures = el("div", "rang");
+    const d1 = el("div"); d1.appendChild(champ("Début", debut));
+    const d2 = el("div"); d2.appendChild(champ("Fin (facultatif)", fin));
+    heures.appendChild(d1); heures.appendChild(d2);
+    feuille("Nouveau rendez-vous", "Visible par toute l'équipe dans le planning.", [
+      qui ? champ("Pour", qui) : null,
+      champ("Salon", recherche), choix,
+      champ("Jour", jour), heures,
+      champ("Objet", objet), champ("Note", note), msg, ok,
+    ]);
+  }
+
+  function ficheRdv(r) {
+    const modifiable = r.membre_id === moi().id || estDirection();
+    const contenu = [];
+    const rapide = el("div", "rapide");
+    const ou = adresseRdv(r);
+    if (r.salon_tel) { const a = el("a", null, "Appeler"); a.href = "tel:" + r.salon_tel.replace(/\s/g, ""); rapide.appendChild(a); }
+    if (ou) {
+      rapide.appendChild(lien("Itinéraire", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(ou)));
+      rapide.appendChild(lien("Waze", "https://waze.com/ul?navigate=yes&q=" + encodeURIComponent(ou)));
+    }
+    contenu.push(rapide);
+    if (r.note) contenu.push(el("div", "note", r.note));
+    if (modifiable) {
+      let choisi = r.resultat || "";
+      const grille = el("div", "statuts");
+      for (const [code, lib] of RESULTATS) {
+        const b = el("button", null, lib);
+        b.setAttribute("aria-pressed", code === choisi ? "true" : "false");
+        b.addEventListener("click", () => {
+          choisi = code;
+          for (const o of grille.children) o.setAttribute("aria-pressed", "false");
+          b.setAttribute("aria-pressed", "true");
+        });
+        grille.appendChild(b);
+      }
+      const note = entree("textarea", "", { placeholder: "Ce qui s'est dit, ce qu'il a pris…" });
+      const relance = entree("date", "");
+      const msg = el("div", "msg");
+      contenu.push(el("label", "ch", "Comment ça s'est passé"), grille, champ("Note", note), champ("Repasser le", relance), msg);
+      contenu.push(bouton("Enregistrer le résultat", "valider", async () => {
+        if (!choisi) { msg.textContent = "Choisis un résultat."; msg.className = "msg ko"; return; }
+        const x = await envoyer({ action: "rdv-resultat", id: r.id, resultat: choisi, note: note.value, relance: relance.value });
+        if (!x.ok) return alerte(x);
+        r.resultat = choisi; fermerTout(); dessinerVue(); if (!x.attente) { rafraichirPlan(true); synchro(true); }
+      }));
+      let confirmer = false;
+      const annuler = bouton("Annuler ce rendez-vous", "secondaire", async () => {
+        if (!confirmer) { confirmer = true; annuler.textContent = "Confirmer l'annulation"; return; }
+        const x = await envoyer({ action: "rdv-archiver", id: r.id });
+        if (!x.ok) return alerte(x);
+        if (plan) plan.rdv = plan.rdv.filter((y) => y.id !== r.id);
+        fermerTout(); dessinerVue();
+      });
+      contenu.push(annuler);
+    }
+    feuille(r.debut + (r.fin ? "–" + r.fin : "") + " · " + nomSalonRdv(r),
+      nomDe(r.membre_id) + " · " + libJour(r.jour, true) + (ou ? " · " + ou : ""), contenu);
+  }
+
+  /* =================================================================
+     SALONS
+     ================================================================= */
+  let filtreSalons = "";
+  let termeSalons = "";
+
+  async function chercherSalons(q, statut) {
+    try {
+      const r = await fetch(API + "?partie=salons&limite=100&q=" + encodeURIComponent(q || "") + (statut ? "&statut=" + statut : ""));
+      const d = await r.json();
+      if (d.ok) return d.salons;
+    } catch (e) {}
+    /* Hors réseau : ce que le téléphone connaît déjà. */
+    const t = String(q || "").toLowerCase();
+    return Object.values(noms).filter((s) => !t || (s.n + " " + (s.v || "") + " " + (s.cp || "")).toLowerCase().includes(t))
+      .slice(0, 100).map((s) => ({ id: s.i, nom: s.n, adresse: s.a, cp: s.cp, ville: s.v, tel: s.t, statut: s.c ? "client" : "prospect", ca12: s.ca }));
+  }
+  /** Une ligne de la base, au format des arrêts de la tournée (fiche existante). */
+  function versArret(s) {
+    return { i: s.id, n: s.nom, a: s.adresse, cp: s.cp, v: s.ville, t: s.tel || "", c: s.statut === "client" ? 1 : 0, ca: s.ca12,
+             q: adr(s.adresse, s.cp, s.ville) };
+  }
+
+  function dessinerSalons() {
+    const v = $("v-salons");
+    if (v.dataset.pret) return;      // l'écran garde sa recherche
+    v.dataset.pret = "1";
+    v.textContent = "";
+    const boite = el("div", "recherche");
+    const q = entree("search", termeSalons, { placeholder: "Nom, ville, code postal ou téléphone", autocomplete: "off" });
+    boite.appendChild(q);
+    v.appendChild(boite);
+    const puces = el("div", "puces");
+    for (const [code, lib] of [["", "Tous"], ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]]) {
+      const b = el("button", null, lib);
+      b.setAttribute("aria-current", code === filtreSalons ? "true" : "false");
+      b.addEventListener("click", () => {
+        filtreSalons = code;
+        for (const o of puces.children) o.setAttribute("aria-current", "false");
+        b.setAttribute("aria-current", "true");
+        lancer();
+      });
+      puces.appendChild(b);
+    }
+    v.appendChild(puces);
+    const res = el("div", "resultats");
+    v.appendChild(res);
+    const actions = el("div", "bloc");
+    actions.appendChild(bouton("+ Ajouter un salon", "bouton leger", () => $("b-ajouter").click()));
+    v.appendChild(actions);
+    let minuterie = null;
+    async function lancer() {
+      res.textContent = "";
+      res.appendChild(el("div", "sous-titre", "Recherche…"));
+      const liste = await chercherSalons(termeSalons, filtreSalons);
+      res.textContent = "";
+      if (!liste.length) res.appendChild(el("div", "vide", "Aucun salon trouvé."));
+      for (const s of liste) {
+        const l = el("button", "ligne");
+        const pt = el("span", "point");
+        pt.style.background = s.statut === "client" ? "var(--orange)" : s.statut === "ne_plus" || s.statut === "ferme" ? "#3a3a3a" : "#555";
+        l.appendChild(pt);
+        const g = el("div", "g");
+        g.appendChild(el("div", "t", s.nom));
+        g.appendChild(el("div", "d", [adr(s.adresse, s.cp, s.ville), s.statut === "client" ? (s.ca12 ? "Client · " + Math.round(s.ca12) + " €" : "Client") : ""].filter(Boolean).join(" · ")));
+        l.appendChild(g);
+        l.addEventListener("click", () => ouvrirFiche(versArret(s)));
+        res.appendChild(l);
+      }
+    }
+    q.addEventListener("input", () => { termeSalons = q.value; clearTimeout(minuterie); minuterie = setTimeout(lancer, 300); });
+    lancer();
+  }
+
+  /* La fiche d'un salon (dans la page) reçoit son histoire complète et le
+   * bouton « Prendre rendez-vous ici ». */
+  window.apresFiche = async function (s) {
+    $("fi-rdv").onclick = () => {
+      fermerTout();
+      setTimeout(() => ouvrirRdv({ salon: { id: s.i, nom: s.n, adresse: s.a, cp: s.cp, ville: s.v, tel: s.t } }), 250);
+    };
+    if (!s.i || String(s.i).startsWith("tmp")) return;
+    try {
+      const r = await fetch(API + "?partie=salon&id=" + encodeURIComponent(s.i));
+      const d = await r.json();
+      if (!d.ok || !courant || courant.i !== s.i) return;
+      const h = $("fi-histo");
+      h.textContent = "";
+      if (!d.historique.length) { h.appendChild(el("p", null, "Aucun passage noté pour l'instant.")); }
+      for (const l of d.historique.slice(0, 20)) {
+        const p = el("div", "h-l");
+        const lib = l.action === "visite" ? (LIB[l.statut] || "Note") : l.action === "ajout" ? "Ajouté à la base" : l.action === "archiver" ? "Retiré de la liste" : l.action;
+        p.appendChild(document.createTextNode(lib + (l.note ? " — " + l.note : "")));
+        p.appendChild(el("small", null, nomDe(l.par) + " · " + jolieDate(l.le)));
+        h.appendChild(p);
+      }
+      h.classList.remove("cache");
+    } catch (e) {}
+  };
+
+  /* =================================================================
+     PLUS : moi, journal, équipe
+     ================================================================= */
+  function dessinerPlus() {
+    const v = $("v-plus");
+    v.textContent = "";
+    const m = moi();
+    const b = el("div", "bloc");
+    b.appendChild(el("div", "titre-jour", m.nom || ""));
+    const poste = POSTES.find((p) => p[0] === m.poste);
+    b.appendChild(el("div", "sous-titre", (poste ? poste[1] : "") + (m.secteur ? " · " + m.secteur : "") + " · tout ce que tu écris est signé à ton nom."));
+    if (m.poste !== "depot") b.appendChild(bouton("Changer le secteur de la tournée", "bouton leger", () => $("b-menu").click()));
+    b.appendChild(bouton("Actualiser", "bouton leger", () => { synchro(false); rafraichirPlan(); }));
+    v.appendChild(b);
+
+    if (estDirection()) {
+      const e = el("div", "bloc");
+      e.appendChild(el("h2", null, "L'équipe"));
+      const zone = el("div");
+      e.appendChild(zone);
+      e.appendChild(bouton("+ Ajouter une personne", "bouton", ouvrirAjoutMembre));
+      v.appendChild(e);
+      chargerEquipe(zone);
+    }
+
+    const j = el("div", "bloc");
+    j.appendChild(el("h2", null, "Le journal"));
+    const fil = el("div");
+    j.appendChild(fil);
+    v.appendChild(j);
+    chargerJournal(fil);
+
+    const pied = el("div", "bloc");
+    pied.appendChild(bouton("Se déconnecter", "bouton leger", () => $("me-sortir").click()));
+    pied.appendChild(el("div", "sous-titre", "Carnet interne NBD Distribution · version " + V));
+    v.appendChild(pied);
+  }
+
+  function phrase(l) {
+    const qui = nomDe(l.par);
+    const a = l.apres || {}, av = l.avant || {};
+    if (l.objet === "salon") {
+      const s = l.salon_nom || "un salon";
+      if (l.action === "visite") return qui + " — " + (LIB[l.statut] || "note") + " chez " + s + (l.note ? " : « " + l.note + " »" : "");
+      if (l.action === "ajout") return qui + " a ajouté " + (a.nom || s);
+      if (l.action === "archiver") return qui + " a retiré " + s + " de la liste";
+    }
+    if (l.objet === "planning") {
+      const [mid, jour, cr] = String(l.objet_id || "").split("/");
+      if (l.action === "recopier") return qui + " a recopié une semaine sur celle du " + libJour(a.vers || jour);
+      const st = a.statut ? (statutDe(a.statut) || {}).libelle || a.statut : "vide";
+      const pour = mid && mid !== l.par ? " pour " + nomDe(mid) : "";
+      return qui + " a posé « " + st + " »" + pour + " · " + (jour ? libJour(jour) : "") + (cr ? " · " + CRENEAUX[Number(cr) - 1].libelle : "");
+    }
+    if (l.objet === "rdv") {
+      if (l.action === "ajout") return qui + " a placé un rendez-vous " + (a.jour ? libJour(a.jour) : "") + " à " + (a.debut || "") + (a.salon_libre ? " · " + a.salon_libre : "");
+      if (l.action === "resultat") return qui + " a noté le résultat d'un rendez-vous : " + ((RESULTATS.find((x) => x[0] === a.resultat) || [, a.resultat])[1]);
+      if (l.action === "archiver") return qui + " a annulé un rendez-vous";
+      if (l.action === "modif") return qui + " a déplacé ou modifié un rendez-vous";
+    }
+    if (l.objet === "membre") {
+      const cible = nomDe(l.objet_id);
+      const libs = { ajout: "a ajouté " + (a.nom || cible), modif: "a modifié la fiche de " + cible, couper: "a coupé l'accès de " + cible,
+                     reactiver: "a réactivé " + cible, "nouveau-code": "a donné un nouveau code à " + cible };
+      return qui + " " + (libs[l.action] || l.action);
+    }
+    return qui + " · " + (l.action || "");
+  }
+
+  async function chargerJournal(zone, limite) {
+    zone.textContent = "";
+    zone.appendChild(el("div", "sous-titre", "Chargement…"));
+    try {
+      const r = await fetch(API + "?partie=journal&limite=" + (limite || 40));
+      const d = await r.json();
+      zone.textContent = "";
+      if (!d.ok) return;
+      for (const l of d.journal) {
+        const p = el("div", "h-l");
+        p.appendChild(document.createTextNode(phrase(l)));
+        p.appendChild(el("small", null, jolieDate(l.le)));
+        zone.appendChild(p);
+      }
+      if (!limite && d.journal.length >= 40) zone.appendChild(bouton("Voir plus", "bouton leger", () => chargerJournal(zone, 200)));
+    } catch (e) {
+      zone.textContent = "";
+      zone.appendChild(el("div", "sous-titre", "Le journal se lit avec du réseau."));
+    }
+  }
+
+  async function chargerEquipe(zone) {
+    try {
+      const r = await fetch(API + "?partie=equipe");
+      const d = await r.json();
+      if (!d.ok) return;
+      equipeDirection = d.equipe;
+      zone.textContent = "";
+      for (const m of d.equipe) {
+        const l = el("button", "ligne");
+        const pt = el("span", "point"); if (m.couleur) pt.style.background = m.couleur; if (!m.actif) pt.style.background = "#3a2e2e";
+        l.appendChild(pt);
+        const g = el("div", "g");
+        g.appendChild(el("div", "t", m.nom + (m.actif ? "" : " — accès coupé")));
+        g.appendChild(el("div", "d", [(POSTES.find((p) => p[0] === m.poste) || [, m.poste])[1], m.secteur].filter(Boolean).join(" · ")));
+        l.appendChild(g);
+        if (!m.actif) l.style.opacity = .6;
+        l.addEventListener("click", () => ficheMembre(m, zone));
+        zone.appendChild(l);
+      }
+    } catch (e) {}
+  }
+
+  function montrerCode(nom, code) {
+    const c = el("div", "code-montre", code);
+    const copier = bouton("Copier le code", "bouton leger", async () => {
+      try { await navigator.clipboard.writeText(code); copier.textContent = "Copié"; } catch (e) {}
+    });
+    feuille("Le code de " + nom, "Donne-le-lui de vive voix ou par message. Il ne sera plus jamais affiché : s'il est perdu, on en refait un.", [c, copier]);
+  }
+
+  function ouvrirAjoutMembre() {
+    const nom = entree("text", "", { autocomplete: "off" });
+    const poste = liste(POSTES, "commercial");
+    const secteur = entree("text", "", { placeholder: "ex. S2 Charleroi & Namur" });
+    const msg = el("div", "msg");
+    const ok = bouton("Créer l'accès", "valider", async () => {
+      if (!nom.value.trim()) { msg.textContent = "Il faut un nom."; msg.className = "msg ko"; return; }
+      ok.disabled = true;
+      try {
+        const r = await poster({ action: "equipe-ajout", nom: nom.value.trim(), poste: poste.value, secteur: secteur.value.trim() });
+        ok.disabled = false;
+        if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas créé."; msg.className = "msg ko"; return; }
+        montrerCode(nom.value.trim(), r.d.code);
+        synchro(true);
+      } catch (e) { ok.disabled = false; msg.textContent = "Il faut du réseau pour créer un accès."; msg.className = "msg ko"; }
+    });
+    feuille("Ajouter une personne", "Un code à six chiffres lui sera créé.", [champ("Prénom ou nom", nom), champ("Poste", poste), champ("Secteur (facultatif)", secteur), msg, ok]);
+  }
+
+  function ficheMembre(m, zone) {
+    const nom = entree("text", m.nom);
+    const poste = liste(POSTES, m.poste || "commercial");
+    const secteur = entree("text", m.secteur || "");
+    const couleur = entree("color", m.couleur || "#ED9B24");
+    const email = entree("email", m.email || "", { autocomplete: "off" });
+    const msg = el("div", "msg");
+    const gestes = async (action) => {
+      try {
+        const r = await poster({ action, id: m.id });
+        if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas passé."; msg.className = "msg ko"; return null; }
+        return r;
+      } catch (e) { msg.textContent = "Il faut du réseau."; msg.className = "msg ko"; return null; }
+    };
+    const enregistrer = bouton("Enregistrer", "valider", async () => {
+      try {
+        const r = await poster({ action: "equipe-modif", id: m.id, nom: nom.value.trim(), poste: poste.value,
+          secteur: secteur.value.trim(), couleur: couleur.value, email: email.value.trim() });
+        if (!r.ok) { msg.textContent = "Pas enregistré."; msg.className = "msg ko"; return; }
+        fermerTout(); synchro(true); chargerEquipe(zone);
+      } catch (e) { msg.textContent = "Il faut du réseau."; msg.className = "msg ko"; }
+    });
+    let confirmer = "";
+    const code = bouton("Lui donner un nouveau code", "secondaire", async () => {
+      if (confirmer !== "code") { confirmer = "code"; code.textContent = "Confirmer : l'ancien code ne marchera plus"; return; }
+      const r = await gestes("equipe-nouveau-code");
+      if (r) montrerCode(m.nom, r.d.code);
+    });
+    const acces = bouton(m.actif ? "Couper son accès" : "Réactiver son accès", "secondaire", async () => {
+      if (m.actif && confirmer !== "couper") { confirmer = "couper"; acces.textContent = "Confirmer : ses téléphones sont déconnectés"; return; }
+      const r = await gestes(m.actif ? "equipe-couper" : "equipe-reactiver");
+      if (r) { fermerTout(); synchro(true); chargerEquipe(zone); }
+    });
+    feuille(m.nom, m.actif ? "Accès ouvert" : "Accès coupé — ses notes restent signées de son nom.", [
+      champ("Nom", nom), champ("Poste", poste), champ("Secteur", secteur), champ("Couleur dans le planning", couleur),
+      champ("E-mail (rappels, facultatif)", email), msg, enregistrer, code, acces,
+    ]);
+  }
+
+  /* =================================================================
+     LE DÉMARRAGE
+     ================================================================= */
+  /* Un autre membre s'est connecté sur ce téléphone : on repart de l'écran
+   * « Aujourd'hui », sans rien garder affiché de la personne d'avant. */
+  let dernierMoi = null;
+  window.apresSynchro = function () {
+    const id = moi().id;
+    if (id && dernierMoi && id !== dernierMoi) {
+      plan = null; equipeDirection = null;
+      delete $("v-salons").dataset.pret;
+      dernierMoi = id; montrer("v-auj"); return;
+    }
+    if (id) dernierMoi = id;
+    dessinerVue();
+  };
+  window.addEventListener("resize", () => { if (vue === "v-plan") dessinerPlanning(); });
+
+  function lancer() {
+    if (!etat || !etat.moi) { setTimeout(lancer, 300); return; }
+    montrer(vue);
+  }
+  lancer();
+})();

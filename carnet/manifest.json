@@ -1,7 +1,7 @@
 {
   "name": "Carnet Nishman",
   "short_name": "Carnet",
-  "description": "Le carnet de terrain de l'équipe Nishman : tournées, visites et relances.",
+  "description": "Le carnet de l'équipe Nishman : planning, rendez-vous, tournées, salons.",
   "start_url": "/carnet/",
   "scope": "/carnet/",
   "id": "/carnet/",
