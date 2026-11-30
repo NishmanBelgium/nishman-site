@@ -99,6 +99,7 @@ export async function onRequestGet({ request, env }) {
     return json({ ok: true, salons: await salons.chercher(env.DB, {
       q: url.searchParams.get("q"), statut: url.searchParams.get("statut"),
       secteur: url.searchParams.get("secteur"), limite: url.searchParams.get("limite"),
+      vue: url.searchParams.get("vue"),
     }) });
   }
 
@@ -281,6 +282,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (action === "ajout") return rendre(await salons.ajouter(env.DB, corps, membre.id));
+  if (action === "salon-modif") return rendre(await salons.modifier(env.DB, corps, membre.id));
 
   if (action === "retrait") {
     const id = texte(corps.id, 80);

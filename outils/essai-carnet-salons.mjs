@@ -132,6 +132,28 @@ const essais = {
     assert.equal(f.salon.nom, "Salon C");
     assert.ok(Array.isArray(f.historique));
   },
+
+  async fiche_commerciale_et_filtres_de_rappel() {
+    const db = await base(); const env = { DB: db };
+    const c = (await post(env, { action: "connexion", code: "123456" })).cookie;
+    /* Palier 5 : le suivi commercial des anciens CRM vit sur la fiche. */
+    await db.prepare("UPDATE carnet_salons SET etape = '5 - Intéressé', interet = 8, contact = 'Paul', origine = 'crm-2026' WHERE id = 'sa01'").run();
+    await db.prepare("UPDATE carnet_salons SET origine = 'leads-meta', etape = '1 - À contacter' WHERE id = 'sb01'").run();
+    await db.prepare("INSERT INTO carnet_visites (salon, statut, note, relance, par, le) VALUES ('sa02','rl','x','2026-01-05','claude','2026-01-01T00:00:00Z')").run();
+    const ids = async (vue) => (await get(env, "/api/carnet?partie=salons&vue=" + vue, c)).d.salons.map((x) => x.id).sort();
+    assert.deepEqual(await ids("interesses"), ["sa01"]);
+    assert.deepEqual(await ids("leads"), ["sb01"]);
+    assert.deepEqual(await ids("arappeler"), ["sa02"]);
+    const r = await post(env, { action: "salon-modif", id: "sa01", etape: "6 - 1re commande", interet: 10, tel: "0470 11 22 33", email: "a@b.be", contact: "Paul D.", notes: "commande au salon" }, c);
+    assert.equal(r.statut, 200);
+    const s = await db.prepare("SELECT etape, interet, tel, email, contact, notes, statut FROM carnet_salons WHERE id = 'sa01'").first();
+    assert.deepEqual(s, { etape: "6 - 1re commande", interet: 10, tel: "0470 11 22 33", email: "a@b.be", contact: "Paul D.", notes: "commande au salon", statut: "client" });
+    assert.equal((await post(env, { action: "salon-modif", id: "sa01", etape: "n'importe quoi" }, c)).statut, 400);
+    assert.equal((await post(env, { action: "salon-modif", id: "sa01", interet: 14 }, c)).statut, 400);
+    const j = await db.prepare("SELECT action, avant, apres FROM carnet_journal WHERE objet_id = 'sa01' AND action = 'modif'").first();
+    assert.equal(JSON.parse(j.avant).etape, "5 - Intéressé");
+    assert.equal(JSON.parse(j.apres).etape, "6 - 1re commande");
+  },
 };
 
 let ko = 0;

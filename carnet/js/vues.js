@@ -42,6 +42,12 @@
   const RESULTATS = [
     ["cm", "Commande"], ["vu", "Vu, à suivre"], ["rl", "À relancer"], ["no", "Pas intéressé"], ["fe", "Fermé / parti"],
   ];
+  const ETAPES = ["1 - À contacter", "2 - RDV pris", "3 - Visité", "4 - Échantillon laissé",
+    "5 - Intéressé", "6 - 1re commande", "7 - Client récurrent", "X - Perdu"];
+  const ORIGINES = {
+    "crm-2026": "CRM interne d'août 2026", "leads-meta": "Formulaire Meta (agence Advertise)",
+    "odoo-dormant": "Client Odoo sans réassort", "terrain": "Ajouté sur le terrain",
+  };
   const POSTES = [["commercial", "Commercial"], ["depot", "Dépôt"], ["bureau", "Bureau"], ["direction", "Direction"]];
 
   let vue = lire(CLE_VUE, "v-auj");
@@ -253,7 +259,12 @@
     const b3 = el("div", "bloc");
     b3.appendChild(el("h2", null, "Mes relances"));
     const h = b3.lastChild;
-    if (toutes.length > miennes.length) h.appendChild(el("small", null, (toutes.length - miennes.length) + " autres dans l'équipe"));
+    if (toutes.length > miennes.length) {
+      const a = el("a", null, (toutes.length - miennes.length) + " à rappeler pour l'équipe ›");
+      a.href = "#"; a.style.cssText = "margin-left:8px;font-family:Manrope;font-style:normal;font-weight:600;text-transform:none;font-size:12px;color:var(--orange)";
+      a.addEventListener("click", (e) => { e.preventDefault(); filtreSalons = "arappeler"; delete $("v-salons").dataset.pret; montrer("v-salons"); });
+      h.appendChild(a);
+    }
     if (!miennes.length) b3.appendChild(el("div", "sous-titre", "Aucune relance due."));
     for (const r of miennes.slice(0, 30)) {
       const l = el("button", "ligne");
@@ -581,9 +592,11 @@
   let filtreSalons = "";
   let termeSalons = "";
 
-  async function chercherSalons(q, statut) {
+  const VUES_SALONS = ["arappeler", "interesses", "leads"];
+  async function chercherSalons(q, filtre) {
+    const param = !filtre ? "" : VUES_SALONS.indexOf(filtre) >= 0 ? "&vue=" + filtre : "&statut=" + filtre;
     try {
-      const r = await fetch(API + "?partie=salons&limite=100&q=" + encodeURIComponent(q || "") + (statut ? "&statut=" + statut : ""));
+      const r = await fetch(API + "?partie=salons&limite=200&q=" + encodeURIComponent(q || "") + param);
       const d = await r.json();
       if (d.ok) return d.salons;
     } catch (e) {}
@@ -608,7 +621,8 @@
     boite.appendChild(q);
     v.appendChild(boite);
     const puces = el("div", "puces");
-    for (const [code, lib] of [["", "Tous"], ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]]) {
+    for (const [code, lib] of [["", "Tous"], ["arappeler", "À rappeler"], ["interesses", "Intéressés"], ["leads", "Leads"],
+                               ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]]) {
       const b = el("button", null, lib);
       b.setAttribute("aria-current", code === filtreSalons ? "true" : "false");
       b.addEventListener("click", () => {
@@ -639,7 +653,14 @@
         l.appendChild(pt);
         const g = el("div", "g");
         g.appendChild(el("div", "t", s.nom));
-        g.appendChild(el("div", "d", [adr(s.adresse, s.cp, s.ville), s.statut === "client" ? (s.ca12 ? "Client · " + Math.round(s.ca12) + " €" : "Client") : ""].filter(Boolean).join(" · ")));
+        g.appendChild(el("div", "d", [
+          s.relance ? "à rappeler depuis le " + s.relance.slice(8, 10) + "/" + s.relance.slice(5, 7) : "",
+          adr(s.adresse, s.cp, s.ville),
+          s.statut === "client" ? (s.ca12 ? "Client · " + Math.round(s.ca12) + " €" : "Client") : "",
+          s.etape && s.statut !== "client" ? s.etape.replace(/^\S+ - /, "") : "",
+          s.interet != null && s.statut !== "client" ? "intérêt " + s.interet + "/10" : "",
+          s.contact || "",
+        ].filter(Boolean).join(" · ")));
         l.appendChild(g);
         l.addEventListener("click", () => ouvrirFiche(versArret(s)));
         res.appendChild(l);
@@ -656,11 +677,34 @@
       fermerTout();
       setTimeout(() => ouvrirRdv({ salon: { id: s.i, nom: s.n, adresse: s.a, cp: s.cp, ville: s.v, tel: s.t } }), 250);
     };
+    let infos = $("fi-infos");
+    if (!infos) {
+      infos = el("div", "histo"); infos.id = "fi-infos";
+      $("fi-rdv").insertAdjacentElement("afterend", infos);
+    }
+    infos.textContent = "";
     if (!s.i || String(s.i).startsWith("tmp")) return;
     try {
       const r = await fetch(API + "?partie=salon&id=" + encodeURIComponent(s.i));
       const d = await r.json();
       if (!d.ok || !courant || courant.i !== s.i) return;
+      const f = d.salon;
+      const lignes = [
+        ["Contact", f.contact], ["Téléphone", f.tel], ["E-mail", f.email],
+        ["Suivi", f.etape], ["Intérêt", f.interet != null ? f.interet + "/10" : ""],
+        ["Marques utilisées", f.marques], ["Dernière commande", f.dernier_achat ? f.dernier_achat.split("-").reverse().join("/") + (f.nb_commandes ? " (" + f.nb_commandes + " commande" + (f.nb_commandes > 1 ? "s" : "") + ")" : "") : ""],
+        ["Chiffre déjà fait", f.ca12 ? Math.round(f.ca12) + " € HT" : ""],
+        ["Connu par", ORIGINES[f.origine] || f.origine], ["Suivi à l'époque par", f.commercial],
+      ].filter((x) => x[1]);
+      for (const [k, v] of lignes) {
+        const p = el("div", "h-l"); p.appendChild(el("small", null, k)); p.appendChild(document.createTextNode(String(v))); infos.appendChild(p);
+      }
+      if (f.notes) { const p = el("div", "h-l"); p.appendChild(el("small", null, "Notes")); p.appendChild(document.createTextNode(f.notes)); infos.appendChild(p); }
+      if (f.email) {
+        const a = el("a", null, "Écrire un e-mail"); a.href = "mailto:" + f.email;
+        a.style.cssText = "display:block;margin:6px 0;color:var(--orange)"; infos.appendChild(a);
+      }
+      infos.appendChild(bouton("Modifier la fiche", "secondaire", () => { fermerTout(); setTimeout(() => modifierSalon(f), 250); }));
       const h = $("fi-histo");
       h.textContent = "";
       if (!d.historique.length) { h.appendChild(el("p", null, "Aucun passage noté pour l'instant.")); }
@@ -674,6 +718,33 @@
       h.classList.remove("cache");
     } catch (e) {}
   };
+
+  function modifierSalon(f) {
+    const champs = {};
+    const ajouter = (k, lib, type, val) => { champs[k] = entree(type, val == null ? "" : val); return champ(lib, champs[k]); };
+    const etape = liste([["", "—"]].concat(ETAPES.map((e) => [e, e])), f.etape || "");
+    const interet = liste([["", "—"]].concat(Array.from({ length: 11 }, (_, i) => [String(i), i + "/10"])), f.interet != null ? String(Math.round(f.interet)) : "");
+    const msg = el("div", "msg");
+    const ok = bouton("Enregistrer", "valider", async () => {
+      const corps = { action: "salon-modif", id: f.id, etape: etape.value, interet: interet.value };
+      for (const k in champs) corps[k] = champs[k].value;
+      const r = await envoyer(corps);
+      if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas enregistré."; msg.className = "msg ko"; return; }
+      fermerTout();
+      if (noms[f.id]) { noms[f.id].n = corps.nom || noms[f.id].n; noms[f.id].t = corps.tel; }
+      delete $("v-salons").dataset.pret; if (vue === "v-salons") dessinerSalons();
+    });
+    feuille("Modifier : " + f.nom, "Chaque changement est signé à ton nom dans le journal.", [
+      champ("Où on en est", etape), champ("Intérêt", interet),
+      ajouter("contact", "Contact (qui décide)", "text", f.contact),
+      ajouter("tel", "Téléphone", "tel", f.tel), ajouter("email", "E-mail", "email", f.email),
+      ajouter("nom", "Nom du salon", "text", f.nom), ajouter("adresse", "Adresse", "text", f.adresse),
+      ajouter("cp", "Code postal", "text", f.cp), ajouter("ville", "Ville", "text", f.ville),
+      ajouter("marques", "Marques utilisées", "text", f.marques), ajouter("instagram", "Instagram", "text", f.instagram),
+      ajouter("notes", "Notes", "textarea", f.notes),
+      msg, ok,
+    ]);
+  }
 
   /* =================================================================
      PLUS : moi, journal, équipe

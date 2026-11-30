@@ -37,6 +37,10 @@ await db.batch([
 await db.prepare("UPDATE carnet_version SET valeur = 2 WHERE cle = 'schema'").run();
 modules["_carnet.js"].oublierTables();
 await modules["_carnet.js"].tables(db);
+await db.batch([
+  db.prepare("UPDATE carnet_salons SET etape = '5 - Intéressé', interet = 8, contact = 'Contact Essai', origine = 'crm-2026', notes = 'Note d''essai du CRM' WHERE id = 'se03'"),
+  db.prepare("INSERT INTO carnet_visites (salon, statut, note, relance, par, le) VALUES ('se01','rl','rappeler','2026-11-01','claude','2026-10-01T00:00:00Z')"),
+]);
 const env = { DB: db };
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png" };

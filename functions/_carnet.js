@@ -40,7 +40,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 4;
+const VERSION = 5;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -167,6 +167,23 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 4) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 4"
+      ),
+    ]);
+  }
+  if (depuis < 5) {
+    /* PALIER 5 — 30/11/2026 : le suivi commercial des anciens CRM (fichier
+     * interne d'août, formulaires Meta de l'agence, clients dormants d'Odoo)
+     * vit sur la fiche du salon : où on en est avec lui, son intérêt, qui
+     * est le contact, d'où on le connaît. */
+    for (const def of ["contact TEXT", "interet REAL", "etape TEXT", "marques TEXT", "notes TEXT",
+                       "origine TEXT", "commercial TEXT", "dernier_achat TEXT", "nb_commandes INTEGER"]) {
+      await colonne(db, "carnet_salons", def);
+    }
+    await db.batch([
+      db.prepare("CREATE INDEX IF NOT EXISTS carnet_salons_origine ON carnet_salons (origine)"),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 5) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 5"
       ),
     ]);
   }
