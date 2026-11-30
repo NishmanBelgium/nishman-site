@@ -30,9 +30,9 @@ const JOURS = [{ t: ["Ville-Essai"], km: 5, s: [
 await db.batch([
   db.prepare("INSERT INTO carnet_membres (code, nom, secteur, actif, id, poste, couleur) VALUES " +
     "('900001','Direction Essai','',1,'m000000000001','direction','#ED9B24'), " +
-    "('900002','Commercial Essai','SX',1,'m000000000002','commercial','#2FAE6A'), " +
+    "('900002','Commercial Essai','S9 Région Essai',1,'m000000000002','commercial','#2FAE6A'), " +
     "('900003','Dépôt Essai','',1,'m000000000003','depot','#9B6BD6')"),
-  db.prepare("INSERT INTO carnet_catalogue (secteur, titre, commercial, donnees, maj) VALUES ('SX','SX Essai','Commercial Essai',?1,'2026-11-30T00:00:00Z')").bind(JSON.stringify(JOURS)),
+  db.prepare("INSERT INTO carnet_catalogue (secteur, titre, commercial, donnees, maj) VALUES ('S9 Région Essai','S9 Région Essai','Commercial Essai',?1,'2026-11-30T00:00:00Z')").bind(JSON.stringify(JOURS)),
 ]);
 await db.prepare("UPDATE carnet_version SET valeur = 2 WHERE cle = 'schema'").run();
 modules["_carnet.js"].oublierTables();

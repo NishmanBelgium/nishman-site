@@ -127,6 +127,24 @@
     }
     return s;
   }
+  /** Liste déroulante des régions, remplie depuis le catalogue : on choisit
+   *  une région, jamais un texte libre, et aucun nom de personne n'y figure. */
+  function listeRegions(valeur) {
+    const s = document.createElement("select");
+    const ajouter = (v, t) => {
+      const o = document.createElement("option"); o.value = v; o.textContent = t;
+      if (v === valeur) o.selected = true; s.appendChild(o);
+    };
+    ajouter("", "Aucune région");
+    if (valeur) ajouter(valeur, window.nomRegion(valeur));
+    fetch("/api/carnet?partie=catalogue").then((r) => r.json()).then((d) => {
+      for (const x of (d.secteurs || [])) {
+        if (x.secteur === valeur) continue;
+        ajouter(x.secteur, window.nomRegion(x.titre || x.secteur));
+      }
+    }).catch(() => {});
+    return s;
+  }
   /** Construit la feuille générique et l'ouvre. */
   function feuille(titre, sous, contenu) {
     const f = $("gen");
@@ -757,7 +775,7 @@
     const b = el("div", "bloc");
     b.appendChild(el("div", "titre-jour", m.nom || ""));
     const poste = POSTES.find((p) => p[0] === m.poste);
-    b.appendChild(el("div", "sous-titre", (poste ? poste[1] : "") + (m.secteur ? " · " + m.secteur : "") + " · tout ce que tu écris est signé à ton nom."));
+    b.appendChild(el("div", "sous-titre", (poste ? poste[1] : "") + (m.secteur ? " · " + window.nomRegion(m.secteur) : "") + " · tout ce que tu écris est signé à ton nom."));
     b.appendChild(bouton("Actualiser", "bouton leger", () => { synchro(false); rafraichirPlan(); }));
     v.appendChild(b);
 
@@ -849,7 +867,7 @@
         l.appendChild(pt);
         const g = el("div", "g");
         g.appendChild(el("div", "t", m.nom + (m.actif ? "" : " — accès coupé")));
-        g.appendChild(el("div", "d", [(POSTES.find((p) => p[0] === m.poste) || [, m.poste])[1], m.secteur].filter(Boolean).join(" · ")));
+        g.appendChild(el("div", "d", [(POSTES.find((p) => p[0] === m.poste) || [, m.poste])[1], m.secteur ? window.nomRegion(m.secteur) : ""].filter(Boolean).join(" · ")));
         l.appendChild(g);
         if (!m.actif) l.style.opacity = .6;
         l.addEventListener("click", () => ficheMembre(m, zone));
@@ -869,7 +887,7 @@
   function ouvrirAjoutMembre() {
     const nom = entree("text", "", { autocomplete: "off" });
     const poste = liste(POSTES, "commercial");
-    const secteur = entree("text", "", { placeholder: "ex. S2 Charleroi & Namur" });
+    const secteur = listeRegions("");
     const msg = el("div", "msg");
     const ok = bouton("Créer l'accès", "valider", async () => {
       if (!nom.value.trim()) { msg.textContent = "Il faut un nom."; msg.className = "msg ko"; return; }
@@ -882,13 +900,13 @@
         synchro(true);
       } catch (e) { ok.disabled = false; msg.textContent = "Il faut du réseau pour créer un accès."; msg.className = "msg ko"; }
     });
-    feuille("Ajouter une personne", "Un code à six chiffres lui sera créé.", [champ("Prénom ou nom", nom), champ("Poste", poste), champ("Secteur (facultatif)", secteur), msg, ok]);
+    feuille("Ajouter une personne", "Un code à six chiffres lui sera créé.", [champ("Prénom ou nom", nom), champ("Poste", poste), champ("Région (facultatif)", secteur), msg, ok]);
   }
 
   function ficheMembre(m, zone) {
     const nom = entree("text", m.nom);
     const poste = liste(POSTES, m.poste || "commercial");
-    const secteur = entree("text", m.secteur || "");
+    const secteur = listeRegions(m.secteur || "");
     const couleur = entree("color", m.couleur || "#ED9B24");
     const email = entree("email", m.email || "", { autocomplete: "off" });
     const msg = el("div", "msg");
@@ -919,7 +937,7 @@
       if (r) { fermerTout(); synchro(true); chargerEquipe(zone); }
     });
     feuille(m.nom, m.actif ? "Accès ouvert" : "Accès coupé — ses notes restent signées de son nom.", [
-      champ("Nom", nom), champ("Poste", poste), champ("Secteur", secteur), champ("Couleur dans le planning", couleur),
+      champ("Nom", nom), champ("Poste", poste), champ("Région", secteur), champ("Couleur dans le planning", couleur),
       champ("E-mail (rappels, facultatif)", email), msg, enregistrer, code, acces,
     ]);
   }

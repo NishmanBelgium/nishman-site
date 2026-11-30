@@ -494,7 +494,11 @@ body.en-tournee{overflow:hidden}
    ========================================================================== */
 "use strict";
 const API = "/api/carnet";
-const V = "2.0";
+const V = "2.1";
+/* Une région s'affiche par son seul nom : « S2 Charleroi & Namur » → « Charleroi & Namur ».
+ * Le code S1…S7 reste la clé en base ; aucun nom de personne n'y est accolé. */
+function nomRegion(t) { return String(t || "").replace(/^S\d+\s+/, "").trim(); }
+window.nomRegion = nomRegion;
 const CLE_CAT = "carnet.cat.";
 const CLE_ETAT = "carnet.etat";
 const CLE_FILE = "carnet.file";
@@ -898,7 +902,7 @@ $("b-menu").addEventListener("click", async () => {
     const d = await r.json();
     for (const s of (d.secteurs || [])) {
       const o = document.createElement("option");
-      o.value = s.secteur; o.textContent = (s.titre || s.secteur) + (s.commercial ? " — " + s.commercial : "");
+      o.value = s.secteur; o.textContent = nomRegion(s.titre || s.secteur);
       if (cat && s.secteur === cat.id) o.selected = true;
       sel.appendChild(o);
     }
