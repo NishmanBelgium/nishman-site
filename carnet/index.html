@@ -468,6 +468,7 @@ function jolieDate(iso) {
  *  30/11/2026 les membres sont des objets indexés par identifiant ; les
  *  vieux caches du téléphone portent encore des chaînes. */
 function nomDe(id) {
+  if (id === "claude") return "Claude";   // gestes faits par Claude directement en base
   const m = etat.membres && etat.membres[id];
   if (!m) return "?";
   return typeof m === "string" ? m : (m.nom || "?");
