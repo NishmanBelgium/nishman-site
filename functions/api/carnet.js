@@ -19,6 +19,7 @@ import {
 } from "../_carnet.js";
 import * as equipe from "../_carnet_equipe.js";
 import * as journal from "../_carnet_journal.js";
+import * as salons from "../_carnet_salons.js";
 
 /** La direction : le poste « direction » dans le carnet, ou un compte
  *  d'administration du site (Dilhan connectée à son espace). */
@@ -28,7 +29,7 @@ async function estDirection(membre, request, env) {
 }
 function interdit() { return json({ ok: false, raison: "direction" }, 403); }
 function rendre(r) {
-  if (r && r.erreur) return erreur(r.erreur, r.statut || 400, "equipe");
+  if (r && r.erreur) return erreur(r.erreur, r.statut || 400, "carnet");
   return json({ ok: true, ...r });
 }
 
@@ -88,6 +89,19 @@ export async function onRequestGet({ request, env }) {
     return json({ ok: true, journal: lignes });
   }
 
+  if (partie === "salons") {
+    return json({ ok: true, salons: await salons.chercher(env.DB, {
+      q: url.searchParams.get("q"), statut: url.searchParams.get("statut"),
+      secteur: url.searchParams.get("secteur"), limite: url.searchParams.get("limite"),
+    }) });
+  }
+
+  if (partie === "salon") {
+    const f = await salons.fiche(env.DB, url.searchParams.get("id"));
+    if (!f) return json({ ok: false, raison: "inconnu" }, 404);
+    return json({ ok: true, ...f });
+  }
+
   if (partie === "catalogue") {
     const secteur = texte(url.searchParams.get("secteur"), 60);
     if (secteur) {
@@ -113,9 +127,7 @@ export async function onRequestGet({ request, env }) {
     env.DB.prepare(
       "SELECT salon, statut, note, relance, par, le FROM carnet_visites"
     ).all(),
-    env.DB.prepare(
-      "SELECT id, nom, adresse, cp, ville, tel, secteur, par, le FROM carnet_ajouts"
-    ).all(),
+    salons.ajoutsTerrain(env.DB),
     env.DB.prepare(
       "SELECT id, nom, poste, secteur, couleur, actif FROM carnet_membres ORDER BY nom"
     ).all(),
@@ -136,7 +148,7 @@ export async function onRequestGet({ request, env }) {
            direction: await estDirection(membre, request, env) },
     membres: parId,
     visites: (visites && visites.results) || [],
-    ajouts: (ajouts && ajouts.results) || [],
+    ajouts,
     heure: new Date().toISOString(),
   });
 }
@@ -242,24 +254,12 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, le: maintenant });
   }
 
-  if (action === "ajout") {
-    const nom = texte(corps.nom, 120);
-    if (!nom) return erreur("Nom manquant.", 400, "nom");
-    const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    await env.DB.prepare(
-      "INSERT INTO carnet_ajouts (id, nom, adresse, cp, ville, tel, secteur, par, le) " +
-      "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
-    ).bind(id, nom, texte(corps.adresse, 160), texte(corps.cp, 12),
-           texte(corps.ville, 80), texte(corps.tel, 40),
-           texte(corps.secteur, 60), membre.id, maintenant).run();
-    return json({ ok: true, id });
-  }
+  if (action === "ajout") return rendre(await salons.ajouter(env.DB, corps, membre.id));
 
   if (action === "retrait") {
     const id = texte(corps.id, 80);
     if (!id) return erreur("Identifiant manquant.", 400, "id");
-    await env.DB.prepare("DELETE FROM carnet_ajouts WHERE id = ?1").bind(id).run();
-    return json({ ok: true });
+    return rendre(await salons.archiver(env.DB, id, membre.id));
   }
 
   return erreur("Action inconnue.", 400, "action");

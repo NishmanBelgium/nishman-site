@@ -27,6 +27,7 @@
    ========================================================================== */
 
 import { nouveauJeton, empreinteJeton } from "./_commun.js";
+import * as salons from "./_carnet_salons.js";
 
 /** Trois mois : assez long pour ne jamais gêner, assez court pour qu'un
  *  téléphone perdu finisse par se refermer tout seul. */
@@ -38,7 +39,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 2;
+const VERSION = 3;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -142,6 +143,19 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 2) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 2"
+      ),
+    ]);
+  }
+  if (depuis < 3) {
+    /* PALIER 3 — 30/11/2026 : une seule table de salons. Les arrêts des
+     * secteurs et les ajouts du terrain y sont recopiés ; les anciennes
+     * tables restent en place, intactes, comme filet. */
+    await db.batch([
+      ...salons.schema(db),
+      ...salons.migrer(db),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 3) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 3"
       ),
     ]);
   }
