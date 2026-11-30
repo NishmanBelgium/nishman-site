@@ -34,6 +34,19 @@ const DUREE_JOURS = 90;
 
 let tablesFaites = false;
 
+/** La version du schéma. Chaque refonte ajoute un palier, jamais n'en retire.
+ *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
+ *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
+ *  ce garde, chaque réveil du serveur relirait tout le journal. */
+const VERSION = 2;
+
+/** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
+ *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
+async function colonne(db, table, definition) {
+  try { await db.prepare("ALTER TABLE " + table + " ADD COLUMN " + definition).run(); }
+  catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+}
+
 /**
  * Crée les tables au premier appel, puis plus jamais.
  *
@@ -65,9 +78,9 @@ export async function tables(db) {
       "salon TEXT PRIMARY KEY, statut TEXT, note TEXT, relance TEXT, " +
       "par TEXT, le TEXT)"
     ),
-    /* L'historique : une ligne par passage, jamais écrasée. Sans lui, un
-     * commercial qui corrige un statut effacerait la trace du précédent,
-     * et on perdrait justement ce qu'on cherche à construire. */
+    /* L'historique : une ligne par geste, jamais écrasée. Depuis la refonte
+     * du 30/11/2026 il ne garde plus seulement les passages chez les salons
+     * mais tout ce qui s'écrit : planning, rendez-vous, équipe. */
     db.prepare(
       "CREATE TABLE IF NOT EXISTS carnet_journal (" +
       "id INTEGER PRIMARY KEY AUTOINCREMENT, salon TEXT NOT NULL, " +
@@ -81,8 +94,57 @@ export async function tables(db) {
     db.prepare(
       "CREATE INDEX IF NOT EXISTS carnet_journal_salon ON carnet_journal (salon)"
     ),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS carnet_version (cle TEXT PRIMARY KEY, valeur INTEGER)"
+    ),
   ]);
+  const v = await db.prepare("SELECT valeur FROM carnet_version WHERE cle = 'schema'").first();
+  if (!v || Number(v.valeur) < VERSION) await migrer(db, v ? Number(v.valeur) : 1);
   tablesFaites = true;
+}
+
+/** Remet le drapeau à zéro : pour les essais, qui changent de base. */
+export function oublierTables() { tablesFaites = false; }
+
+async function migrer(db, depuis) {
+  if (depuis < 2) {
+    /* PALIER 2 — 30/11/2026 : le membre a un identifiant qui n'est pas son
+     * code. Le code ouvre la porte ; il ne signe plus rien et ne quitte
+     * plus jamais le serveur. Les signatures existantes (le code) sont
+     * réécrites en identifiant. */
+    await colonne(db, "carnet_membres", "id TEXT");
+    await colonne(db, "carnet_membres", "poste TEXT");
+    await colonne(db, "carnet_membres", "couleur TEXT");
+    await colonne(db, "carnet_membres", "email TEXT");
+    await colonne(db, "carnet_membres", "domicile TEXT");
+    await colonne(db, "carnet_membres", "archive_le TEXT");
+    await colonne(db, "carnet_journal", "objet TEXT");
+    await colonne(db, "carnet_journal", "objet_id TEXT");
+    await colonne(db, "carnet_journal", "action TEXT");
+    await colonne(db, "carnet_journal", "avant TEXT");
+    await colonne(db, "carnet_journal", "apres TEXT");
+    const versId = (t) => db.prepare(
+      "UPDATE " + t + " SET par = (SELECT m.id FROM carnet_membres m WHERE m.code = " + t + ".par) " +
+      "WHERE par IN (SELECT code FROM carnet_membres)"
+    );
+    await db.batch([
+      db.prepare("UPDATE carnet_membres SET id = 'm' || lower(hex(randomblob(6))) WHERE id IS NULL"),
+      db.prepare("UPDATE carnet_membres SET poste = 'commercial' WHERE poste IS NULL"),
+      db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS carnet_membres_id ON carnet_membres (id)"),
+      versId("carnet_journal"),
+      versId("carnet_visites"),
+      versId("carnet_ajouts"),
+      db.prepare(
+        "UPDATE carnet_journal SET objet = 'salon', objet_id = salon, action = 'visite' WHERE objet IS NULL"
+      ),
+      db.prepare("CREATE INDEX IF NOT EXISTS carnet_journal_objet ON carnet_journal (objet, objet_id)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS carnet_journal_le ON carnet_journal (le)"),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 2) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 2"
+      ),
+    ]);
+  }
 }
 
 export function cookieCarnet(jeton) {
@@ -126,16 +188,19 @@ export async function membreConnecte(requete, db) {
   if (!jeton) return null;
   const empreinte = await empreinteJeton(jeton);
   const ligne = await db.prepare(
-    "SELECT s.code AS code, m.nom AS nom, m.secteur AS secteur, s.expire_le AS expire_le " +
+    "SELECT m.id AS id, m.nom AS nom, m.secteur AS secteur, m.poste AS poste, " +
+    "m.couleur AS couleur, s.expire_le AS expire_le " +
     "FROM carnet_sessions s JOIN carnet_membres m ON m.code = s.code " +
-    "WHERE s.empreinte = ?1 AND m.actif = 1"
+    "WHERE s.empreinte = ?1 AND m.actif = 1 AND m.archive_le IS NULL"
   ).bind(empreinte).first();
   if (!ligne) return null;
   if (new Date(ligne.expire_le).getTime() < Date.now()) {
     await db.prepare("DELETE FROM carnet_sessions WHERE empreinte = ?1").bind(empreinte).run();
     return null;
   }
-  return { code: ligne.code, nom: ligne.nom, secteur: ligne.secteur };
+  /* Jamais le code : il ouvre la porte, il ne circule pas. */
+  return { id: ligne.id, nom: ligne.nom, secteur: ligne.secteur, poste: ligne.poste || "commercial",
+           couleur: ligne.couleur || "", direction: ligne.poste === "direction" };
 }
 
 export async function fermer(db, requete) {

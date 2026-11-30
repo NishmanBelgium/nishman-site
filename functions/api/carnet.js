@@ -17,6 +17,20 @@ import { json, erreur, origineSure, freinerIp, compteAdmin } from "../_commun.js
 import {
   tables, ouvrir, fermer, membreConnecte, cookieCarnet, cookieCarnetEfface, texte,
 } from "../_carnet.js";
+import * as equipe from "../_carnet_equipe.js";
+import * as journal from "../_carnet_journal.js";
+
+/** La direction : le poste « direction » dans le carnet, ou un compte
+ *  d'administration du site (Dilhan connectée à son espace). */
+async function estDirection(membre, request, env) {
+  if (membre && membre.direction) return true;
+  return !!(await compteAdmin(request, env));
+}
+function interdit() { return json({ ok: false, raison: "direction" }, 403); }
+function rendre(r) {
+  if (r && r.erreur) return erreur(r.erreur, r.statut || 400, "equipe");
+  return json({ ok: true, ...r });
+}
 
 const STATUTS = ["", "vu", "cm", "rl", "no", "fe"];
 
@@ -57,6 +71,23 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const partie = url.searchParams.get("partie") || "etat";
 
+  if (partie === "equipe") {
+    if (!(await estDirection(membre, request, env))) return interdit();
+    return json({ ok: true, equipe: await equipe.liste(env.DB) });
+  }
+
+  if (partie === "journal") {
+    const lignes = await journal.lire(env.DB, {
+      depuis: url.searchParams.get("depuis"),
+      membre: url.searchParams.get("membre"),
+      objet: url.searchParams.get("objet"),
+      objetId: url.searchParams.get("objet_id"),
+      limite: url.searchParams.get("limite"),
+      voirAcces: await estDirection(membre, request, env),
+    });
+    return json({ ok: true, journal: lignes });
+  }
+
   if (partie === "catalogue") {
     const secteur = texte(url.searchParams.get("secteur"), 60);
     if (secteur) {
@@ -86,17 +117,24 @@ export async function onRequestGet({ request, env }) {
       "SELECT id, nom, adresse, cp, ville, tel, secteur, par, le FROM carnet_ajouts"
     ).all(),
     env.DB.prepare(
-      "SELECT code, nom FROM carnet_membres WHERE actif = 1 ORDER BY nom"
+      "SELECT id, nom, poste, secteur, couleur, actif FROM carnet_membres ORDER BY nom"
     ).all(),
   ]);
 
-  const parNom = {};
-  for (const m of (membres && membres.results) || []) parNom[m.code] = m.nom;
+  /* Indexés par identifiant, jamais par code : le code ouvre la porte et
+   * ne quitte pas le serveur. Les membres coupés restent dans la liste pour
+   * que leurs anciennes notes gardent un nom. */
+  const parId = {};
+  for (const m of (membres && membres.results) || []) {
+    parId[m.id] = { nom: m.nom, poste: m.poste || "commercial", secteur: m.secteur || "",
+                    couleur: m.couleur || "", actif: Number(m.actif) === 1 };
+  }
 
   return json({
     ok: true,
-    moi: { code: membre.code, nom: membre.nom, secteur: membre.secteur },
-    membres: parNom,
+    moi: { id: membre.id, nom: membre.nom, secteur: membre.secteur, poste: membre.poste,
+           direction: await estDirection(membre, request, env) },
+    membres: parId,
     visites: (visites && visites.results) || [],
     ajouts: (ajouts && ajouts.results) || [],
     heure: new Date().toISOString(),
@@ -161,14 +199,28 @@ export async function onRequestPost({ request, env }) {
       "nom = excluded.nom, secteur = excluded.secteur, actif = 1"
     ).bind(texte(m.code, 20).replace(/\D/g, ""), texte(m.nom, 80),
            texte(m.secteur, 60), new Date().toISOString()));
-    if (lignes.length) await env.DB.batch(lignes);
-    return json({ ok: true, membres: lignes.length });
+    lignes.push(env.DB.prepare(
+      "UPDATE carnet_membres SET id = 'm' || lower(hex(randomblob(6))), " +
+      "poste = COALESCE(poste, 'commercial') WHERE id IS NULL"));
+    await env.DB.batch(lignes);
+    return json({ ok: true, membres: lignes.length - 1 });
   }
 
   /* --- à partir d'ici, il faut être du carnet --------------------------- */
   const membre = await membreConnecte(request, env.DB);
   if (!membre) return json({ ok: false, raison: "session" }, 401);
   const maintenant = new Date().toISOString();
+
+  /* --- l'équipe : direction seulement ----------------------------------- */
+  if (action.startsWith("equipe-")) {
+    if (!(await estDirection(membre, request, env))) return interdit();
+    if (action === "equipe-ajout") return rendre(await equipe.ajouter(env.DB, corps, membre.id));
+    if (action === "equipe-modif") return rendre(await equipe.modifier(env.DB, corps, membre.id));
+    if (action === "equipe-couper") return rendre(await equipe.couper(env.DB, corps.id, membre.id));
+    if (action === "equipe-reactiver") return rendre(await equipe.reactiver(env.DB, corps.id, membre.id));
+    if (action === "equipe-nouveau-code") return rendre(await equipe.nouveauCode(env.DB, corps.id, membre.id));
+    return erreur("Action inconnue.", 400, "action");
+  }
 
   if (action === "visite") {
     const salon = texte(corps.salon, 80);
@@ -182,11 +234,10 @@ export async function onRequestPost({ request, env }) {
         "VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(salon) DO UPDATE SET " +
         "statut = excluded.statut, note = excluded.note, relance = excluded.relance, " +
         "par = excluded.par, le = excluded.le"
-      ).bind(salon, statut, note, relance, membre.code, maintenant),
+      ).bind(salon, statut, note, relance, membre.id, maintenant),
       /* L'historique garde tout, même quand l'état courant est écrasé. */
-      env.DB.prepare(
-        "INSERT INTO carnet_journal (salon, statut, note, par, le) VALUES (?1, ?2, ?3, ?4, ?5)"
-      ).bind(salon, statut, note, membre.code, maintenant),
+      journal.noter(env.DB, membre.id, "salon", salon, "visite", null,
+        { statut, note, relance }, { statut, note, le: maintenant }),
     ]);
     return json({ ok: true, le: maintenant });
   }
@@ -200,7 +251,7 @@ export async function onRequestPost({ request, env }) {
       "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
     ).bind(id, nom, texte(corps.adresse, 160), texte(corps.cp, 12),
            texte(corps.ville, 80), texte(corps.tel, 40),
-           texte(corps.secteur, 60), membre.code, maintenant).run();
+           texte(corps.secteur, 60), membre.id, maintenant).run();
     return json({ ok: true, id });
   }
 

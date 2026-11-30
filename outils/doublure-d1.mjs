@@ -99,3 +99,23 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   assert.equal((await db.prepare("SELECT COUNT(*) n FROM t").first()).n, 1);
   console.log("ok — doublure D1");
 }
+
+/* --- charger le vrai code des fonctions ---------------------------------
+ * Les fichiers de functions/ sont des modules ES nommés .js, sans
+ * package.json : Node les lirait comme du CommonJS. On les recopie tels
+ * quels dans un dossier temporaire muni d'un package.json « module ».
+ * C'est bien le code du dépôt qui tourne, octet pour octet. */
+import { cpSync, mkdtempSync, writeFileSync as ecrireFichier, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export async function chargerFonctions(...fichiers) {
+  const ici = dirname(fileURLToPath(import.meta.url));
+  const dossier = mkdtempSync(join(tmpdir(), "essai-carnet-"));
+  cpSync(join(ici, "..", "functions"), dossier, { recursive: true });
+  ecrireFichier(join(dossier, "package.json"), '{"type":"module"}');
+  const modules = {};
+  for (const f of fichiers) modules[f] = await import(pathToFileURL(join(dossier, f)).href);
+  return { modules, dossier, nettoyer: () => rmSync(dossier, { recursive: true, force: true }) };
+}
