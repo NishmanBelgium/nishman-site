@@ -16,7 +16,7 @@
 import { json, erreur, compteConnecte, prolongerSiBesoin, texteValide, paysValide,
          rangerParDepot } from "../_commun.js";
 import { calculer, plancherPremiere } from "../_calcul.js";
-import { catalogue, tableDePrix } from "../_tarifs.js";
+import { catalogue, tableDePrix, PORTIER_DEFAUT } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
 import { positionFiscale } from "../_fiscal.js";
 import { verifierStockPro } from "../_stock.js";
@@ -278,7 +278,15 @@ export async function onRequestPost(ctx) {
   const offert = resultat.offre_p1 && resultat.offre_p1.ligne ? resultat.offre_p1.ligne : null;
 
   // 4) Envoi, lu pour de vrai.
-  const url = env.PORTIER_URL || env.ORDER_LOG_URL;
+  // L'adresse du registre, avec le MÊME repli que partout ailleurs.
+  //
+  // Le 1er décembre 2026, cette ligne a renvoyé « Service de commande non
+  // configuré » sur CHAQUE commande professionnelle : la variable
+  // PORTIER_URL n'a jamais existé dans Cloudflare. Tout le reste du site
+  // tenait debout parce que _portier.js retombe sur PORTIER_DEFAUT — ce
+  // fichier était le seul à ne pas le faire. Une adresse par défaut
+  // partagée ne peut plus manquer d'un côté et pas de l'autre.
+  const url = env.PORTIER_URL || env.ORDER_LOG_URL || PORTIER_DEFAUT;
   if (!url) return erreur("Service de commande non configuré.", 503, "registre");
 
   const ref = reference();
