@@ -252,8 +252,27 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
    * C'est la facture qui fait foi, donc c'est Odoo qui fait foi : on
    * calcule comme lui, et la remise affichée est la différence constatée.
    * Quel que soit le taux, l'écart est nul par construction. */
+  /* EN CENTIMES ENTIERS, PARCE QU'ODOO N'ARRONDIT PAS COMME JAVASCRIPT.
+   *
+   * Odoo calcule chaque ligne par `float_round(qty × prix × (1 − taux),
+   * 0.01)`, en décimal exact et à la moitié supérieure. `Math.round` sur un
+   * flottant ne lui répond pas : 10,50 × 0,85 vaut 8,924999999999999 en
+   * binaire, donc 8,92 ici et 8,93 là-bas. Un centime, et payer.js refuse
+   * la commande — c'est précisément le piège qu'on vient de retirer d'un
+   * autre endroit, il ne faut pas le reposer ici.
+   *
+   * Tout se fait donc sur des entiers : le prix en centimes, le taux en
+   * points de pourcentage. `pieces × puCentimes × (100 − points)` est un
+   * entier exact ; divisé par 100 il tombe au pire sur un demi-centime,
+   * qui est exactement représentable, et `Math.round` l'arrondit vers le
+   * haut comme Odoo. Les deux ne peuvent plus diverger. */
+  const points = Math.round(tauxRemise * 100);
+  const netLigne = (l) => {
+    const puCentimes = Math.round(l.prix_unitaire * 100);
+    return Math.round(l.pieces * puCentimes * (100 - points) / 100);
+  };
   const marchandise = promoOk
-    ? sou(lignes.reduce((s, l) => s + sou(l.total * (1 - tauxRemise)), 0))
+    ? sou(lignes.reduce((s, l) => s + netLigne(l), 0) / 100)
     : sousTotal;
   const remise = sou(sousTotal - marchandise);
 
