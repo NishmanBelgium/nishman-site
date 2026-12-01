@@ -442,7 +442,7 @@ body.en-tournee{overflow:hidden}
   </div>
   <label class="ch" for="fi-note">Note — visible par toute l'équipe</label>
   <textarea id="fi-note" placeholder="Qui décide, ce qu'il utilise, ce qu'il a pris, quand repasser…"></textarea>
-  <label class="ch" for="fi-relance">Repasser le</label>
+  <label class="ch" for="fi-relance">Rappeler le <span style="text-transform:none;letter-spacing:0;font-weight:500">— vide : rappel automatique 2 jours après la visite</span></label>
   <input type="date" id="fi-relance" />
   <button class="valider" id="fi-ok">Enregistrer</button>
   <button class="secondaire" id="fi-suppr">Retirer de la liste</button>
@@ -523,7 +523,7 @@ body.en-tournee{overflow:hidden}
    ========================================================================== */
 "use strict";
 const API = "/api/carnet";
-const V = "2.3";
+const V = "2.4";
 /* Une région s'affiche par son seul nom : « S2 Charleroi & Namur » → « Charleroi & Namur ».
  * Le code S1…S7 reste la clé en base ; aucun nom de personne n'y est accolé. */
 function nomRegion(t) {
@@ -842,7 +842,8 @@ function ouvrirFiche(s) {
     b.setAttribute("aria-pressed", b.dataset.v === (v.statut || "") ? "true" : "false");
   }
   $("fi-note").value = v.note || "";
-  $("fi-relance").value = v.relance || "";
+  /* Un rappel déjà passé ne se reconduit pas : un nouveau passage repart à zéro (2 jours, ou la date choisie). */
+  $("fi-relance").value = v.relance && v.relance > new Date().toISOString().slice(0, 10) ? v.relance : "";
   $("fi-suppr").classList.toggle("cache", !s.ajout);
   const h = $("fi-histo");
   if (v.le) {

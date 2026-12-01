@@ -216,7 +216,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
     membres: parId,
     visites: (visites && visites.results) || [],
     ajouts,
-    relances: (relances && relances.results) || [],
+    relances: ((relances && relances.results) || []).concat(
+      /* Les clients sans commande depuis longtemps : chez celui qui les suit. */
+      (await salons.dormants(env.DB, 150)).filter((d) => !(relances.results || []).some((r) => r.salon === d.id))
+        .map((d) => ({ salon: d.id, relance: new Date().toISOString().slice(0, 10), par: d.suivi_par || null,
+                       note: "Pas de commande depuis " + d.jours + " jours", nom: d.nom, adresse: d.adresse,
+                       cp: d.cp, ville: d.ville, tel: d.tel, motif: "dormant" }))),
     avis: await notifs.nonLus(env.DB, membre.id),
     heure: new Date().toISOString(),
   });
@@ -319,7 +324,8 @@ export async function onRequestPost({ request, env }) {
     if (!salon) return erreur("Salon manquant.", 400, "salon");
     const statut = STATUTS.indexOf(String(corps.statut || "")) >= 0 ? String(corps.statut || "") : "";
     const note = texte(corps.note, 2000);
-    const relance = texte(corps.relance, 10);
+    /* Après une visite sans date choisie : rappel 48 heures plus tard. */
+    const relance = salons.relanceApresPassage(statut, texte(corps.relance, 10), String(corps.canal || ""));
     await env.DB.batch([
       env.DB.prepare(
         "INSERT INTO carnet_visites (salon, statut, note, relance, par, le) " +

@@ -161,6 +161,51 @@ export async function suivre(db, corps, par) {
   return { ok: true };
 }
 
+/* ---------- Les rappels qui se posent tout seuls ----------
+ * 1. Après une visite sur place (« vu, à suivre » ou « à relancer ») sans
+ *    date choisie : rappel 48 heures plus tard, pour savoir comment la
+ *    visite a été reçue, ce qu'ils pensent de l'échantillon, s'ils veulent
+ *    commander. Jamais un dimanche : on décale au lundi.
+ * 2. Un client sans commande depuis DORMANT_JOURS entre dans les rappels,
+ *    sauf si quelqu'un lui a parlé depuis moins de CALME_JOURS.
+ * Demandé par Dilhan le 1er décembre 2026 ; les deux seuils sont un choix
+ * de Claude, à régler avec elle. */
+export const DORMANT_JOURS = 45;
+export const CALME_JOURS = 21;
+
+export function dansDeuxJours(jour) {
+  const d = new Date(String(jour).slice(0, 10) + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 2);
+  if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** La relance à poser après un passage. canal « appel » : le bouton
+ *  Rappelé, qui choisit lui-même sa date (ou n'en veut pas). */
+export function relanceApresPassage(statut, relance, canal, aujourdhui) {
+  if (relance) return relance;
+  if (canal === "appel") return "";
+  if (statut === "vu" || statut === "rl") return dansDeuxJours(aujourdhui || new Date().toISOString().slice(0, 10));
+  return "";
+}
+
+/** Les clients sans commande depuis longtemps, que personne n'a appelés
+ *  récemment, et dont aucun rappel n'est déjà prévu plus tard. */
+export async function dormants(db, limite = 200) {
+  const jour = (j) => new Date(Date.now() - j * 864e5).toISOString().slice(0, 10);
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const r = await db.prepare(
+    "SELECT s.id, s.nom, s.adresse, s.cp, s.ville, s.tel, s.dernier_achat, s.suivi_par, " +
+    "CAST(julianday(?3) - julianday(s.dernier_achat) AS INTEGER) AS jours " +
+    "FROM carnet_salons s LEFT JOIN carnet_visites v ON v.salon = s.id " +
+    "WHERE s.archive_le IS NULL AND s.statut = 'client' AND s.dernier_achat IS NOT NULL AND s.dernier_achat <= ?1 " +
+    "AND (v.le IS NULL OR substr(v.le, 1, 10) < ?2) " +
+    "AND (v.relance IS NULL OR v.relance = '' OR v.relance <= ?3) " +
+    "ORDER BY s.dernier_achat LIMIT " + Math.max(1, Math.min(500, limite))
+  ).bind(jour(DORMANT_JOURS), jour(CALME_JOURS), aujourdhui).all();
+  return (r && r.results) || [];
+}
+
 /** « Retirer » range le salon : il sort des listes, son histoire reste. */
 export async function archiver(db, id, par) {
   const avant = await db.prepare("SELECT id, nom, archive_le FROM carnet_salons WHERE id = ?1").bind(String(id)).first();
@@ -195,6 +240,7 @@ export async function chercher(db, f = {}) {
   const vals = [];
   const v = (x) => { vals.push(x); return "?" + vals.length; };
   let jointure = "";
+  let extra = "";
   let ordre = "s.nom";
   const q = texte(f.q, 80).toLowerCase();
   if (q) {
@@ -208,9 +254,18 @@ export async function chercher(db, f = {}) {
   if (f.secteur) cond.push("s.secteur = " + v(texte(f.secteur, 60)));
   /* Les vues de rappel. */
   if (f.vue === "arappeler") {
-    jointure = " JOIN carnet_visites rv ON rv.salon = s.id";
-    cond.push("rv.relance <> '' AND rv.relance IS NOT NULL AND rv.relance <= " + v(new Date().toISOString().slice(0, 10)));
-    ordre = "rv.relance";
+    /* Les rappels dus, puis les clients sans commande depuis longtemps. */
+    const aujourdhui = v(new Date().toISOString().slice(0, 10));
+    const seuil = v(new Date(Date.now() - DORMANT_JOURS * 864e5).toISOString().slice(0, 10));
+    const calme = v(new Date(Date.now() - CALME_JOURS * 864e5).toISOString().slice(0, 10));
+    jointure = " LEFT JOIN carnet_visites rv ON rv.salon = s.id";
+    const due = "(rv.relance <> '' AND rv.relance IS NOT NULL AND rv.relance <= " + aujourdhui + ")";
+    const dort = "(s.statut = 'client' AND s.dernier_achat IS NOT NULL AND s.dernier_achat <= " + seuil +
+      " AND (rv.le IS NULL OR substr(rv.le, 1, 10) < " + calme + ")" +
+      " AND (rv.relance IS NULL OR rv.relance = '' OR rv.relance <= " + aujourdhui + "))";
+    cond.push("(" + due + " OR " + dort + ")");
+    extra = ", CASE WHEN " + due + " THEN 'relance' ELSE 'dormant' END AS motif";
+    ordre = "CASE WHEN " + due + " THEN 0 ELSE 1 END, rv.relance, s.dernier_achat";
   } else if (f.vue === "interesses") {
     cond.push("s.statut = 'prospect' AND (s.interet >= 7 OR s.etape IN ('4 - Échantillon laissé', '5 - Intéressé', '2 - RDV pris'))");
     ordre = "s.interet DESC, s.nom";
@@ -227,7 +282,7 @@ export async function chercher(db, f = {}) {
   }
   const limite = Math.max(1, Math.min(200, Number(f.limite) || 50));
   const r = await db.prepare(
-    "SELECT " + COLONNES_LISTE + (jointure ? ", rv.relance, rv.note AS relance_note" : "") + " FROM carnet_salons s" + jointure +
+    "SELECT " + COLONNES_LISTE + (jointure ? ", rv.relance, rv.note AS relance_note" : "") + extra + " FROM carnet_salons s" + jointure +
     " WHERE " + cond.join(" AND ") + " ORDER BY " + ordre + " LIMIT " + limite
   ).bind(...vals).all();
   return (r && r.results) || [];

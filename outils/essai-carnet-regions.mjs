@@ -19,7 +19,8 @@
 import assert from "node:assert/strict";
 import { creerD1, chargerFonctions } from "./doublure-d1.mjs";
 
-const { modules, nettoyer } = await chargerFonctions("api/carnet.js", "_carnet.js", "_carnet_regions.js", "_carnet_odoo.js");
+const { modules, nettoyer } = await chargerFonctions("api/carnet.js", "_carnet.js", "_carnet_regions.js", "_carnet_odoo.js", "_carnet_salons.js");
+const salons = modules["_carnet_salons.js"];
 const api = modules["api/carnet.js"];
 const carnet = modules["_carnet.js"];
 const regions = modules["_carnet_regions.js"];
@@ -157,6 +158,44 @@ const essais = {
     const carte = (await get(env, "/api/carnet?partie=carte", c[CN])).d;
     assert.equal(carte.region, "S2 Charleroi & Namur | S1 Hainaut Ouest");
     assert.deepEqual(carte.salons.map((x) => x.i).sort(), [a.d.id, "s1", "s2"].sort());
+  },
+
+  async visite_rappel_deux_jours_plus_tard() {
+    const { db, env, c } = await monde();
+    /* Une visite « vu, à suivre » sans date : rappel 2 jours après. */
+    await post(env, { action: "visite", salon: "s2", statut: "vu", note: "échantillon laissé" }, c[HO]);
+    const v = await db.prepare("SELECT relance FROM carnet_visites WHERE salon = 's2'").first();
+    const attendu = salons.dansDeuxJours(new Date().toISOString().slice(0, 10));
+    assert.equal(v.relance, attendu);
+    assert.notEqual(new Date(attendu + "T12:00:00Z").getUTCDay(), 0, "jamais un dimanche");
+    /* Une date choisie l'emporte ; une commande ou un refus n'en pose pas. */
+    await post(env, { action: "visite", salon: "s2", statut: "vu", relance: "2027-01-15" }, c[HO]);
+    assert.equal((await db.prepare("SELECT relance FROM carnet_visites WHERE salon = 's2'").first()).relance, "2027-01-15");
+    await post(env, { action: "visite", salon: "s2", statut: "cm" }, c[HO]);
+    assert.equal((await db.prepare("SELECT relance FROM carnet_visites WHERE salon = 's2'").first()).relance, "");
+    /* Un appel « va commander » (le bouton Rappelé) ne se relance pas tout seul. */
+    await post(env, { action: "visite", salon: "s2", statut: "vu", canal: "appel" }, c[HO]);
+    assert.equal((await db.prepare("SELECT relance FROM carnet_visites WHERE salon = 's2'").first()).relance, "");
+    assert.equal(salons.dansDeuxJours("2026-12-04"), "2026-12-07", "vendredi + 2 = dimanche → lundi");
+  },
+
+  async clients_sans_commande_a_rappeler() {
+    const { db, env, c } = await monde();
+    const il = (j) => new Date(Date.now() - j * 864e5).toISOString().slice(0, 10);
+    await db.batch([
+      db.prepare("UPDATE carnet_salons SET statut = 'client', dernier_achat = ?1, suivi_par = ?2 WHERE id = 's1'").bind(il(60), CN),
+      db.prepare("UPDATE carnet_salons SET statut = 'client', dernier_achat = ?1 WHERE id = 's2'").bind(il(10)),
+      db.prepare("UPDATE carnet_salons SET statut = 'client', dernier_achat = ?1 WHERE id = 's3'").bind(il(90)),
+      /* s3 a été appelé il y a 5 jours : on le laisse tranquille. */
+      db.prepare("INSERT INTO carnet_visites (salon, statut, note, relance, par, le) VALUES ('s3','vu','appel','',?1,?2)")
+        .bind(NR, new Date(Date.now() - 5 * 864e5).toISOString()),
+    ]);
+    const liste = (await get(env, "/api/carnet?partie=salons&vue=arappeler", c[CN])).d.salons;
+    assert.deepEqual(liste.map((x) => [x.id, x.motif]), [["s1", "dormant"]]);
+    const etat = (await get(env, "/api/carnet?partie=etat", c[CN])).d;
+    const r = etat.relances.find((x) => x.salon === "s1");
+    assert.ok(r, "dans les rappels du jour"); assert.equal(r.par, CN, "chez celui qui le suit");
+    assert.match(r.note, /Pas de commande depuis \d+ jours/);
   },
 
   async seule_la_direction_gere_l_equipe() {

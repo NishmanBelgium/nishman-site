@@ -21,6 +21,7 @@
    ========================================================================== */
 
 import { noter } from "./_carnet_journal.js";
+import { relanceApresPassage } from "./_carnet_salons.js";
 import { texte } from "./_carnet.js";
 
 export const CRENEAUX = [
@@ -259,7 +260,8 @@ export async function resultatRdv(db, corps, membre, direction) {
   const resultat = String(corps.resultat || "");
   if (RESULTATS.indexOf(resultat) < 0) return { erreur: "Résultat inconnu.", statut: 400 };
   const note = texte(corps.note, 2000);
-  const relance = dateValide(corps.relance) ? corps.relance : "";
+  /* Sans date choisie, une visite « vu » ou « à relancer » se rappelle 48 h après. */
+  const relance = relanceApresPassage(resultat, dateValide(corps.relance) ? corps.relance : "", "", corps.jour || r.jour);
   const maintenant = new Date().toISOString();
   const lot = [
     db.prepare("UPDATE carnet_rdv SET resultat = ?2, note = CASE WHEN ?3 = '' THEN note ELSE ?3 END, maj_le = ?4 WHERE id = ?1")

@@ -377,7 +377,7 @@
     const msg = el("div", "msg");
     const ok = bouton("Enregistrer et retirer de la liste", "valider", async () => {
       const texteNote = ["Appel : " + issue[1].toLowerCase(), note.value.trim()].filter(Boolean).join(". ");
-      const x = await envoyer({ action: "visite", salon: salon.id, statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "" });
+      const x = await envoyer({ action: "visite", salon: salon.id, statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "", canal: "appel" });
       if (!x.ok) { msg.textContent = "Pas enregistré."; msg.className = "msg ko"; return; }
       etat.relances = (etat.relances || []).filter((r) => r.salon !== salon.id);
       if (etat.visites) etat.visites[salon.id] = { statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "", par: moi().id, le: new Date().toISOString() };
@@ -686,7 +686,7 @@
       const note = entree("textarea", "", { placeholder: "Ce qui s'est dit, ce qu'il a pris…" });
       const relance = entree("date", "");
       const msg = el("div", "msg");
-      contenu.push(el("label", "ch", "Comment ça s'est passé"), grille, champ("Note", note), champ("Repasser le", relance), msg);
+      contenu.push(el("label", "ch", "Comment ça s'est passé"), grille, champ("Note", note), champ("Rappeler le (vide : 2 jours après)", relance), msg);
       contenu.push(bouton("Enregistrer le résultat", "valider", async () => {
         if (!choisi) { msg.textContent = "Choisis un résultat."; msg.className = "msg ko"; return; }
         const x = await envoyer({ action: "rdv-resultat", id: r.id, resultat: choisi, note: note.value, relance: relance.value });
@@ -787,7 +787,7 @@
         ].filter(Boolean).join(" · ")));
         l.appendChild(g);
         l.addEventListener("click", () => ouvrirFiche(versArret(s)));
-        res.appendChild(s.relance && s.relance <= localISO() ? avecRappel(l, { id: s.id, nom: s.nom, tel: s.tel }, () => lancer()) : l);
+        res.appendChild((s.relance && s.relance <= localISO()) || s.motif === "dormant" ? avecRappel(l, { id: s.id, nom: s.nom, tel: s.tel }, () => lancer()) : l);
       }
     }
     q.addEventListener("input", () => { termeSalons = q.value; clearTimeout(minuterie); minuterie = setTimeout(lancer, 300); });

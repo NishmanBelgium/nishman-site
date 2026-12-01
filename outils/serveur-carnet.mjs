@@ -52,6 +52,7 @@ await db.batch([
     "('se06','Client Essai Six','Valenciennes',50.357,3.523,'FR · Nord (59)','Valenciennes','client',NULL,'7 - Client récurrent')"),
 ]);
 await db.prepare(modules["_carnet_regions.js"].sqlRecalcul()).run();
+await db.prepare("UPDATE carnet_salons SET dernier_achat = '2026-09-01', nb_commandes = 2 WHERE id = 'se06'").run();
 const { readFile } = await import("node:fs/promises");
 const env = { DB: db, ASSETS: { fetch: async (r) => new Response(await readFile(new URL("../carnet/donnees/cp.json", import.meta.url))) } };
 
