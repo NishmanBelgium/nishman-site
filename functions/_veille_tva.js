@@ -175,7 +175,12 @@ export async function veillerSurLaTva(env) {
     // Les taux, une fois pour toutes : on compare des pourcentages, jamais
     // des identifiants. Une taxe renumérotée ne doit pas casser la veille.
     const taxes = await appel(env, "account.tax", "search_read",
-      [[["type_tax_use", "=", "sale"]], ["id", "amount"]], { limit: 60});
+      [[["type_tax_use", "=", "sale"]], ["id", "amount"]], { limit: 1000 });
+    /* La limite était de 60. Odoo en compte 66 au 1er décembre 2026 : les
+     * taxes OSS créées le 11/11 (« 20% TTC FR », id 144) tombaient hors de la
+     * liste, valaient 0 %, et toute facture française juste sortait en
+     * « taux uniforme de 0 % » — 11 fausses alarmes, 831,67 € « manquants ». */
+    if ((taxes || []).length >= 1000) throw new Error("plus de 1000 taxes de vente : la veille ne les voit plus toutes");
     const tauxDe = {};
     for (const t of taxes || []) tauxDe[t.id] = Number(t.amount);
 
