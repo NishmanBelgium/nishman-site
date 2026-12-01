@@ -24,6 +24,7 @@ import * as planning from "../_carnet_planning.js";
 import * as tournees from "../_carnet_tournees.js";
 import * as notifs from "../_carnet_notifs.js";
 import * as odoo from "../_carnet_odoo.js";
+import { regionsDuMembre } from "../_carnet_regions.js";
 
 /** La table des codes postaux (servie avec le carnet), lue une fois par
  *  processus : elle place sur la carte un salon dont le code postal est
@@ -118,9 +119,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
      * la direction voit tout, ou la région qu'elle demande. Un commercial
      * sans région voit tout, le temps que la direction lui en attribue une. */
     const direction = await estDirection(membre, request, env);
-    const region = direction ? texte(url.searchParams.get("region"), 60) : (membre.secteur || "");
-    return json({ ok: true, region: region || null,
-                  salons: await tournees.carte(env.DB, region ? { region, membre: membre.id } : {}),
+    const regions = direction ? regionsDuMembre(texte(url.searchParams.get("region"), 60))
+      : regionsDuMembre(membre.secteur);
+    return json({ ok: true, region: regions.join(" | ") || null,
+                  salons: await tournees.carte(env.DB, regions.length ? { regions, membre: membre.id } : {}),
                   heure: new Date().toISOString() });
   }
 

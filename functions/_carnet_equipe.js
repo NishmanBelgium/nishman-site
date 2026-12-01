@@ -16,6 +16,7 @@
    ========================================================================== */
 
 import { noter } from "./_carnet_journal.js";
+import { joindreRegions } from "./_carnet_regions.js";
 import { texte } from "./_carnet.js";
 
 export const POSTES = ["commercial", "depot", "bureau", "direction"];
@@ -40,7 +41,7 @@ function champs(corps) {
   const c = {};
   if ("nom" in corps) c.nom = texte(corps.nom, 80);
   if ("poste" in corps) c.poste = POSTES.indexOf(String(corps.poste)) >= 0 ? String(corps.poste) : "commercial";
-  if ("secteur" in corps) c.secteur = texte(corps.secteur, 60);
+  if ("secteur" in corps) c.secteur = joindreRegions(corps.secteur);
   if ("couleur" in corps) c.couleur = /^#[0-9a-fA-F]{6}$/.test(String(corps.couleur || "")) ? String(corps.couleur) : "";
   if ("email" in corps) c.email = texte(corps.email, 120);
   if ("domicile" in corps) c.domicile = texte(corps.domicile, 200);

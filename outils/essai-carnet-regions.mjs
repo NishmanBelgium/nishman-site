@@ -146,6 +146,19 @@ const essais = {
     assert.deepEqual(ho2.salons.map((x) => x.i).sort(), ["s2", "s3"]);
   },
 
+  async plusieurs_regions_par_commercial() {
+    const { db, env, c } = await monde();
+    const r = await post(env, { action: "equipe-modif", id: CN, secteur: ["S2 Charleroi & Namur", "S1 Hainaut Ouest", "S1 Hainaut Ouest"] }, c[DIR]);
+    assert.equal(r.statut, 200);
+    const m = await db.prepare("SELECT secteur FROM carnet_membres WHERE id = ?1").bind(CN).first();
+    assert.equal(m.secteur, "S2 Charleroi & Namur | S1 Hainaut Ouest", "dédoublonné, dans l'ordre");
+    const a = await post(env, { action: "ajout", nom: "Mons Neuf", cp: "7000" }, c[DIR]);
+    assert.deepEqual(a.d.prevenus.sort(), ["Cn", "Ho"]);
+    const carte = (await get(env, "/api/carnet?partie=carte", c[CN])).d;
+    assert.equal(carte.region, "S2 Charleroi & Namur | S1 Hainaut Ouest");
+    assert.deepEqual(carte.salons.map((x) => x.i).sort(), [a.d.id, "s1", "s2"].sort());
+  },
+
   async seule_la_direction_gere_l_equipe() {
     const { env, c } = await monde();
     assert.equal((await post(env, { action: "equipe-modif", id: HO, secteur: "S2 Charleroi & Namur" }, c[HO])).statut, 403);

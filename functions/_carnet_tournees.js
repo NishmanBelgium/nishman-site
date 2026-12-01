@@ -43,12 +43,14 @@ export function schema(db) {
  *   d dernière commande · c client depuis (ca12)
  */
 /**
- * f.region : ne rendre que cette région (et les salons confiés à f.membre,
+ * f.regions (ou f.region) : ne rendre que ces régions (et les salons confiés à f.membre,
  * où qu'ils soient). Sans région : tout — c'est la vue de la direction et
  * celle d'un commercial à qui aucune région n'est encore attribuée.
  */
 export async function carte(db, f = {}) {
-  const filtre = f.region ? " AND (s.secteur = ?1 OR s.suivi_par = ?2)" : "";
+  const regions = Array.isArray(f.regions) ? f.regions : (f.region ? [f.region] : []);
+  const filtre = regions.length
+    ? " AND (s.secteur IN (" + regions.map((_, i) => "?" + (i + 2)).join(", ") + ") OR s.suivi_par = ?1)" : "";
   const req = db.prepare(
     "SELECT s.id, s.nom, s.lat, s.lng, s.zone, s.bassin, s.ville, s.statut, s.etape, s.interet, " +
     "s.dernier_achat, s.ca12, s.origine, s.suivi_par, v.relance, v.statut AS passage, v.le AS passe_le " +
@@ -56,7 +58,7 @@ export async function carte(db, f = {}) {
     "WHERE s.archive_le IS NULL AND s.lat IS NOT NULL AND s.lng IS NOT NULL " +
     "AND s.statut NOT IN ('ne_plus', 'ferme')" + filtre
   );
-  const r = await (f.region ? req.bind(f.region, f.membre || "-") : req).all();
+  const r = await (regions.length ? req.bind(f.membre || "-", ...regions) : req).all();
   return ((r && r.results) || []).map((s) => {
     const o = { i: s.id, n: s.nom, y: s.lat, x: s.lng, z: s.zone || "", b: s.bassin || "", v: s.ville || "", s: s.statut };
     if (s.etape) o.e = s.etape;

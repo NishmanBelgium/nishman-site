@@ -127,23 +127,24 @@
     }
     return s;
   }
-  /** Liste déroulante des régions, remplie depuis le catalogue : on choisit
-   *  une région, jamais un texte libre, et aucun nom de personne n'y figure. */
+  /** Les régions d'un membre : des cases à cocher, plusieurs possibles,
+   *  remplies depuis le catalogue. Aucun nom de personne n'y figure. */
   function listeRegions(valeur) {
-    const s = document.createElement("select");
-    const ajouter = (v, t) => {
-      const o = document.createElement("option"); o.value = v; o.textContent = t;
-      if (v === valeur) o.selected = true; s.appendChild(o);
+    const choisies = String(valeur || "").split("|").map((x) => x.trim()).filter(Boolean);
+    const boite = document.createElement("div");
+    boite.className = "choix-regions";
+    const ajouter = (v) => {
+      const l = document.createElement("label");
+      const c = document.createElement("input"); c.type = "checkbox"; c.value = v; c.checked = choisies.indexOf(v) >= 0;
+      l.appendChild(c); l.appendChild(document.createTextNode(window.nomRegion(v)));
+      boite.appendChild(l);
     };
-    ajouter("", "Aucune région");
-    if (valeur) ajouter(valeur, window.nomRegion(valeur));
+    for (const v of choisies) ajouter(v);
     fetch("/api/carnet?partie=catalogue").then((r) => r.json()).then((d) => {
-      for (const x of (d.secteurs || [])) {
-        if (x.secteur === valeur) continue;
-        ajouter(x.secteur, window.nomRegion(x.titre || x.secteur));
-      }
+      for (const x of (d.secteurs || [])) if (choisies.indexOf(x.secteur) < 0) ajouter(x.secteur);
     }).catch(() => {});
-    return s;
+    boite.valeurs = () => [...boite.querySelectorAll("input:checked")].map((c) => c.value);
+    return boite;
   }
   /** Construit la feuille générique et l'ouvre. */
   function feuille(titre, sous, contenu) {
@@ -1048,14 +1049,14 @@
       if (!nom.value.trim()) { msg.textContent = "Il faut un nom."; msg.className = "msg ko"; return; }
       ok.disabled = true;
       try {
-        const r = await poster({ action: "equipe-ajout", nom: nom.value.trim(), poste: poste.value, secteur: secteur.value.trim() });
+        const r = await poster({ action: "equipe-ajout", nom: nom.value.trim(), poste: poste.value, secteur: secteur.valeurs() });
         ok.disabled = false;
         if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas créé."; msg.className = "msg ko"; return; }
         montrerCode(nom.value.trim(), r.d.code);
         synchro(true);
       } catch (e) { ok.disabled = false; msg.textContent = "Il faut du réseau pour créer un accès."; msg.className = "msg ko"; }
     });
-    feuille("Ajouter une personne", "Un code à six chiffres lui sera créé.", [champ("Prénom ou nom", nom), champ("Poste", poste), champ("Région (facultatif)", secteur), msg, ok]);
+    feuille("Ajouter une personne", "Un code à six chiffres lui sera créé.", [champ("Prénom ou nom", nom), champ("Poste", poste), champ("Régions (facultatif, plusieurs possibles)", secteur), msg, ok]);
   }
 
   function ficheMembre(m, zone) {
@@ -1075,7 +1076,7 @@
     const enregistrer = bouton("Enregistrer", "valider", async () => {
       try {
         const r = await poster({ action: "equipe-modif", id: m.id, nom: nom.value.trim(), poste: poste.value,
-          secteur: secteur.value.trim(), couleur: couleur.value, email: email.value.trim() });
+          secteur: secteur.valeurs(), couleur: couleur.value, email: email.value.trim() });
         if (!r.ok) { msg.textContent = "Pas enregistré."; msg.className = "msg ko"; return; }
         fermerTout(); synchro(true); chargerEquipe(zone);
       } catch (e) { msg.textContent = "Il faut du réseau."; msg.className = "msg ko"; }
@@ -1092,7 +1093,7 @@
       if (r) { fermerTout(); synchro(true); chargerEquipe(zone); }
     });
     feuille(m.nom, m.actif ? "Accès ouvert" : "Accès coupé — ses notes restent signées de son nom.", [
-      champ("Nom", nom), champ("Poste", poste), champ("Région", secteur), champ("Couleur dans le planning", couleur),
+      champ("Nom", nom), champ("Poste", poste), champ("Régions", secteur), champ("Couleur dans le planning", couleur),
       champ("E-mail (rappels, facultatif)", email), msg, enregistrer, code, acces,
     ]);
   }

@@ -20,7 +20,7 @@
 
 import { noter } from "./_carnet_journal.js";
 import { texte } from "./_carnet.js";
-import { regionDe, lieuDuCp, ecarter } from "./_carnet_regions.js";
+import { regionDe, lieuDuCp, ecarter, regionsDuMembre } from "./_carnet_regions.js";
 import { prevenir } from "./_carnet_notifs.js";
 
 export const STATUTS_SALON = ["client", "prospect", "ne_plus", "ferme"];
@@ -114,7 +114,7 @@ export async function ajouter(db, corps, par, opts = {}) {
     "SELECT id, nom, poste, secteur FROM carnet_membres WHERE actif = 1 AND archive_le IS NULL AND id IS NOT NULL"
   ).all();
   const tous = (membres && membres.results) || [];
-  let cibles = region ? tous.filter((m) => m.secteur === region && m.id !== par) : [];
+  let cibles = region ? tous.filter((m) => regionsDuMembre(m.secteur).indexOf(region) >= 0 && m.id !== par) : [];
   if (!cibles.length) cibles = tous.filter((m) => m.poste === "direction" && m.id !== par);
 
   const lignes = [

@@ -175,6 +175,9 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .msg.ko{color:var(--rouge)} .msg.ok{color:var(--vert)}
 .case-moi{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:14.5px}
 .case-moi input{width:22px;height:22px;accent-color:var(--orange)}
+.choix-regions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
+.choix-regions label{display:flex;gap:8px;align-items:center;border:1px solid var(--bord);border-radius:12px;padding:10px;font-size:14px}
+.choix-regions input{width:20px;height:20px;accent-color:var(--orange)}
 .badge-avis{display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--orange);color:#101010;font-size:11px;font-weight:800;line-height:18px;text-align:center;margin-left:5px;vertical-align:middle}
 .avis{border-left:3px solid var(--orange)}
 .ressources .r-t{font-family:Archivo;font-weight:800;font-style:italic;text-transform:uppercase;font-size:12.5px;color:var(--orange);margin:14px 0 6px}
@@ -520,10 +523,13 @@ body.en-tournee{overflow:hidden}
    ========================================================================== */
 "use strict";
 const API = "/api/carnet";
-const V = "2.2";
+const V = "2.3";
 /* Une région s'affiche par son seul nom : « S2 Charleroi & Namur » → « Charleroi & Namur ».
  * Le code S1…S7 reste la clé en base ; aucun nom de personne n'y est accolé. */
-function nomRegion(t) { return String(t || "").replace(/^S\d+\s+/, "").trim(); }
+function nomRegion(t) {
+  /* Plusieurs régions (« S1 Hainaut Ouest | S2 Charleroi & Namur ») : « Hainaut Ouest + Charleroi & Namur ». */
+  return String(t || "").split("|").map((x) => x.trim().replace(/^S\d+\s+/, "")).filter(Boolean).join(" + ");
+}
 window.nomRegion = nomRegion;
 const CLE_CAT = "carnet.cat.";
 const CLE_ETAT = "carnet.etat";
@@ -949,7 +955,7 @@ $("b-menu").addEventListener("click", async () => {
   const dirige = !!(etat.moi && etat.moi.direction);
   sel.classList.toggle("cache", !dirige);
   sel.previousElementSibling.classList.toggle("cache", !dirige);
-  if (etat.moi && !dirige) $("me-sous").textContent = "Ta région : " + (etat.moi.secteur ? nomRegion(etat.moi.secteur) : "pas encore attribuée") + ". Tes notes et ton planning sont signés à ce nom.";
+  if (etat.moi && !dirige) $("me-sous").textContent = (String(etat.moi.secteur || "").indexOf("|") >= 0 ? "Tes régions : " : "Ta région : ") + (etat.moi.secteur ? nomRegion(etat.moi.secteur) : "pas encore attribuée") + ". Tes notes et ton planning sont signés à ce nom.";
   try {
     const r = await fetch(API + "?partie=catalogue");
     const d = await r.json();

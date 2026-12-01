@@ -465,7 +465,7 @@
     }
     if (etat.moi.direction) choixRegion(p);
     else p.appendChild(el2("div", "sous-titre", salons && salons.region
-      ? "Ta région : " + window.nomRegion(salons.region) + " · " + ((salons.salons || []).length) + " salons"
+      ? (salons.region.indexOf("|") >= 0 ? "Tes régions : " : "Ta région : ") + window.nomRegion(salons.region) + " · " + ((salons.salons || []).length) + " salons"
       : "Aucune région ne t'est encore attribuée : tu vois tous les salons."));
     const b = el2("button", "bouton", mienne.length ? "Préparer une autre tournée" : "Préparer ma tournée");
     b.addEventListener("click", () => { etat3 = "zones"; if (!choix.jour) choix.jour = jour; dessinerPanneau(); });
@@ -499,7 +499,7 @@
     const a = arbre();
     /* En un geste : toute la région affichée. */
     if (salons && (salons.region || regionVue)) {
-      const tout = el2("button", "bouton leger", "Toute " + (etat.moi.direction ? "la région " + window.nomRegion(salons.region || regionVue) : "ma région"));
+      const tout = el2("button", "bouton leger", "Toute " + (etat.moi.direction ? "la région " + window.nomRegion(salons.region || regionVue) : (String(salons.region).indexOf("|") >= 0 ? "ma zone" : "ma région")));
       tout.addEventListener("click", () => { choix.zones = Object.keys(a); panneauZonesRafraichir(); });
       p.appendChild(tout);
     }

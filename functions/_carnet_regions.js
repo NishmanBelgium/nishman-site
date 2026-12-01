@@ -41,6 +41,19 @@ for (const d of ["02", "60", "80", "75", "77", "78", "91", "92", "93", "94", "95
   REGLES.push(["S6 Picardie & Île-de-France", null, null, d]);
 }
 
+/** Les régions d'un membre. Depuis le 1/12/2026 un commercial peut en
+ *  couvrir plusieurs : la colonne `secteur` les garde séparées par « | »
+ *  (« S1 Hainaut Ouest | S2 Charleroi & Namur »), ce qui laisse lisibles
+ *  les fiches et le journal écrits avant. */
+export function regionsDuMembre(secteur) {
+  return String(secteur || "").split("|").map((x) => x.trim()).filter(Boolean);
+}
+export function joindreRegions(liste) {
+  const l = (Array.isArray(liste) ? liste : String(liste || "").split("|"))
+    .map((x) => String(x || "").trim().slice(0, 60)).filter(Boolean);
+  return [...new Set(l)].slice(0, 7).join(" | ");
+}
+
 /** La région d'un salon, ou null quand il n'appartient à aucune. */
 export function regionDe(zone, bassin) {
   if (!zone) return null;
