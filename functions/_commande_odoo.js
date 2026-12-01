@@ -265,7 +265,7 @@ export async function ficheNeeConforme(env, client, positionId) {
  *   ecart : la différence entre notre total hors taxes et celui qu'Odoo a
  *   calculé. Zéro attendu ; non nul, c'est un signal, pas un détail.
  */
-export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref, tva, origine }) {
+export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref, tva, origine, nom: nomDonne }) {
   if (!resultat || !Array.isArray(resultat.lignes) || !resultat.lignes.length) {
     throw echec("panier_vide", "Aucune ligne à enregistrer.");
   }
@@ -414,6 +414,10 @@ export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref,
     client_order_ref: String(ref || "").slice(0, 60) || false,
   };
   if (positionId) valeurs.fiscal_position_id = positionId;
+  /* Un nom donné (la commande d'essai de la vigie) : Odoo ne consomme
+   * alors pas de numéro de devis. Sans cela, quatre essais par heure
+   * feraient sauter la numérotation de près de cent numéros par jour. */
+  if (nomDonne) valeurs.name = String(nomDonne).slice(0, 60);
   if (carrierId) valeurs.carrier_id = carrierId;
 
   // D'où vient ce client. Posé ici, à la création, parce qu'une commande

@@ -39,6 +39,7 @@ const ETAPES = [
   "panier",          // recalcul du panier pro
   "boutique",        // caisse grand public
   "reinitialisation", // lien de mot de passe oublié, envoyé par le portier
+  "vigie",           // la commande d'essai horaire du site (_vigie.js)
 ];
 
 /* Ce qu'on a compris de l'échec. Liste fermée elle aussi. */

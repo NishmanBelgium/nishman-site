@@ -18,6 +18,7 @@
    ========================================================================== */
 
 import { freinerIp, compteConnecte } from "../_commun.js";
+import { alerterSiGrave } from "../_vigie.js";
 import { noterIncident } from "../_incidents.js";
 import { estRobot, appareilPropre, paysPropre } from "../_mesure.js";
 
@@ -33,7 +34,7 @@ const RIEN = () => new Response(null, {
   headers: { "cache-control": "no-store" },
 });
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB) return RIEN();
 
   const ua = request.headers.get("user-agent") || "";
@@ -74,6 +75,14 @@ export async function onRequestPost({ request, env }) {
     /* Un incident perdu vaut mieux qu'une page qui plante en voulant le
        signaler. */
   }
+
+  /* Un vrai client bloqué par nous : un e-mail à NBD, une fois par heure
+   * et par motif (voir _vigie.js). Après la réponse. */
+  const alerte = alerterSiGrave(env, {
+    etape: corps.etape, cause: corps.cause, statut: corps.statut, detail: corps.detail,
+    pays: paysPropre(request.headers.get("CF-IPCountry")),
+  });
+  if (waitUntil) { try { waitUntil(alerte); } catch (e) { /* tant pis */ } } else { await alerte; }
 
   return RIEN();
 }

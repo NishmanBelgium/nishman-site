@@ -5,6 +5,7 @@
 
 import { json, compteConnecte, prolongerSiBesoin, estAdresseAdmin } from "../_commun.js";
 import { balayerSiDu } from "../_tva_balai.js";
+import { veillerSiDu } from "../_vigie.js";
 
 export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.DB) return json({ connecte: false, souci: "base" });
@@ -14,6 +15,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
    * ici ne retarde la réponse. Voir _tva_balai.js. */
   if (waitUntil) {
     try { waitUntil(balayerSiDu(env).catch(() => {})); } catch (e) { /* tant pis */ }
+    /* La commande d'essai de l'heure, si elle est due (voir _vigie.js). */
+    try { waitUntil(veillerSiDu(env, request)); } catch (e) { /* tant pis */ }
   }
 
   const c = await compteConnecte(request, env.DB);
