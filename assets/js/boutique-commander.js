@@ -394,7 +394,15 @@
         var d = null;
         try { d = JSON.parse(texte); } catch (e) { d = null; }
         if (!d || typeof d !== "object") {
-          signaler("boutique", "reponse-illisible", statutRecu, texte.slice(0, 300));
+          /* Le titre, le code « Error 1xxx » et le Ray ID d'une page
+           * d'erreur Cloudflare, plutôt que son en-tête HTML (1/12/2026). */
+          var titreE = (texte.match(/<title>([^<]{0,160})/i) || [])[1] || "";
+          var codeE = (texte.match(/Error\s*(?:code)?\s*:?\s*(\d{3,4})/i) || [])[1] || "";
+          var rayE = (texte.match(/Ray ID:?\s*(?:<[^>]+>\s*)*([0-9a-f]{12,20})/i) || [])[1] || "";
+          signaler("boutique", "reponse-illisible", statutRecu,
+            (titreE || codeE || rayE)
+              ? "page HTML · " + [titreE.trim(), codeE && "Error " + codeE, rayE && "Ray " + rayE].filter(Boolean).join(" · ")
+              : texte.slice(0, 300));
           envoiEnCours = false;
           b.disabled = false;
           b.textContent = "Payer ma commande";
