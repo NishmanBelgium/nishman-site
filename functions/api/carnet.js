@@ -22,6 +22,23 @@ import * as journal from "../_carnet_journal.js";
 import * as salons from "../_carnet_salons.js";
 import * as planning from "../_carnet_planning.js";
 import * as tournees from "../_carnet_tournees.js";
+import * as notifs from "../_carnet_notifs.js";
+import * as odoo from "../_carnet_odoo.js";
+
+/** La table des codes postaux (servie avec le carnet), lue une fois par
+ *  processus : elle place sur la carte un salon dont le code postal est
+ *  encore inconnu de la base. */
+let tableCp = null;
+function chargeurCp(request, env) {
+  return async () => {
+    if (tableCp) return tableCp;
+    if (!env.ASSETS) return null;
+    const r = await env.ASSETS.fetch(new Request(new URL("/carnet/donnees/cp.json", request.url)));
+    if (!r.ok) return null;
+    tableCp = await r.json();
+    return tableCp;
+  };
+}
 
 /** La direction : le poste « direction » dans le carnet, ou un compte
  *  d'administration du site (Dilhan connectée à son espace). */
@@ -64,7 +81,7 @@ async function peutInstaller(request, env) {
 
 /* --- lecture ------------------------------------------------------------ */
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   await tables(env.DB);
 
@@ -96,7 +113,26 @@ export async function onRequestGet({ request, env }) {
     return rendre(r);
   }
 
-  if (partie === "carte") return json({ ok: true, salons: await tournees.carte(env.DB), heure: new Date().toISOString() });
+  if (partie === "carte") {
+    /* Un commercial voit sa région (et les salons qu'on lui a confiés) ;
+     * la direction voit tout, ou la région qu'elle demande. Un commercial
+     * sans région voit tout, le temps que la direction lui en attribue une. */
+    const direction = await estDirection(membre, request, env);
+    const region = direction ? texte(url.searchParams.get("region"), 60) : (membre.secteur || "");
+    return json({ ok: true, region: region || null,
+                  salons: await tournees.carte(env.DB, region ? { region, membre: membre.id } : {}),
+                  heure: new Date().toISOString() });
+  }
+
+  if (partie === "notifs") return json({ ok: true, notifs: await notifs.lire(env.DB, membre.id) });
+
+  if (partie === "salon-odoo") {
+    const s = await env.DB.prepare("SELECT id, odoo_id FROM carnet_salons WHERE id = ?1")
+      .bind(texte(url.searchParams.get("id"), 80)).first();
+    if (!s) return json({ ok: false, raison: "inconnu" }, 404);
+    try { return json({ ok: true, odoo: await odoo.ressources(env, env.DB, s) }); }
+    catch (e) { return json({ ok: true, odoo: null, raison: "odoo" }); }
+  }
 
   if (partie === "tournees") {
     return rendre(await tournees.lire(env.DB, url.searchParams.get("du"), url.searchParams.get("au")));
@@ -106,7 +142,7 @@ export async function onRequestGet({ request, env }) {
     return json({ ok: true, salons: await salons.chercher(env.DB, {
       q: url.searchParams.get("q"), statut: url.searchParams.get("statut"),
       secteur: url.searchParams.get("secteur"), limite: url.searchParams.get("limite"),
-      vue: url.searchParams.get("vue"),
+      vue: url.searchParams.get("vue"), membre: membre.id,
     }) });
   }
 
@@ -159,6 +195,12 @@ export async function onRequestGet({ request, env }) {
   /* Indexés par identifiant, jamais par code : le code ouvre la porte et
    * ne quitte pas le serveur. Les membres coupés restent dans la liste pour
    * que leurs anciennes notes gardent un nom. */
+  /* Le rapprochement avec Odoo se refait tout seul, au plus deux fois par
+   * jour, en arrière-plan de la première ouverture qui le trouve dû. */
+  if (waitUntil && (await odoo.aRelier(env.DB))) {
+    waitUntil(odoo.relier(env, env.DB, { chargerTable: chargeurCp(request, env) }).catch(() => {}));
+  }
+
   const parId = {};
   for (const m of (membres && membres.results) || []) {
     parId[m.id] = { nom: m.nom, poste: m.poste || "commercial", secteur: m.secteur || "",
@@ -173,6 +215,7 @@ export async function onRequestGet({ request, env }) {
     visites: (visites && visites.results) || [],
     ajouts,
     relances: (relances && relances.results) || [],
+    avis: await notifs.nonLus(env.DB, membre.id),
     heure: new Date().toISOString(),
   });
 }
@@ -289,8 +332,16 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, le: maintenant });
   }
 
-  if (action === "ajout") return rendre(await salons.ajouter(env.DB, corps, membre.id));
+  if (action === "ajout") {
+    return rendre(await salons.ajouter(env.DB, corps, membre.id, { chargerTable: chargeurCp(request, env) }));
+  }
   if (action === "salon-modif") return rendre(await salons.modifier(env.DB, corps, membre.id));
+  if (action === "salon-suivi") return rendre(await salons.suivre(env.DB, corps, membre.id));
+  if (action === "avis-lus") return rendre(await notifs.marquerLus(env.DB, membre.id, corps.ids));
+  if (action === "odoo-relier") {
+    if (!(await estDirection(membre, request, env))) return interdit();
+    return rendre(await odoo.relier(env, env.DB, { chargerTable: chargeurCp(request, env) }));
+  }
 
   if (action === "retrait") {
     const id = texte(corps.id, 80);

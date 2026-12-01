@@ -42,14 +42,21 @@ export function schema(db) {
  *   s statut · e étape · t intérêt · r relance due (ou prévue) · p dernier passage
  *   d dernière commande · c client depuis (ca12)
  */
-export async function carte(db) {
-  const r = await db.prepare(
+/**
+ * f.region : ne rendre que cette région (et les salons confiés à f.membre,
+ * où qu'ils soient). Sans région : tout — c'est la vue de la direction et
+ * celle d'un commercial à qui aucune région n'est encore attribuée.
+ */
+export async function carte(db, f = {}) {
+  const filtre = f.region ? " AND (s.secteur = ?1 OR s.suivi_par = ?2)" : "";
+  const req = db.prepare(
     "SELECT s.id, s.nom, s.lat, s.lng, s.zone, s.bassin, s.ville, s.statut, s.etape, s.interet, " +
-    "s.dernier_achat, s.ca12, s.origine, v.relance, v.statut AS passage, v.le AS passe_le " +
+    "s.dernier_achat, s.ca12, s.origine, s.suivi_par, v.relance, v.statut AS passage, v.le AS passe_le " +
     "FROM carnet_salons s LEFT JOIN carnet_visites v ON v.salon = s.id " +
     "WHERE s.archive_le IS NULL AND s.lat IS NOT NULL AND s.lng IS NOT NULL " +
-    "AND s.statut NOT IN ('ne_plus', 'ferme')"
-  ).all();
+    "AND s.statut NOT IN ('ne_plus', 'ferme')" + filtre
+  );
+  const r = await (f.region ? req.bind(f.region, f.membre || "-") : req).all();
   return ((r && r.results) || []).map((s) => {
     const o = { i: s.id, n: s.nom, y: s.lat, x: s.lng, z: s.zone || "", b: s.bassin || "", v: s.ville || "", s: s.statut };
     if (s.etape) o.e = s.etape;
@@ -59,6 +66,7 @@ export async function carte(db) {
     if (s.dernier_achat) o.d = s.dernier_achat;
     if (s.ca12) o.c = Math.round(s.ca12);
     if (s.origine) o.o = s.origine;
+    if (s.suivi_par) o.sp = s.suivi_par;
     return o;
   });
 }

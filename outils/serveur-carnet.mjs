@@ -18,7 +18,7 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE = join(ICI, "..");
 const PORT = Number(process.env.PORT || 8787);
 
-const { modules } = await chargerFonctions("api/carnet.js", "_carnet.js");
+const { modules } = await chargerFonctions("api/carnet.js", "_carnet.js", "_carnet_regions.js");
 const api = modules["api/carnet.js"];
 const db = creerD1();
 await modules["_carnet.js"].tables(db);
@@ -30,9 +30,10 @@ const JOURS = [{ t: ["Ville-Essai"], km: 5, s: [
 await db.batch([
   db.prepare("INSERT INTO carnet_membres (code, nom, secteur, actif, id, poste, couleur) VALUES " +
     "('900001','Direction Essai','',1,'m000000000001','direction','#ED9B24'), " +
-    "('900002','Commercial Essai','S9 Région Essai',1,'m000000000002','commercial','#2FAE6A'), " +
+    "('900002','Commercial Essai','S1 Hainaut Ouest',1,'m000000000002','commercial','#2FAE6A'), " +
     "('900003','Dépôt Essai','',1,'m000000000003','depot','#9B6BD6')"),
   db.prepare("INSERT INTO carnet_catalogue (secteur, titre, commercial, donnees, maj) VALUES ('S9 Région Essai','S9 Région Essai','Commercial Essai',?1,'2026-11-30T00:00:00Z')").bind(JSON.stringify(JOURS)),
+  db.prepare("INSERT INTO carnet_catalogue (secteur, titre, commercial, donnees, maj) VALUES ('S1 Hainaut Ouest','S1 Hainaut Ouest','',?1,'2026-11-30T00:00:00Z')").bind(JSON.stringify([])),
 ]);
 await db.prepare("UPDATE carnet_version SET valeur = 2 WHERE cle = 'schema'").run();
 modules["_carnet.js"].oublierTables();
@@ -50,7 +51,9 @@ await db.batch([
     "('se05','Salon Essai Cinq','Namur',50.465,4.867,'BE · Namur','Namur','prospect',NULL,NULL), " +
     "('se06','Client Essai Six','Valenciennes',50.357,3.523,'FR · Nord (59)','Valenciennes','client',NULL,'7 - Client récurrent')"),
 ]);
-const env = { DB: db };
+await db.prepare(modules["_carnet_regions.js"].sqlRecalcul()).run();
+const { readFile } = await import("node:fs/promises");
+const env = { DB: db, ASSETS: { fetch: async (r) => new Response(await readFile(new URL("../carnet/donnees/cp.json", import.meta.url))) } };
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png" };
@@ -63,7 +66,7 @@ createServer(async (req, res) => {
       for await (const m of req) morceaux.push(m);
       const corps = Buffer.concat(morceaux);
       const request = new Request(url.href, { method: req.method, headers: req.headers, body: req.method === "POST" ? corps : undefined });
-      const r = req.method === "POST" ? await api.onRequestPost({ request, env }) : await api.onRequestGet({ request, env });
+      const r = req.method === "POST" ? await api.onRequestPost({ request, env }) : await api.onRequestGet({ request, env, waitUntil: () => {} });
       const entetes = {};
       r.headers.forEach((v, k) => { entetes[k] = v; });
       /* En local, http : on retire « Secure » pour que le cookie tienne. */

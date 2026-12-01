@@ -102,14 +102,36 @@
   function lienWaze(p) { return "https://waze.com/ul?ll=" + p.y.toFixed(5) + "," + p.x.toFixed(5) + "&navigate=yes"; }
 
   /* ---------- les données ---------- */
+  /* La carte d'un commercial ne montre que sa région (le serveur filtre) ;
+   * la direction choisit la région à regarder, ou tout. */
+  let regionVue = lire("carnet.carte.region", "");
+  let regionsConnues = null;
   async function chargerSalons(forcer) {
-    if (salons && !forcer && Date.now() - Date.parse(salons.heure || 0) < 5 * 60e3) { indexer(); return; }
+    if (salons && !forcer && salons.pour === regionVue && Date.now() - Date.parse(salons.heure || 0) < 5 * 60e3) { indexer(); return; }
     try {
-      const r = await fetch(API + "?partie=carte", { headers: { accept: "application/json" } });
+      const r = await fetch(API + "?partie=carte" + (regionVue ? "&region=" + encodeURIComponent(regionVue) : ""),
+        { headers: { accept: "application/json" } });
       const d = await r.json();
-      if (d.ok) { salons = { heure: d.heure, salons: d.salons }; ecrire(CLE_CARTE, salons); }
+      if (d.ok) { salons = { heure: d.heure, salons: d.salons, region: d.region, pour: regionVue }; ecrire(CLE_CARTE, salons); }
     } catch (e) { /* hors réseau : le cache */ }
     indexer();
+  }
+  async function choixRegion(p) {
+    const s = document.createElement("select");
+    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Toutes les régions"; s.appendChild(o0);
+    if (!regionsConnues) {
+      try { regionsConnues = ((await (await fetch(API + "?partie=catalogue")).json()).secteurs || []).map((x) => x.secteur); }
+      catch (e) { regionsConnues = []; }
+    }
+    for (const r of regionsConnues) {
+      const o = document.createElement("option"); o.value = r; o.textContent = window.nomRegion(r);
+      if (r === regionVue) o.selected = true; s.appendChild(o);
+    }
+    s.addEventListener("change", async () => {
+      regionVue = s.value; ecrire("carnet.carte.region", regionVue); choix.zones = [];
+      await chargerSalons(true); dessinerPoints(); dessinerPanneau();
+    });
+    p.appendChild(s);
   }
   async function chargerTournees(jour) {
     try {
@@ -441,6 +463,10 @@
       listeArrets(p, mienne.map((i) => parId[i]).filter(Boolean).map((s) => ({ s, raison: null })), false);
       boutonsNavigation(p, mienne.map((i) => parId[i]).filter(Boolean));
     }
+    if (etat.moi.direction) choixRegion(p);
+    else p.appendChild(el2("div", "sous-titre", salons && salons.region
+      ? "Ta région : " + window.nomRegion(salons.region) + " · " + ((salons.salons || []).length) + " salons"
+      : "Aucune région ne t'est encore attribuée : tu vois tous les salons."));
     const b = el2("button", "bouton", mienne.length ? "Préparer une autre tournée" : "Préparer ma tournée");
     b.addEventListener("click", () => { etat3 = "zones"; if (!choix.jour) choix.jour = jour; dessinerPanneau(); });
     p.appendChild(b);
@@ -470,8 +496,14 @@
     q.type = "search"; q.placeholder = "Chercher une commune, un arrondissement…";
     p.appendChild(q);
     const liste = el2("div", "arbre");
-    p.appendChild(liste);
     const a = arbre();
+    /* En un geste : toute la région affichée. */
+    if (salons && (salons.region || regionVue)) {
+      const tout = el2("button", "bouton leger", "Toute " + (etat.moi.direction ? "la région " + window.nomRegion(salons.region || regionVue) : "ma région"));
+      tout.addEventListener("click", () => { choix.zones = Object.keys(a); panneauZonesRafraichir(); });
+      p.appendChild(tout);
+    }
+    p.appendChild(liste);
     const ouverts = new Set(choix.zones.map((k) => k.split(" / ")[0]));
     function ligne(cle, nom, o, niveau, enfants) {
       const coche = choix.zones.indexOf(cle) >= 0;

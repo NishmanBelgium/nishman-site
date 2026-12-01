@@ -229,8 +229,18 @@
 
     const tete = el("div", "bloc");
     tete.appendChild(el("div", "titre-jour", "Bonjour " + String(m.nom || "").split(" ")[0]));
-    tete.appendChild(el("div", "sous-titre", libJour(ajd, true)));
+    tete.appendChild(el("div", "sous-titre", libJour(ajd, true) +
+      (m.secteur ? " · " + window.nomRegion(m.secteur) : "")));
     v.appendChild(tete);
+
+    /* Les avis : nouveaux salons dans ma région, salons qu'on m'a confiés. */
+    if (etat.avis > 0) {
+      const ba = el("div", "bloc avis");
+      ba.appendChild(el("h2", null, etat.avis > 1 ? etat.avis + " nouveautés pour toi" : "1 nouveauté pour toi"));
+      const zone = el("div"); ba.appendChild(zone);
+      v.appendChild(ba);
+      chargerAvis(zone);
+    }
 
     /* La semaine prochaine vide, dès le vendredi. */
     const js = new Date().getDay();
@@ -293,7 +303,7 @@
       g.appendChild(el("div", "d", [adr(r.adresse, r.cp, r.ville), r.note].filter(Boolean).join(" — ")));
       l.appendChild(g);
       l.addEventListener("click", () => ouvrirFiche(versArret({ id: r.salon, nom: r.nom, adresse: r.adresse, cp: r.cp, ville: r.ville, tel: r.tel })));
-      b3.appendChild(l);
+      b3.appendChild(avecRappel(l, { id: r.salon, nom: r.nom, tel: r.tel }));
     }
     v.appendChild(b3);
 
@@ -316,6 +326,97 @@
     }
     b4.appendChild(g);
     v.appendChild(b4);
+  }
+
+  /* ---------- « Rappelé » : sortir un salon de la liste en un geste ----------
+   * Une ligne de rappel porte son bouton. Le résultat de l'appel s'écrit comme
+   * un passage (journal, fiche) ; la relance est effacée, ou reportée à la
+   * date choisie : dans les deux cas le salon quitte la liste du jour. */
+  const ISSUES = [
+    ["cmd", "Va commander", "vu", 0],
+    ["plus", "Rappeler plus tard", "rl", 7],
+    ["rep", "Pas répondu", "rl", 2],
+    ["no", "Pas intéressé", "no", 0],
+  ];
+  function avecRappel(ligneEl, salon, apres) {
+    const r = el("div", "rang-rappel");
+    r.appendChild(ligneEl);
+    if (salon.tel) {
+      const t = el("a", "bouton-rappel tel", "☎"); t.href = "tel:" + String(salon.tel).replace(/\s/g, "");
+      t.title = "Appeler"; r.appendChild(t);
+    }
+    const b = el("button", "bouton-rappel", "Rappelé");
+    b.addEventListener("click", (e) => { e.stopPropagation(); ficheRappel(salon, apres); });
+    r.appendChild(b);
+    return r;
+  }
+  function ficheRappel(salon, apres) {
+    let issue = ISSUES[0];
+    const grille = el("div", "statuts");
+    const date = entree("date", "");
+    const libDate = el("label", "ch", "Rappeler le");
+    const note = entree("textarea", "", { placeholder: "Ce qu'il a dit, ce qu'il va commander…" });
+    const majDate = () => {
+      const montrer = issue[3] > 0;
+      date.classList.toggle("cache", !montrer); libDate.classList.toggle("cache", !montrer);
+      if (montrer && !date.value) date.value = plus(localISO(), issue[3]);
+      if (!montrer) date.value = "";
+    };
+    for (const x of ISSUES) {
+      const b = el("button", null, x[1]);
+      b.setAttribute("aria-pressed", x === issue ? "true" : "false");
+      b.addEventListener("click", () => {
+        issue = x; date.value = "";
+        for (const o of grille.children) o.setAttribute("aria-pressed", "false");
+        b.setAttribute("aria-pressed", "true"); majDate();
+      });
+      grille.appendChild(b);
+    }
+    majDate();
+    const msg = el("div", "msg");
+    const ok = bouton("Enregistrer et retirer de la liste", "valider", async () => {
+      const texteNote = ["Appel : " + issue[1].toLowerCase(), note.value.trim()].filter(Boolean).join(". ");
+      const x = await envoyer({ action: "visite", salon: salon.id, statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "" });
+      if (!x.ok) { msg.textContent = "Pas enregistré."; msg.className = "msg ko"; return; }
+      etat.relances = (etat.relances || []).filter((r) => r.salon !== salon.id);
+      if (etat.visites) etat.visites[salon.id] = { statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "", par: moi().id, le: new Date().toISOString() };
+      fermerTout(); dessinerVue();
+      delete $("v-salons").dataset.pret;
+      if (apres) apres();
+    });
+    feuille("Rappelé : " + salon.nom, "Il sort de la liste des rappels" + " ; tout reste dans son historique.",
+      [el("label", "ch", "Résultat de l'appel"), grille, libDate, date, champ("Note", note), msg, ok]);
+  }
+
+  async function chargerAvis(zone) {
+    try {
+      const d = await (await fetch(API + "?partie=notifs")).json();
+      if (!d.ok) return;
+      zone.textContent = "";
+      const nonLus = d.notifs.filter((n) => !n.lu_le);
+      for (const n of nonLus.slice(0, 15)) {
+        const l = el("button", "ligne");
+        const g = el("div", "g");
+        g.appendChild(el("div", "t", (n.salon_nom || "Salon") + (n.salon_ville ? " · " + n.salon_ville : "")));
+        g.appendChild(el("div", "d", [n.texte, n.par && n.par !== moi().id ? "par " + nomDe(n.par) : "", jolieDate(n.cree_le)].filter(Boolean).join(" · ")));
+        l.appendChild(g);
+        if (n.salon_id) l.addEventListener("click", () => ouvrirFiche({ i: n.salon_id, n: n.salon_nom || "Salon", cp: n.salon_cp, v: n.salon_ville, q: adr("", n.salon_cp, n.salon_ville) }));
+        zone.appendChild(l);
+      }
+      zone.appendChild(bouton("C'est vu", "bouton leger", async () => {
+        etat.avis = 0; badgeAvis(); dessinerVue();
+        try { await poster({ action: "avis-lus", ids: nonLus.map((n) => n.id) }); } catch (e) {}
+      }));
+    } catch (e) { zone.textContent = ""; zone.appendChild(el("div", "sous-titre", "Les nouveautés se lisent avec du réseau.")); }
+  }
+  function badgeAvis() {
+    const b = document.querySelector('#onglets button[data-v="v-auj"]');
+    if (!b) return;
+    let x = b.querySelector(".badge-avis");
+    if (etat && etat.avis > 0) {
+      if (!x) { x = el("span", "badge-avis"); b.appendChild(x); }
+      x.textContent = String(etat.avis);
+    } else if (x) x.remove();
   }
 
   function ligneRdv(r, avecNom) {
@@ -611,7 +712,7 @@
   let filtreSalons = "";
   let termeSalons = "";
 
-  const VUES_SALONS = ["arappeler", "interesses", "leads"];
+  const VUES_SALONS = ["arappeler", "interesses", "leads", "miens"];
   async function chercherSalons(q, filtre) {
     const param = !filtre ? "" : VUES_SALONS.indexOf(filtre) >= 0 ? "&vue=" + filtre : "&statut=" + filtre;
     try {
@@ -640,7 +741,7 @@
     boite.appendChild(q);
     v.appendChild(boite);
     const puces = el("div", "puces");
-    for (const [code, lib] of [["", "Tous"], ["arappeler", "À rappeler"], ["interesses", "Intéressés"], ["leads", "Leads"],
+    for (const [code, lib] of [["miens", "Mes clients"], ["", "Tous"], ["arappeler", "À rappeler"], ["interesses", "Intéressés"], ["leads", "Leads"],
                                ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]]) {
       const b = el("button", null, lib);
       b.setAttribute("aria-current", code === filtreSalons ? "true" : "false");
@@ -655,16 +756,17 @@
     v.appendChild(puces);
     const res = el("div", "resultats");
     v.appendChild(res);
-    const actions = el("div", "bloc");
-    actions.appendChild(bouton("+ Ajouter un salon", "bouton leger", () => $("b-ajouter").click()));
-    v.appendChild(actions);
+    v.insertBefore(bouton("+ Ajouter un salon ou un client", "bouton", () => window.ouvrirAjout()), boite);
+    window.salonsAChanger = () => { if (vue === "v-salons") lancer(); };
     let minuterie = null;
     async function lancer() {
       res.textContent = "";
       res.appendChild(el("div", "sous-titre", "Recherche…"));
       const liste = await chercherSalons(termeSalons, filtreSalons);
       res.textContent = "";
-      if (!liste.length) res.appendChild(el("div", "vide", "Aucun salon trouvé."));
+      if (!liste.length) res.appendChild(el("div", "vide", filtreSalons === "miens"
+        ? "Aucun salon ne t'est encore confié. Ouvre une fiche et choisis « C'est moi » dans « Suivi par »."
+        : "Aucun salon trouvé."));
       for (const s of liste) {
         const l = el("button", "ligne");
         const pt = el("span", "point");
@@ -673,7 +775,9 @@
         const g = el("div", "g");
         g.appendChild(el("div", "t", s.nom));
         g.appendChild(el("div", "d", [
-          s.relance ? "à rappeler depuis le " + s.relance.slice(8, 10) + "/" + s.relance.slice(5, 7) : "",
+          s.relance ? (s.relance <= localISO() ? "à rappeler depuis le " : "à rappeler le ") + s.relance.slice(8, 10) + "/" + s.relance.slice(5, 7) : "",
+          s.dernier_achat ? "dernière commande " + s.dernier_achat.split("-").reverse().join("/") : "",
+          s.suivi_par && filtreSalons !== "miens" ? "suivi par " + nomDe(s.suivi_par) : "",
           adr(s.adresse, s.cp, s.ville),
           s.statut === "client" ? (s.ca12 ? "Client · " + Math.round(s.ca12) + " €" : "Client") : "",
           s.etape && s.statut !== "client" ? s.etape.replace(/^\S+ - /, "") : "",
@@ -682,7 +786,7 @@
         ].filter(Boolean).join(" · ")));
         l.appendChild(g);
         l.addEventListener("click", () => ouvrirFiche(versArret(s)));
-        res.appendChild(l);
+        res.appendChild(s.relance && s.relance <= localISO() ? avecRappel(l, { id: s.id, nom: s.nom, tel: s.tel }, () => lancer()) : l);
       }
     }
     q.addEventListener("input", () => { termeSalons = q.value; clearTimeout(minuterie); minuterie = setTimeout(lancer, 300); });
@@ -723,6 +827,27 @@
         const a = el("a", null, "Écrire un e-mail"); a.href = "mailto:" + f.email;
         a.style.cssText = "display:block;margin:6px 0;color:var(--orange)"; infos.appendChild(a);
       }
+      /* Suivi par : n'importe quel membre peut se le confier, ou le confier. */
+      const suivi = el("div", "suivi");
+      const choix = liste([["", "Personne"]].concat(membresActifs().map((id) => [id, nomDe(id) + (id === moi().id ? " (moi)" : "")])), f.suivi_par || "");
+      const changer = async (val) => {
+        choix.value = val;
+        const x = await envoyer({ action: "salon-suivi", id: f.id, membre_id: val });
+        if (!x.ok) return alerte(x);
+        f.suivi_par = val || null;
+        delete $("v-salons").dataset.pret;
+      };
+      choix.addEventListener("change", () => changer(choix.value));
+      const lab = el("small", null, "Suivi par"); lab.style.cssText = "color:var(--gris);min-width:64px";
+      suivi.appendChild(lab); suivi.appendChild(choix);
+      if (f.suivi_par !== moi().id) suivi.appendChild(bouton("C'est moi", "bouton leger", () => changer(moi().id)));
+      infos.insertBefore(suivi, infos.firstChild);
+      if (f.odoo_id) {
+        const res = el("div", "ressources");
+        res.appendChild(el("div", "sous-titre", "Ce qu'il commande : lecture d'Odoo…"));
+        infos.appendChild(res);
+        chargerRessources(f, res);
+      }
       infos.appendChild(bouton("Modifier la fiche", "secondaire", () => { fermerTout(); setTimeout(() => modifierSalon(f), 250); }));
       const h = $("fi-histo");
       h.textContent = "";
@@ -737,6 +862,36 @@
       h.classList.remove("cache");
     } catch (e) {}
   };
+
+  /* Ce qu'Odoo sait du client : de quoi appeler avec tout en tête. */
+  async function chargerRessources(f, zone) {
+    const euros = (n) => (Math.round(Number(n || 0) * 100) / 100).toLocaleString("fr-BE", { minimumFractionDigits: 2 }) + " €";
+    const date = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "";
+    try {
+      const d = await (await fetch(API + "?partie=salon-odoo&id=" + encodeURIComponent(f.id))).json();
+      if (!courant || courant.i !== f.id) return;
+      zone.textContent = "";
+      const o = d.odoo;
+      if (!o) { zone.appendChild(el("div", "sous-titre", "Odoo ne répond pas pour l'instant.")); return; }
+      const ligne = (g, dr) => { const l = el("div", "r-l"); l.appendChild(el("span", null, g)); l.appendChild(el("b", null, dr)); return l; };
+      if (o.derniere) {
+        zone.appendChild(el("div", "r-t", "Dernière commande · " + date(o.derniere.d) + " · " + euros(o.derniere.ht) + " HT"));
+        for (const l of o.derniere.lignes.slice(0, 12)) zone.appendChild(ligne(l.p, "× " + l.q));
+      }
+      if (o.habitudes && o.habitudes.length) {
+        zone.appendChild(el("div", "r-t", "Ce qu'il reprend (" + o.nb_commandes + " commande" + (o.nb_commandes > 1 ? "s" : "") + ")"));
+        for (const h of o.habitudes) zone.appendChild(ligne(h.p, h.fois + "× · " + h.q + " pcs"));
+      }
+      if (o.factures && o.factures.length) {
+        const f0 = o.factures[0];
+        const etats = { paid: "payée", in_payment: "payée", not_paid: "à payer", partial: "partiellement payée", reversed: "annulée" };
+        zone.appendChild(el("div", "r-t", "Dernière facture"));
+        zone.appendChild(ligne(f0.n + " · " + date(f0.d), euros(f0.ttc) + " · " + (etats[f0.etat] || f0.etat)));
+        if (o.reste_du > 0) zone.appendChild(ligne("Reste à payer selon Odoo", euros(o.reste_du)));
+      }
+      zone.appendChild(el("div", "sous-titre", "Lu dans Odoo le " + jolieDate(o.maj)));
+    } catch (e) { zone.textContent = ""; zone.appendChild(el("div", "sous-titre", "Odoo se lit avec du réseau.")); }
+  }
 
   function modifierSalon(f) {
     const champs = {};
@@ -956,6 +1111,7 @@
       dernierMoi = id; montrer("v-auj"); return;
     }
     if (id) dernierMoi = id;
+    badgeAvis();
     dessinerVue();
   };
   window.addEventListener("resize", () => { if (vue === "v-plan") dessinerPlanning(); });

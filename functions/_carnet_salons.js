@@ -20,6 +20,8 @@
 
 import { noter } from "./_carnet_journal.js";
 import { texte } from "./_carnet.js";
+import { regionDe, lieuDuCp, ecarter } from "./_carnet_regions.js";
+import { prevenir } from "./_carnet_notifs.js";
 
 export const STATUTS_SALON = ["client", "prospect", "ne_plus", "ferme"];
 
@@ -78,25 +80,85 @@ export function migrer(db) {
   ];
 }
 
-/** Ajout depuis le terrain : nom et adresse suffisent, le reste viendra. */
-export async function ajouter(db, corps, par) {
+/**
+ * Ajouter un salon ou un client. Nom et code postal suffisent : le code
+ * postal donne la zone, l'arrondissement, la place sur la carte et la
+ * région — donc qui prévenir. Les commerciaux de la région sont avertis
+ * (sauf celui qui ajoute) ; une région sans commercial prévient la
+ * direction. « C'est mon client » le confie d'emblée à celui qui l'ajoute.
+ *
+ * opts.chargerTable : rend la table des codes postaux (servie avec le
+ * carnet) ; absente, seuls les codes postaux déjà connus de la base
+ * placent le salon.
+ */
+export async function ajouter(db, corps, par, opts = {}) {
   const nom = texte(corps.nom, 120);
   if (!nom) return { erreur: "Nom manquant.", statut: 400 };
   const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const maintenant = new Date().toISOString();
+  const cp = texte(corps.cp, 12).replace(/\s/g, "");
+  const pays = /^L-?\d{4}$/i.test(cp) || corps.pays === "LU" ? "LU" : cp.length === 5 ? "FR" : "BE";
+  const lieu = await lieuDuCp(db, cp, pays, opts.chargerTable);
+  const region = lieu ? regionDe(lieu.zone, lieu.bassin) : (texte(corps.secteur, 60) || null);
+  const [lat, lng] = lieu ? ecarter(lieu.lat, lieu.lng, id) : [null, null];
+  const statut = corps.statut === "client" ? "client" : "prospect";
+  const suiviPar = corps.moi ? par : null;
   const s = {
-    nom, adresse: texte(corps.adresse, 160), cp: texte(corps.cp, 12), ville: texte(corps.ville, 80),
-    tel: texte(corps.tel, 40), secteur: texte(corps.secteur, 60),
+    nom, adresse: texte(corps.adresse, 160), cp, ville: texte(corps.ville, 80),
+    tel: texte(corps.tel, 40), email: texte(corps.email, 120), contact: texte(corps.contact, 120),
+    notes: texte(corps.notes, 4000), statut, secteur: region,
   };
-  await db.batch([
+
+  /* Qui prévenir : les commerciaux actifs de la région, sinon la direction. */
+  const membres = await db.prepare(
+    "SELECT id, nom, poste, secteur FROM carnet_membres WHERE actif = 1 AND archive_le IS NULL AND id IS NOT NULL"
+  ).all();
+  const tous = (membres && membres.results) || [];
+  let cibles = region ? tous.filter((m) => m.secteur === region && m.id !== par) : [];
+  if (!cibles.length) cibles = tous.filter((m) => m.poste === "direction" && m.id !== par);
+
+  const lignes = [
     db.prepare(
-      "INSERT INTO carnet_salons (id, nom, adresse, cp, ville, pays, tel, statut, secteur, sources, cree_par, cree_le, maj) " +
-      "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'prospect', ?8, ?9, ?10, ?11, ?11)"
-    ).bind(id, s.nom, s.adresse, s.cp, s.ville, s.cp.length === 5 ? "FR" : "BE", s.tel || null,
-           s.secteur, JSON.stringify({ terrain: { le: maintenant, par } }), par, maintenant),
-    noter(db, par, "salon", id, "ajout", null, s),
-  ]);
-  return { id };
+      "INSERT INTO carnet_salons (id, nom, adresse, cp, ville, pays, tel, email, contact, notes, statut, secteur, " +
+      "zone, bassin, lat, lng, precision, origine, suivi_par, suivi_le, sources, cree_par, cree_le, maj) " +
+      "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'terrain', ?18, ?19, ?20, ?21, ?22, ?22)"
+    ).bind(id, s.nom, s.adresse, s.cp, s.ville, pays, s.tel || null, s.email || null, s.contact || null,
+           s.notes || null, s.statut, s.secteur, lieu ? lieu.zone : null, lieu ? lieu.bassin : null, lat, lng,
+           lieu ? lieu.precision : null, suiviPar, suiviPar ? maintenant : null,
+           JSON.stringify({ terrain: { le: maintenant, par } }), par, maintenant),
+    noter(db, par, "salon", id, "ajout", null, { ...s, suivi_par: suiviPar }),
+  ];
+  for (const m of cibles) {
+    lignes.push(prevenir(db, m.id, "nouveau-salon", id, par,
+      (statut === "client" ? "Nouveau client" : "Nouveau salon") + " dans " + (region ? "ta région" : "une zone sans commercial")));
+  }
+  await db.batch(lignes);
+  return { id, region, zone: lieu ? lieu.zone : null, place: !!lieu, prevenus: cibles.map((m) => m.nom) };
+}
+
+/**
+ * Confier un salon à un membre (ou le libérer avec membre_id vide).
+ * Tout membre peut le faire : c'est le commercial qui démarche qui sait
+ * qu'il s'en occupe. Le membre à qui on le confie est prévenu.
+ */
+export async function suivre(db, corps, par) {
+  const avant = await db.prepare("SELECT id, nom, suivi_par FROM carnet_salons WHERE id = ?1").bind(String(corps.id || "")).first();
+  if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  const cible = texte(corps.membre_id, 20) || null;
+  if (cible) {
+    const m = await db.prepare("SELECT id FROM carnet_membres WHERE id = ?1 AND actif = 1").bind(cible).first();
+    if (!m) return { erreur: "Membre inconnu.", statut: 400 };
+  }
+  if ((avant.suivi_par || null) === cible) return { ok: true };
+  const maintenant = new Date().toISOString();
+  const lignes = [
+    db.prepare("UPDATE carnet_salons SET suivi_par = ?2, suivi_le = ?3, maj = ?3 WHERE id = ?1")
+      .bind(avant.id, cible, cible ? maintenant : null),
+    noter(db, par, "salon", avant.id, "suivi", { suivi_par: avant.suivi_par || null }, { suivi_par: cible }),
+  ];
+  if (cible && cible !== par) lignes.push(prevenir(db, cible, "confie", avant.id, par, "Salon qui t'est confié"));
+  await db.batch(lignes);
+  return { ok: true };
 }
 
 /** « Retirer » range le salon : il sort des listes, son histoire reste. */
@@ -122,7 +184,7 @@ export async function ajoutsTerrain(db) {
 
 const COLONNES_LISTE =
   "s.id, s.nom, s.adresse, s.cp, s.ville, s.pays, s.tel, s.statut, s.secteur, s.type, s.ca12, s.lat, s.lng, " +
-  "s.etape, s.interet, s.origine, s.contact, s.dernier_achat";
+  "s.etape, s.interet, s.origine, s.contact, s.dernier_achat, s.nb_commandes, s.suivi_par, s.zone";
 
 /**
  * Recherche : q (nom, ville, code postal ou téléphone), statut, secteur.
@@ -152,12 +214,20 @@ export async function chercher(db, f = {}) {
   } else if (f.vue === "interesses") {
     cond.push("s.statut = 'prospect' AND (s.interet >= 7 OR s.etape IN ('4 - Échantillon laissé', '5 - Intéressé', '2 - RDV pris'))");
     ordre = "s.interet DESC, s.nom";
+  } else if (f.vue === "miens") {
+    /* Les salons qu'on m'a confiés : d'abord ceux à rappeler, puis les
+     * clients dont la dernière commande est la plus ancienne. */
+    cond.push("s.suivi_par = " + v(texte(f.membre, 20) || "-"));
+    jointure = " LEFT JOIN carnet_visites rv ON rv.salon = s.id";
+    ordre = "CASE WHEN rv.relance IS NOT NULL AND rv.relance <> '' AND rv.relance <= " +
+      v(new Date().toISOString().slice(0, 10)) + " THEN 0 ELSE 1 END, rv.relance, " +
+      "CASE WHEN s.statut = 'client' THEN 0 ELSE 1 END, s.dernier_achat, s.nom";
   } else if (f.vue === "leads") {
     cond.push("s.origine = 'leads-meta' AND s.statut <> 'client'");
   }
   const limite = Math.max(1, Math.min(200, Number(f.limite) || 50));
   const r = await db.prepare(
-    "SELECT " + COLONNES_LISTE + (jointure ? ", rv.relance" : "") + " FROM carnet_salons s" + jointure +
+    "SELECT " + COLONNES_LISTE + (jointure ? ", rv.relance, rv.note AS relance_note" : "") + " FROM carnet_salons s" + jointure +
     " WHERE " + cond.join(" AND ") + " ORDER BY " + ordre + " LIMIT " + limite
   ).bind(...vals).all();
   return (r && r.results) || [];

@@ -173,6 +173,20 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
   font-weight:800;font-size:16px;margin-top:14px;min-height:54px}
 .msg{font-size:13.5px;margin-top:14px;min-height:20px}
 .msg.ko{color:var(--rouge)} .msg.ok{color:var(--vert)}
+.case-moi{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:14.5px}
+.case-moi input{width:22px;height:22px;accent-color:var(--orange)}
+.badge-avis{display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--orange);color:#101010;font-size:11px;font-weight:800;line-height:18px;text-align:center;margin-left:5px;vertical-align:middle}
+.avis{border-left:3px solid var(--orange)}
+.ressources .r-t{font-family:Archivo;font-weight:800;font-style:italic;text-transform:uppercase;font-size:12.5px;color:var(--orange);margin:14px 0 6px}
+.ressources .r-l{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ressources .r-l b{white-space:nowrap}
+.suivi{display:flex;gap:9px;align-items:center;margin:10px 0}
+.rang-rappel{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}
+.rang-rappel>.ligne{flex:1;min-width:0;margin-bottom:0}
+.bouton-rappel{flex:0 0 auto;border:1px solid var(--orange);color:var(--orange);background:transparent;border-radius:12px;padding:0 12px;font-weight:700;font-size:13px;display:grid;place-items:center;text-decoration:none}
+.bouton-rappel.tel{border-color:var(--bord);color:var(--blanc,#fff);font-size:17px}
+.suivi select{flex:1;min-width:0}
+.suivi .bouton{width:auto;flex:0 0 auto;padding:11px 14px;margin:0}
 .pied{font-size:11px;color:#5a5758;margin-top:28px;line-height:1.5}
 
 /* ==== refonte du 30/11/2026 : onglets et nouveaux écrans ==== */
@@ -438,19 +452,31 @@ body.en-tournee{overflow:hidden}
 <!-- ajout d'un salon -->
 <section class="feuille" id="ajout" aria-hidden="true">
   <div class="poignee"></div>
-  <h3>Ajouter un salon</h3>
-  <div class="sous">Il apparaît aussitôt chez tout le monde.</div>
+  <h3>Ajouter un salon ou un client</h3>
+  <div class="sous">Le code postal le place sur la carte et prévient le commercial de sa région.</div>
+  <div class="statuts" id="aj-statut">
+    <button type="button" data-v="prospect" aria-pressed="true">Prospect</button>
+    <button type="button" data-v="client" aria-pressed="false">Déjà client</button>
+  </div>
   <label class="ch" for="aj-nom">Nom du salon</label>
   <input type="text" id="aj-nom" autocomplete="off" />
-  <label class="ch" for="aj-adr">Adresse</label>
-  <input type="text" id="aj-adr" autocomplete="off" />
   <label class="ch" for="aj-cp">Code postal et ville</label>
   <div style="display:flex;gap:9px">
     <input type="text" id="aj-cp" inputmode="numeric" style="flex:0 0 96px" />
     <input type="text" id="aj-ville" style="flex:1" />
   </div>
+  <label class="ch" for="aj-adr">Adresse</label>
+  <input type="text" id="aj-adr" autocomplete="off" />
   <label class="ch" for="aj-tel">Téléphone</label>
   <input type="tel" id="aj-tel" autocomplete="off" />
+  <label class="ch" for="aj-contact">Contact (qui décide)</label>
+  <input type="text" id="aj-contact" autocomplete="off" />
+  <label class="ch" for="aj-email">E-mail</label>
+  <input type="email" id="aj-email" autocomplete="off" />
+  <label class="ch" for="aj-notes">Mémo</label>
+  <textarea id="aj-notes" placeholder="Ce qu'il utilise, ce qu'il aime, quand passer…"></textarea>
+  <label class="case-moi"><input type="checkbox" id="aj-moi" checked /> C'est moi qui m'en occupe</label>
+  <div class="msg" id="aj-msg"></div>
   <button class="valider" id="aj-ok">Ajouter</button>
   <button class="secondaire" id="aj-non">Annuler</button>
 </section>
@@ -494,7 +520,7 @@ body.en-tournee{overflow:hidden}
    ========================================================================== */
 "use strict";
 const API = "/api/carnet";
-const V = "2.1";
+const V = "2.2";
 /* Une région s'affiche par son seul nom : « S2 Charleroi & Namur » → « Charleroi & Namur ».
  * Le code S1…S7 reste la clé en base ; aucun nom de personne n'y est accolé. */
 function nomRegion(t) { return String(t || "").replace(/^S\d+\s+/, "").trim(); }
@@ -599,7 +625,7 @@ function indexer(d) {
   const v = {};
   for (const l of d.visites || []) v[l.salon] = l;
   etat = { moi:d.moi, membres:d.membres || {}, visites:v, ajouts:d.ajouts || [],
-           relances:d.relances || [], heure:d.heure };
+           relances:d.relances || [], avis:d.avis || 0, heure:d.heure };
   for (const a of etat.ajouts) {
     noms[a.id] = { i:a.id, n:a.nom, a:a.adresse, cp:a.cp, v:a.ville, t:a.tel,
                    q:adr(a.adresse, a.cp, a.ville), ajout:true, par:a.par };
@@ -689,7 +715,7 @@ function journees() {
 
 function dessiner() {
   if (!etat.moi) return;
-  $("h-secteur").textContent = cat ? (cat.titre || cat.id) : "aucun secteur";
+  $("h-secteur").textContent = cat ? nomRegion(cat.titre || cat.id) : "aucun secteur";
 
   const js = journees();
   if (jour >= js.length) jour = 0;
@@ -860,25 +886,46 @@ $("fi-suppr").addEventListener("click", async () => {
   catch (e) { enfiler({ action:"retrait", id }); }
 });
 
-$("b-ajouter").addEventListener("click", () => {
-  for (const id of ["aj-nom", "aj-adr", "aj-cp", "aj-ville", "aj-tel"]) $(id).value = "";
+$("b-ajouter").addEventListener("click", () => window.ouvrirAjout());
+window.ouvrirAjout = function () {
+  for (const id of ["aj-nom", "aj-adr", "aj-cp", "aj-ville", "aj-tel", "aj-contact", "aj-email", "aj-notes"]) $(id).value = "";
+  $("aj-moi").checked = true;
+  $("aj-msg").textContent = ""; $("aj-msg").className = "msg";
+  for (const b of $("aj-statut").children) b.setAttribute("aria-pressed", b.dataset.v === "prospect" ? "true" : "false");
   ouvrir("ajout");
+};
+for (const b of $("aj-statut").children) b.addEventListener("click", () => {
+  for (const o of $("aj-statut").children) o.setAttribute("aria-pressed", o === b ? "true" : "false");
 });
 $("aj-non").addEventListener("click", fermerTout);
 $("aj-ok").addEventListener("click", async () => {
   const nom = $("aj-nom").value.trim();
   if (!nom) { $("aj-nom").focus(); return; }
+  const cp = $("aj-cp").value.trim();
+  if (!cp) { $("aj-msg").textContent = "Le code postal place le salon et prévient le bon commercial."; $("aj-msg").className = "msg ko"; $("aj-cp").focus(); return; }
+  const choisi = [...$("aj-statut").children].find((b) => b.getAttribute("aria-pressed") === "true");
   const action = {
-    action: "ajout", nom,
-    adresse: $("aj-adr").value.trim(), cp: $("aj-cp").value.trim(),
-    ville: $("aj-ville").value.trim(), tel: $("aj-tel").value.trim(),
+    action: "ajout", nom, cp,
+    adresse: $("aj-adr").value.trim(), ville: $("aj-ville").value.trim(), tel: $("aj-tel").value.trim(),
+    contact: $("aj-contact").value.trim(), email: $("aj-email").value.trim(), notes: $("aj-notes").value.trim(),
+    statut: choisi ? choisi.dataset.v : "prospect", moi: $("aj-moi").checked,
     secteur: cat ? cat.id : "",
   };
-  fermerTout();
+  $("aj-ok").disabled = true;
   try {
     const r = await poster(action);
-    if (r.ok) synchro(true); else enfiler(action);
+    $("aj-ok").disabled = false;
+    if (!r.ok) { enfiler(action); fermerTout(); return; }
+    const d = r.d || {};
+    const ou = d.region ? nomRegion(d.region) : (d.place ? "une zone sans commercial" : "");
+    const qui = (d.prevenus || []).length ? " · prévenu : " + d.prevenus.join(", ") : "";
+    $("aj-msg").textContent = "Ajouté" + (ou ? " en " + ou : "") + qui + (d.place ? "" : " · pas encore sur la carte (code postal inconnu)");
+    $("aj-msg").className = "msg ok";
+    synchro(true);
+    if (window.salonsAChanger) window.salonsAChanger();
+    setTimeout(fermerTout, 1800);
   } catch (e) {
+    $("aj-ok").disabled = false;
     /* Hors réseau : on le montre quand même, avec un identifiant provisoire
      * que le serveur remplacera à l'envoi. */
     const id = "tmp" + Date.now().toString(36);
@@ -886,7 +933,7 @@ $("aj-ok").addEventListener("click", async () => {
                        tel:action.tel, par:etat.moi.id, le:new Date().toISOString() });
     noms[id] = { i:id, n:nom, a:action.adresse, cp:action.cp, v:action.ville, t:action.tel,
                  q:adr(action.adresse, action.cp, action.ville), ajout:true };
-    enfiler(action); dessiner();
+    enfiler(action); dessiner(); fermerTout();
   }
 });
 
@@ -897,6 +944,12 @@ $("b-menu").addEventListener("click", async () => {
   $("me-v").textContent = "version " + V;
   const sel = $("me-secteur");
   sel.textContent = "";
+  /* Changer de région est un geste de la direction (Plus → Équipe) : un
+   * commercial ne voit que la sienne. */
+  const dirige = !!(etat.moi && etat.moi.direction);
+  sel.classList.toggle("cache", !dirige);
+  sel.previousElementSibling.classList.toggle("cache", !dirige);
+  if (etat.moi && !dirige) $("me-sous").textContent = "Ta région : " + (etat.moi.secteur ? nomRegion(etat.moi.secteur) : "pas encore attribuée") + ". Tes notes et ton planning sont signés à ce nom.";
   try {
     const r = await fetch(API + "?partie=catalogue");
     const d = await r.json();

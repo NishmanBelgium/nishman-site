@@ -30,6 +30,8 @@ import { nouveauJeton, empreinteJeton } from "./_commun.js";
 import * as salons from "./_carnet_salons.js";
 import * as planning from "./_carnet_planning.js";
 import * as tournees from "./_carnet_tournees.js";
+import * as notifs from "./_carnet_notifs.js";
+import * as regions from "./_carnet_regions.js";
 
 /** Trois mois : assez long pour ne jamais gêner, assez court pour qu'un
  *  téléphone perdu finisse par se refermer tout seul. */
@@ -41,7 +43,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 6;
+const VERSION = 7;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -199,6 +201,26 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 6) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 6"
+      ),
+    ]);
+  }
+  if (depuis < 7) {
+    /* PALIER 7 — 1er décembre 2026 : chaque salon a sa région (d'après sa
+     * zone, voir _carnet_regions.js) et peut être confié à un membre ; les
+     * membres reçoivent des avis (nouveau salon dans leur région, salon
+     * confié) ; la fiche garde en mémoire ce qu'Odoo dit du client. */
+    for (const def of ["suivi_par TEXT", "suivi_le TEXT"]) await colonne(db, "carnet_salons", def);
+    await db.batch([
+      ...notifs.schema(db),
+      db.prepare(
+        "CREATE TABLE IF NOT EXISTS carnet_odoo (" +
+        "salon_id TEXT PRIMARY KEY, donnees TEXT NOT NULL, maj TEXT NOT NULL)"
+      ),
+      db.prepare("CREATE INDEX IF NOT EXISTS carnet_salons_suivi ON carnet_salons (suivi_par)"),
+      db.prepare(regions.sqlRecalcul()),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 7) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 7"
       ),
     ]);
   }
