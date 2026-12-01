@@ -195,7 +195,7 @@ export async function dormants(db, limite = 200) {
   const jour = (j) => new Date(Date.now() - j * 864e5).toISOString().slice(0, 10);
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const r = await db.prepare(
-    "SELECT s.id, s.nom, s.adresse, s.cp, s.ville, s.tel, s.dernier_achat, s.suivi_par, " +
+    "SELECT s.id, s.nom, s.adresse, s.cp, s.ville, s.tel, s.dernier_achat, s.suivi_par, s.secteur, " +
     "CAST(julianday(?3) - julianday(s.dernier_achat) AS INTEGER) AS jours " +
     "FROM carnet_salons s LEFT JOIN carnet_visites v ON v.salon = s.id " +
     "WHERE s.archive_le IS NULL AND s.statut = 'client' AND s.dernier_achat IS NOT NULL AND s.dernier_achat <= ?1 " +
