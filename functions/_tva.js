@@ -66,6 +66,7 @@ export async function controlerEtEnregistrer(db, compte, env, options) {
    * franchise (aucun numéro, c'est normal), 6 ont un vrai numéro que le
    * site n'avait pas su lire. C'est la France qu'il faut interroger
    * d'abord ; le VIES ne voit que le numéro qu'elle déclare. */
+  let dejaVerifie = null;
   const tvaSaisie = String(compte.tva || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (String(compte.pays || "").toUpperCase() === "FR"
       && (!tvaSaisie || /^[0-9]{9}([0-9]{5})?$/.test(tvaSaisie))) {
@@ -73,14 +74,52 @@ export async function controlerEtEnregistrer(db, compte, env, options) {
     if (!siret) return { statut: "jamais", valide: false, motif: "aucun_numero" };
     const registre = await chercherEntreprise(siret);
     const k = consigne(registre);
-    if (k.suite === "a_verifier" && k.tva) {
+    const muet = !registre || registre.etat === "indisponible";
+    const avant = String(compte.tva_statut || "");
+
+    /* Un registre muet n'efface pas une réponse déjà donnée (Tiger barber,
+     * 1/12 : « sans_numero » le matin, « indisponible » au premier clic). */
+    if (muet && ["sans_numero", "a_corriger"].includes(avant)) {
+      return { statut: avant, valide: false, verifie_le: compte.tva_verifiee_le || "",
+               preuve: "", nom: compte.tva_nom || "", motif: compte.tva_motif || "",
+               chemin: "registre français" };
+    }
+
+    /* LE REGISTRE FRANÇAIS EN 429, ET LE NUMÉRO CANDIDAT.
+     *
+     * Il répond 429 à Cloudflare par moments (adresses partagées). Le
+     * numéro intracommunautaire se CALCULE depuis le SIREN — la formule
+     * retirée le 18 novembre — mais un calcul n'est pas une preuve : il
+     * invente un numéro à qui n'en a pas, et rate les clés alphabétiques.
+     * La réponse est de ne jamais l'écrire sur sa seule foi : on le
+     * présente au registre européen, par le relais, et on ne l'enregistre
+     * que s'il le CONFIRME. Un salon en franchise n'est pas inscrit au
+     * VIES : son candidat est refusé et rien ne change. Une clé
+     * alphabétique est refusée aussi, et attend le registre français. */
+    if (muet && options && options.relais && siret.length >= 9) {
+      const siren = siret.slice(0, 9);
+      const cleTva = String((12 + 3 * (Number(siren) % 97)) % 97).padStart(2, "0");
+      const candidat = "FR" + cleTva + siren;
+      const rc = await verifier(candidat, compte.pays, notreNumero(env), options);
+      if (rc.statut === "valide" || rc.statut === "valide_sans_preuve") {
+        try {
+          await db.prepare("UPDATE comptes SET tva = ?, siret = COALESCE(siret, ?) WHERE id = ?")
+            .bind(candidat, siret.length === 14 ? siret : null, compte.id).run();
+        } catch (e) { /* la validation s'écrit quand même ci-dessous */ }
+        compte = { ...compte, tva: candidat };
+        dejaVerifie = rc;
+      }
+    }
+
+    if (dejaVerifie) {
+      /* confirmé par le registre européen : on enregistre ci-dessous */
+    } else if (k.suite === "a_verifier" && k.tva) {
       try {
         await db.prepare("UPDATE comptes SET tva = ?, siret = COALESCE(siret, ?) WHERE id = ?")
           .bind(k.tva, siret.length === 14 ? siret : null, compte.id).run();
       } catch (e) { /* le contrôle continue avec le numéro trouvé */ }
       compte = { ...compte, tva: k.tva };
     } else {
-      const muet = !registre || registre.etat === "indisponible";
       const statut = muet ? "indisponible" : k.suite;
       const motif = muet ? "registre français muet (" + ((registre && registre.motif) || "?") + ")"
                          : String(k.message || "").slice(0, 400);
@@ -101,7 +140,7 @@ export async function controlerEtEnregistrer(db, compte, env, options) {
     return { statut: "jamais", valide: false, motif: "aucun_numero" };
   }
 
-  const r = await verifier(numero, compte.pays, notreNumero(env), options);
+  const r = dejaVerifie || await verifier(numero, compte.pays, notreNumero(env), options);
   const etaitManuel = String(compte.tva_statut || "") === "valide_manuel";
 
   // Une validation posée à la main par NBD n'est pas une donnée que le

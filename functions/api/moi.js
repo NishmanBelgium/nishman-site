@@ -4,9 +4,17 @@
    ========================================================================== */
 
 import { json, compteConnecte, prolongerSiBesoin, estAdresseAdmin } from "../_commun.js";
+import { balayerSiDu } from "../_tva_balai.js";
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.DB) return json({ connecte: false, souci: "base" });
+
+  /* Les numéros de TVA en attente se vérifient en arrière-plan, au plus
+   * une fois toutes les trois minutes, quel que soit le visiteur. Rien
+   * ici ne retarde la réponse. Voir _tva_balai.js. */
+  if (waitUntil) {
+    try { waitUntil(balayerSiDu(env).catch(() => {})); } catch (e) { /* tant pis */ }
+  }
 
   const c = await compteConnecte(request, env.DB);
   if (!c) return json({ connecte: false });

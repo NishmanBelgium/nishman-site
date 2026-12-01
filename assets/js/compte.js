@@ -676,7 +676,8 @@
           .then(function (d) {
             if (d && d.ok) {
               MOI.tva_statut = d.statut;
-              MOI.tva_valide = d.statut === "valide";
+              MOI.tva_valide = !!d.exonere;
+              if (d.tva) MOI.tva = d.tva;
               MOI.tva_verifiee_le = d.verifie_le || "";
               rendreEtatTva(d);
               remplirApercu();
