@@ -236,9 +236,26 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
   const dejaClient = dejaCommande === true;
   const promoOk = codeDonne && !dejaClient;
   const tauxRemise = tauxPremiere(maintenant);
-  const remise = promoOk ? sou(sousTotal * tauxRemise) : 0;
 
-  const marchandise = sou(sousTotal - remise);
+  /* LA REMISE EST ARRONDIE COMME ODOO L'ARRONDIRA, c'est-à-dire LIGNE PAR
+   * LIGNE. Odoo la porte sur chaque ligne (`discount`, voir l'étape 3 de
+   * _commande_odoo.js) et arrondit au centime à chaque ligne. Le site, lui,
+   * la prenait sur le sous-total, en un seul arrondi.
+   *
+   * Les deux ne tombent pas toujours sur le même centime, et payer.js
+   * refuse tout écart : un centime suffisait à bloquer une commande. À
+   * 10 % cela touchait 2 % des paniers remisés — assez rare pour passer
+   * pour un hasard, assez fréquent pour avoir coûté des commandes. À 15 %,
+   * le quart. Le prix le plus courant du catalogue est 3,50 € : une pièce
+   * remisée vaut 2,975 €, et personne ne peut arrondir ça « bien ».
+   *
+   * C'est la facture qui fait foi, donc c'est Odoo qui fait foi : on
+   * calcule comme lui, et la remise affichée est la différence constatée.
+   * Quel que soit le taux, l'écart est nul par construction. */
+  const marchandise = promoOk
+    ? sou(lignes.reduce((s, l) => s + sou(l.total * (1 - tauxRemise)), 0))
+    : sousTotal;
+  const remise = sou(sousTotal - marchandise);
 
   const retrait = mode === "retrait";
 

@@ -308,7 +308,17 @@ export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref,
   //    La remise FIRST10 est uniforme : on la porte sur chaque ligne
   //    plutôt qu'en ligne négative, pour qu'Odoo affiche un devis lisible
   //    par le client et exploitable par la comptabilité.
-  const tauxRemise = resultat.promo ? 10 : 0;
+  /* LE TAUX VIENT DU CALCUL, PLUS JAMAIS D'UN NOMBRE ÉCRIT ICI.
+   *
+   * Le 1er décembre 2026 à minuit, `tauxPremiere` est passée de 10 % à
+   * 15 % (remise ouverte à tous) et ce « 10 » est resté. Le site affichait
+   * et facturait −15 %, Odoo enregistrait −10 % : un écart de 5 % du
+   * panier, que payer.js refuse — à juste titre. CHAQUE commande
+   * professionnelle avec FIRST10 a été bloquée pendant treize heures.
+   *
+   * `promo_taux` est le taux que le client a lu sur son récapitulatif.
+   * C'est celui-là, et aucun autre, qui doit partir dans Odoo. */
+  const tauxRemise = resultat.promo ? Math.round(Number(resultat.promo_taux) * 100) : 0;
   //    Le carton offert est rangé AVEC les autres : il se prend dans le
   //    même rayon (C-01 à C-05), sur le même parcours. Il se distingue par
   //    son prix à zéro et par son libellé, qui dit « OFFERT » sur le devis,
