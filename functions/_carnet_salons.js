@@ -206,14 +206,61 @@ export async function dormants(db, limite = 200) {
   return (r && r.results) || [];
 }
 
+/* ---------- Le tri (1er décembre 2026) ----------
+ * Dilhan : « il y a pas mal de contacts qui ne sont même pas exploitables,
+ * ou qu'il ne faut même plus rappeler ». Tout salon se retire d'un geste,
+ * avec un motif ; rien ne s'efface — le journal garde tout, et la direction
+ * peut remettre un salon retiré par erreur. */
+export const MOTIFS_RETRAIT = {
+  ferme: "Fermé",
+  pas_interesse: "Pas intéressé",
+  doublon: "Doublon",
+  injoignable: "Injoignable",
+  hors_cible: "Pas un salon",
+  autre: "Autre",
+};
+
 /** « Retirer » range le salon : il sort des listes, son histoire reste. */
-export async function archiver(db, id, par) {
+export async function archiver(db, id, par, motif) {
+  const m = motif ? String(motif) : "";
+  if (m && !MOTIFS_RETRAIT[m]) return { erreur: "Motif inconnu.", statut: 400 };
   const avant = await db.prepare("SELECT id, nom, archive_le FROM carnet_salons WHERE id = ?1").bind(String(id)).first();
   if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
   const maintenant = new Date().toISOString();
   await db.batch([
-    db.prepare("UPDATE carnet_salons SET archive_le = ?2, maj = ?2 WHERE id = ?1").bind(avant.id, maintenant),
-    noter(db, par, "salon", avant.id, "archiver", { archive_le: avant.archive_le }, { archive_le: maintenant }),
+    db.prepare("UPDATE carnet_salons SET archive_le = ?2, archive_motif = ?3, archive_par = ?4, maj = ?2 WHERE id = ?1")
+      .bind(avant.id, maintenant, m || null, par || null),
+    noter(db, par, "salon", avant.id, "archiver", { archive_le: avant.archive_le },
+          { archive_le: maintenant, motif: m || null }),
+  ]);
+  return { ok: true };
+}
+
+/** Remettre un salon retiré : celui qui l'a retiré, ou la direction. */
+export async function remettre(db, id, par, direction) {
+  const avant = await db.prepare("SELECT id, archive_le, archive_par FROM carnet_salons WHERE id = ?1").bind(String(id)).first();
+  if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  if (!avant.archive_le) return { ok: true, deja: true };
+  if (!direction && avant.archive_par !== par) {
+    return { erreur: "Seule la direction remet un salon retiré par quelqu'un d'autre.", statut: 403 };
+  }
+  const maintenant = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE carnet_salons SET archive_le = NULL, archive_motif = NULL, archive_par = NULL, maj = ?2 WHERE id = ?1")
+      .bind(avant.id, maintenant),
+    noter(db, par, "salon", avant.id, "remettre", { archive_le: avant.archive_le }, { archive_le: null }),
+  ]);
+  return { ok: true };
+}
+
+/** « Garder » : le contact importé sort de la pile À trier, il reste. */
+export async function garder(db, id, par) {
+  const avant = await db.prepare("SELECT id FROM carnet_salons WHERE id = ?1").bind(String(id)).first();
+  if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  const maintenant = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE carnet_salons SET trie_le = ?2, maj = ?2 WHERE id = ?1").bind(avant.id, maintenant),
+    noter(db, par, "salon", avant.id, "garder", null, { trie_le: maintenant }),
   ]);
   return { ok: true };
 }
@@ -236,7 +283,7 @@ const COLONNES_LISTE =
  * Jamais plus de 200 lignes : la base grossira, l'écran d'un téléphone non.
  */
 export async function chercher(db, f = {}) {
-  const cond = ["s.archive_le IS NULL"];
+  const cond = [f.vue === "retires" ? "s.archive_le IS NOT NULL" : "s.archive_le IS NULL"];
   const vals = [];
   const v = (x) => { vals.push(x); return "?" + vals.length; };
   let jointure = "";
@@ -279,6 +326,19 @@ export async function chercher(db, f = {}) {
       "CASE WHEN s.statut = 'client' THEN 0 ELSE 1 END, s.dernier_achat, s.nom";
   } else if (f.vue === "leads") {
     cond.push("s.origine = 'leads-meta' AND s.statut <> 'client'");
+  } else if (f.vue === "atrier") {
+    /* Les contacts IMPORTÉS (anciens CRM, leads de la pub) que personne n'a
+     * jamais travaillés : aucune note, aucun passage, pas encore gardés.
+     * Un commercial trie sa région ; la direction trie tout. */
+    cond.push("s.origine IN ('crm-2026', 'leads-meta') AND s.statut <> 'client' AND s.trie_le IS NULL " +
+      "AND NOT EXISTS (SELECT 1 FROM carnet_visites tv WHERE tv.salon = s.id)");
+    if (Array.isArray(f.regions)) {
+      cond.push(f.regions.length ? "s.secteur IN (" + f.regions.map((x) => v(x)).join(", ") + ")" : "0");
+    }
+    ordre = "s.origine, s.secteur, s.nom";
+  } else if (f.vue === "retires") {
+    extra = ", s.archive_le, s.archive_motif, s.archive_par";
+    ordre = "s.archive_le DESC";
   }
   const limite = Math.max(1, Math.min(200, Number(f.limite) || 50));
   const r = await db.prepare(

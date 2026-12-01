@@ -339,6 +339,70 @@
     ["rep", "Pas répondu", "rl", 2],
     ["no", "Pas intéressé", "no", 0],
   ];
+  /* ---------- Le tri : retirer d'un geste, avec un motif, et pouvoir annuler ---------- */
+  const MOTIFS = { ferme: "Fermé", pas_interesse: "Pas intéressé", doublon: "Doublon",
+                   injoignable: "Injoignable", hors_cible: "Pas un salon", autre: "Autre" };
+  /** Les motifs en boutons ; un appui retire le salon. */
+  function choixMotif(salon, apres) {
+    const grille = el("div", "statuts motifs");
+    for (const [code, lib] of Object.entries(MOTIFS)) {
+      const b = el("button", null, lib);
+      b.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const x = await envoyer({ action: "retrait", id: salon.id, motif: code });
+        if (!x.ok) return alerte(x);
+        delete noms[salon.id];
+        etat.relances = (etat.relances || []).filter((r) => r.salon !== salon.id);
+        annonceRetrait(salon);
+        if (apres) apres();
+      });
+      grille.appendChild(b);
+    }
+    return grille;
+  }
+  /** « Retiré — Annuler » pendant dix secondes. */
+  function annonceRetrait(salon) {
+    let barre = document.getElementById("annonce-retrait");
+    if (barre) barre.remove();
+    barre = el("div", "annonce"); barre.id = "annonce-retrait";
+    barre.appendChild(el("span", null, salon.nom + " retiré de la liste."));
+    const b = el("button", null, "Annuler");
+    b.addEventListener("click", async () => {
+      const x = await envoyer({ action: "salon-remettre", id: salon.id });
+      barre.remove();
+      if (!x.ok) return alerte(x);
+      if (window.salonsAChanger) window.salonsAChanger();
+    });
+    barre.appendChild(b);
+    document.body.appendChild(barre);
+    setTimeout(() => barre.remove(), 10000);
+  }
+  /** Une ligne de la pile « À trier » : Garder, ou Retirer (avec motif). */
+  function avecTri(ligneEl, salon) {
+    const r = el("div", "rang-rappel rang-tri");
+    r.appendChild(ligneEl);
+    if (salon.tel) {
+      const t = el("a", "bouton-rappel tel", "☎"); t.href = "tel:" + String(salon.tel).replace(/\s/g, "");
+      t.title = "Appeler"; r.appendChild(t);
+    }
+    const garder = el("button", "bouton-rappel", "Garder");
+    garder.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const x = await envoyer({ action: "salon-garder", id: salon.id });
+      if (!x.ok) return alerte(x);
+      r.remove();
+    });
+    const retirer = el("button", "bouton-rappel retirer-tri", "Retirer");
+    retirer.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const deja = r.querySelector(".motifs");
+      if (deja) { deja.remove(); return; }
+      r.appendChild(choixMotif(salon, () => r.remove()));
+    });
+    r.appendChild(garder); r.appendChild(retirer);
+    return r;
+  }
+
   function avecRappel(ligneEl, salon, apres) {
     const r = el("div", "rang-rappel");
     r.appendChild(ligneEl);
@@ -713,7 +777,7 @@
   let filtreSalons = "";
   let termeSalons = "";
 
-  const VUES_SALONS = ["arappeler", "interesses", "leads", "miens"];
+  const VUES_SALONS = ["arappeler", "interesses", "leads", "miens", "atrier", "retires"];
   async function chercherSalons(q, filtre) {
     const param = !filtre ? "" : VUES_SALONS.indexOf(filtre) >= 0 ? "&vue=" + filtre : "&statut=" + filtre;
     try {
@@ -742,8 +806,10 @@
     boite.appendChild(q);
     v.appendChild(boite);
     const puces = el("div", "puces");
-    for (const [code, lib] of [["miens", "Mes clients"], ["", "Tous"], ["arappeler", "À rappeler"], ["interesses", "Intéressés"], ["leads", "Leads"],
-                               ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]]) {
+    const chips = [["miens", "Mes clients"], ["", "Tous"], ["arappeler", "À rappeler"], ["atrier", "À trier"], ["interesses", "Intéressés"], ["leads", "Leads"],
+                   ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]];
+    if (estDirection()) chips.push(["retires", "Retirés"]);
+    for (const [code, lib] of chips) {
       const b = el("button", null, lib);
       b.setAttribute("aria-current", code === filtreSalons ? "true" : "false");
       b.addEventListener("click", () => {
@@ -765,9 +831,12 @@
       res.appendChild(el("div", "sous-titre", "Recherche…"));
       const liste = await chercherSalons(termeSalons, filtreSalons);
       res.textContent = "";
+      if (filtreSalons === "atrier" && liste.length) res.appendChild(el("div", "sous-titre",
+        liste.length + (liste.length >= 200 ? "+" : "") + " contacts importés que personne n'a encore travaillés. " +
+        "Garde ceux qui valent un appel, retire les autres."));
       if (!liste.length) res.appendChild(el("div", "vide", filtreSalons === "miens"
         ? "Aucun salon ne t'est encore confié. Ouvre une fiche et choisis « C'est moi » dans « Suivi par »."
-        : "Aucun salon trouvé."));
+        : filtreSalons === "atrier" ? "Rien à trier : tout a été vu." : "Aucun salon trouvé."));
       for (const s of liste) {
         const l = el("button", "ligne");
         const pt = el("span", "point");
@@ -784,9 +853,24 @@
           s.etape && s.statut !== "client" ? s.etape.replace(/^\S+ - /, "") : "",
           s.interet != null && s.statut !== "client" ? "intérêt " + s.interet + "/10" : "",
           s.contact || "",
+          filtreSalons === "retires" ? "retiré" + (s.archive_motif ? " — " + (MOTIFS[s.archive_motif] || s.archive_motif) : "") +
+            (s.archive_par ? " par " + nomDe(s.archive_par) : "") + (s.archive_le ? " le " + jolieDate(s.archive_le) : "") : "",
         ].filter(Boolean).join(" · ")));
         l.appendChild(g);
+        if (filtreSalons === "retires") {
+          const r = el("div", "rang-rappel"); r.appendChild(l);
+          const b = el("button", "bouton-rappel", "Remettre");
+          b.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const x = await envoyer({ action: "salon-remettre", id: s.id });
+            if (!x.ok) return alerte(x);
+            r.remove();
+          });
+          r.appendChild(b); res.appendChild(r);
+          continue;
+        }
         l.addEventListener("click", () => ouvrirFiche(versArret(s)));
+        if (filtreSalons === "atrier") { res.appendChild(avecTri(l, s)); continue; }
         res.appendChild((s.relance && s.relance <= localISO()) || s.motif === "dormant" ? avecRappel(l, { id: s.id, nom: s.nom, tel: s.tel }, () => lancer()) : l);
       }
     }
@@ -850,12 +934,25 @@
         chargerRessources(f, res);
       }
       infos.appendChild(bouton("Modifier la fiche", "secondaire", () => { fermerTout(); setTimeout(() => modifierSalon(f), 250); }));
+      /* Retirer de la liste, pour tout salon (1er décembre 2026). */
+      const zoneRetrait = el("div", "retrait");
+      const bRetirer = bouton("Retirer de la liste…", "secondaire", () => {
+        if (zoneRetrait.querySelector(".motifs")) return;
+        zoneRetrait.appendChild(el("div", "sous-titre", "Pourquoi ? (on peut toujours le remettre)"));
+        zoneRetrait.appendChild(choixMotif({ id: f.id, nom: f.nom }, () => {
+          fermerTout();
+          if (window.salonsAChanger) window.salonsAChanger();
+          if (window.redessinerCarte) window.redessinerCarte();
+        }));
+      });
+      zoneRetrait.appendChild(bRetirer);
+      infos.appendChild(zoneRetrait);
       const h = $("fi-histo");
       h.textContent = "";
       if (!d.historique.length) { h.appendChild(el("p", null, "Aucun passage noté pour l'instant.")); }
       for (const l of d.historique.slice(0, 20)) {
         const p = el("div", "h-l");
-        const lib = l.action === "visite" ? (LIB[l.statut] || "Note") : l.action === "ajout" ? "Ajouté à la base" : l.action === "archiver" ? "Retiré de la liste" : l.action;
+        const lib = l.action === "visite" ? (LIB[l.statut] || "Note") : l.action === "ajout" ? "Ajouté à la base" : l.action === "archiver" ? "Retiré de la liste" : l.action === "remettre" ? "Remis dans la liste" : l.action === "garder" ? "Gardé au tri" : l.action;
         p.appendChild(document.createTextNode(lib + (l.note ? " — " + l.note : "")));
         p.appendChild(el("small", null, nomDe(l.par) + " · " + jolieDate(l.le)));
         h.appendChild(p);

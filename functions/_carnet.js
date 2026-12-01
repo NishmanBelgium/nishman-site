@@ -43,7 +43,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 7;
+const VERSION = 8;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -221,6 +221,19 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 7) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 7"
+      ),
+    ]);
+  }
+  if (depuis < 8) {
+    /* PALIER 8 — 1er décembre 2026 : le tri. Un salon retiré garde qui l'a
+     * retiré et pourquoi (fermé, pas intéressé, doublon…), et peut être
+     * remis. Un contact importé qu'on décide de garder sort de la pile
+     * « À trier » (trie_le). */
+    for (const def of ["archive_motif TEXT", "archive_par TEXT", "trie_le TEXT"]) await colonne(db, "carnet_salons", def);
+    await db.batch([
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 8) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 8"
       ),
     ]);
   }

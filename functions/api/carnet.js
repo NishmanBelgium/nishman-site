@@ -141,10 +141,16 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
 
   if (partie === "salons") {
+    if (url.searchParams.get("vue") === "retires" && !(await estDirection(membre, request, env))) {
+      return json({ ok: false, raison: "direction" }, 403);
+    }
     return json({ ok: true, salons: await salons.chercher(env.DB, {
       q: url.searchParams.get("q"), statut: url.searchParams.get("statut"),
       secteur: url.searchParams.get("secteur"), limite: url.searchParams.get("limite"),
       vue: url.searchParams.get("vue"), membre: membre.id,
+      /* À trier : chacun sa région, la direction tout. */
+      regions: url.searchParams.get("vue") === "atrier" && !(await estDirection(membre, request, env))
+        ? regionsDuMembre(membre.secteur) : undefined,
     }) });
   }
 
@@ -363,8 +369,13 @@ export async function onRequestPost({ request, env }) {
   if (action === "retrait") {
     const id = texte(corps.id, 80);
     if (!id) return erreur("Identifiant manquant.", 400, "id");
-    return rendre(await salons.archiver(env.DB, id, membre.id));
+    return rendre(await salons.archiver(env.DB, id, membre.id, corps.motif));
   }
+  if (action === "salon-remettre") {
+    return rendre(await salons.remettre(env.DB, texte(corps.id, 80), membre.id,
+                                        await estDirection(membre, request, env)));
+  }
+  if (action === "salon-garder") return rendre(await salons.garder(env.DB, texte(corps.id, 80), membre.id));
 
   return erreur("Action inconnue.", 400, "action");
 }

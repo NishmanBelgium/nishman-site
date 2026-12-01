@@ -208,6 +208,79 @@ const essais = {
     assert.ok(r, "dans les rappels"); assert.equal(r.par, HO, "chez le commercial de la région");
   },
 
+  async retirer_n_importe_quel_salon_avec_un_motif_et_le_remettre() {
+    const { db, env, c } = await monde();
+    /* s1 est un client, s2 un prospect : les deux se retirent, avec un motif. */
+    const r1 = await post(env, { action: "retrait", id: "s2", motif: "ferme" }, c[HO]);
+    assert.equal(r1.statut, 200, JSON.stringify(r1.d));
+    const r2 = await post(env, { action: "retrait", id: "s1", motif: "pas_interesse" }, c[CN]);
+    assert.equal(r2.statut, 200, JSON.stringify(r2.d));
+    const l = await db.prepare("SELECT archive_motif, archive_par FROM carnet_salons WHERE id = 's2'").first();
+    assert.equal(l.archive_motif, "ferme"); assert.equal(l.archive_par, HO);
+    const tous = (await get(env, "/api/carnet?partie=salons", c[DIR])).d.salons.map((x) => x.id);
+    assert.ok(!tous.includes("s2") && !tous.includes("s1"), "sortis des listes");
+    /* Un motif inconnu est refusé. */
+    assert.equal((await post(env, { action: "retrait", id: "s3", motif: "nimporte" }, c[NR])).statut, 400);
+    /* La direction voit les retirés, avec qui et pourquoi. */
+    const ret = (await get(env, "/api/carnet?partie=salons&vue=retires", c[DIR])).d.salons;
+    assert.deepEqual(ret.map((x) => [x.id, x.archive_motif, x.archive_par]).sort(),
+      [["s1", "pas_interesse", CN], ["s2", "ferme", HO]]);
+    /* Un commercial ne voit pas cette vue. */
+    assert.equal((await get(env, "/api/carnet?partie=salons&vue=retires", c[HO])).statut, 403);
+    /* Celui qui a retiré peut annuler ; un autre commercial non ; la direction oui. */
+    assert.equal((await post(env, { action: "salon-remettre", id: "s2" }, c[CN])).statut, 403);
+    assert.equal((await post(env, { action: "salon-remettre", id: "s2" }, c[HO])).statut, 200);
+    assert.equal((await post(env, { action: "salon-remettre", id: "s1" }, c[DIR])).statut, 200);
+    const apres = (await get(env, "/api/carnet?partie=salons", c[DIR])).d.salons.map((x) => x.id);
+    assert.ok(apres.includes("s1") && apres.includes("s2"), "remis dans les listes");
+  },
+
+  async a_trier_les_contacts_jamais_travailles() {
+    const { db, env, c } = await monde();
+    await db.batch([
+      db.prepare("UPDATE carnet_salons SET origine = 'leads-meta' WHERE id = 's2'"),
+      db.prepare("INSERT INTO carnet_salons (id, nom, statut, secteur, origine, tel) VALUES " +
+        "('s4','Quatre','prospect','S1 Hainaut Ouest','crm-2026','0470'), " +
+        "('s5','Cinq','prospect','S1 Hainaut Ouest','crm-2026','0471'), " +
+        "('s6','Six','prospect','S5 Nord & Pas-de-Calais','crm-2026','0472')"),
+      /* s5 a déjà été vu sur le terrain : il est travaillé, pas à trier. */
+      db.prepare("INSERT INTO carnet_visites (salon, statut, note, par, le) VALUES ('s5','vu','passé', ?1, '2026-11-20T10:00:00Z')").bind(HO),
+    ]);
+    const ho = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id).sort();
+    assert.deepEqual(ho, ["s2", "s4"], "Ho trie sa région seulement, sans ce qui a déjà été travaillé");
+    const dir = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[DIR])).d.salons.map((x) => x.id).sort();
+    assert.deepEqual(dir, ["s2", "s4", "s6"], "la direction trie tout");
+    /* « Garder » le sort de la pile sans le retirer. */
+    assert.equal((await post(env, { action: "salon-garder", id: "s4" }, c[HO])).statut, 200);
+    const ho2 = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id);
+    assert.deepEqual(ho2, ["s2"]);
+    const tous = (await get(env, "/api/carnet?partie=salons", c[HO])).d.salons.map((x) => x.id);
+    assert.ok(tous.includes("s4"), "gardé reste dans les listes");
+  },
+
+  async odoo_ne_ressuscite_pas_un_salon_retire() {
+    const odoo = modules["_carnet_odoo.js"];
+    const { db, env, c } = await monde();
+    await post(env, { action: "retrait", id: "s1", motif: "doublon" }, c[DIR]);
+    /* Odoo connaît ce client sous le même téléphone. */
+    const appels = [];
+    globalThis.fetch = async (url, init) => {
+      const corps = JSON.parse(init.body);
+      if (corps.params.service === "common") return new Response(JSON.stringify({ jsonrpc: "2.0", result: 2 }));
+      const [modele, methode] = [corps.params.args[3], corps.params.args[4]];
+      appels.push(modele + "." + methode);
+      let res = [];
+      if (modele === "sale.order") res = [{ partner_id: [77, "Un"], date_order: "2026-11-01 10:00:00", amount_untaxed: 100, client_order_ref: "S1" }];
+      if (modele === "res.partner") res = [{ id: 77, name: "Un", phone: "+32 64 11 22 33", zip: "7130", country_id: [20, "Belgium"] }];
+      return new Response(JSON.stringify({ jsonrpc: "2.0", result: res }), { headers: { "content-type": "application/json" } });
+    };
+    const envO = { ...env, ODOO_URL: "https://x.odoo.com", ODOO_DB: "x", ODOO_USER: "u", ODOO_KEY: "k" };
+    const rel = await odoo.relier(envO, db, { chargerTable: async () => null });
+    assert.ok(rel && rel.ok, "le rapprochement a tourné : " + JSON.stringify(rel) + " " + appels.join(","));
+    const n = await db.prepare("SELECT count(*) n FROM carnet_salons WHERE archive_le IS NULL AND (id = 'o77' OR odoo_id = 77)").first();
+    assert.equal(n.n, 0, "ni recréé sous un autre identifiant, ni sorti de l'archive");
+  },
+
   async seule_la_direction_gere_l_equipe() {
     const { env, c } = await monde();
     assert.equal((await post(env, { action: "equipe-modif", id: HO, secteur: "S2 Charleroi & Namur" }, c[HO])).statut, 403);

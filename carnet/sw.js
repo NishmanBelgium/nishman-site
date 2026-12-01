@@ -13,7 +13,7 @@
        garde elle-même sa dernière copie des données et dit sa date.
    ========================================================================== */
 
-const VERSION = "carnet-8";
+const VERSION = "carnet-9";
 const COQUILLE = ["/carnet/", "/carnet/manifest.json", "/carnet/js/vues.js", "/carnet/js/carte.js",
   "/carnet/vendor/maplibre-gl.mjs", "/carnet/vendor/maplibre-gl-worker.mjs", "/carnet/vendor/maplibre-gl.css"];
 

@@ -173,6 +173,12 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
   font-weight:800;font-size:16px;margin-top:14px;min-height:54px}
 .msg{font-size:13.5px;margin-top:14px;min-height:20px}
 .msg.ko{color:var(--rouge)} .msg.ok{color:var(--vert)}
+.annonce{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;background:#1d1d1d;border:1px solid #333;border-radius:12px;padding:10px 12px;color:#eee;font-size:14px}
+.annonce span{flex:1}.annonce button{background:none;border:0;color:var(--orange);font-weight:700;font-size:14px;padding:6px}
+.motifs{margin-top:8px;flex-wrap:wrap}
+.rang-tri{flex-wrap:wrap}.rang-tri .motifs{flex-basis:100%}
+.retirer-tri{color:#9aa3ad}
+.retrait{margin-top:10px}
 .case-moi{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:14.5px}
 .case-moi input{width:22px;height:22px;accent-color:var(--orange)}
 .choix-regions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
@@ -523,7 +529,7 @@ body.en-tournee{overflow:hidden}
    ========================================================================== */
 "use strict";
 const API = "/api/carnet";
-const V = "2.4";
+const V = "2.5";
 /* Une région s'affiche par son seul nom : « S2 Charleroi & Namur » → « Charleroi & Namur ».
  * Le code S1…S7 reste la clé en base ; aucun nom de personne n'y est accolé. */
 function nomRegion(t) {

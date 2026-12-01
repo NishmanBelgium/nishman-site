@@ -49,7 +49,9 @@ await db.batch([
   db.prepare("INSERT INTO carnet_salons (id, nom, ville, lat, lng, zone, bassin, statut, origine, etape) VALUES " +
     "('se04','Lead Essai Quatre','Charleroi',50.411,4.444,'BE · Hainaut','Charleroi','prospect','leads-meta','1 - À contacter'), " +
     "('se05','Salon Essai Cinq','Namur',50.465,4.867,'BE · Namur','Namur','prospect',NULL,NULL), " +
-    "('se06','Client Essai Six','Valenciennes',50.357,3.523,'FR · Nord (59)','Valenciennes','client',NULL,'7 - Client récurrent')"),
+    "('se06','Client Essai Six','Valenciennes',50.357,3.523,'FR · Nord (59)','Valenciennes','client',NULL,'7 - Client récurrent'), " +
+    "('se07','Import Essai Sept','Mons',50.452,3.950,'BE · Hainaut','Mons','prospect','crm-2026',NULL), " +
+    "('se08','Import Essai Huit','Mons',50.453,3.951,'BE · Hainaut','Mons','prospect','leads-meta',NULL)"),
 ]);
 await db.prepare(modules["_carnet_regions.js"].sqlRecalcul()).run();
 await db.prepare("UPDATE carnet_salons SET dernier_achat = '2026-09-01', nb_commandes = 2 WHERE id = 'se06'").run();

@@ -75,8 +75,12 @@ export async function relier(env, db, opts = {}) {
   const partenaires = ids.length ? await appel(env, "res.partner", "read",
     [ids, ["name", "email", "phone", "street", "zip", "city", "country_id", "vat"]], {}) : [];
 
+  /* Les salons RETIRÉS comptent aussi pour le rapprochement : un client
+   * qu'on a retiré (fermé, doublon…) ne doit ni sortir de l'archive, ni
+   * revenir sous un autre identifiant (1er décembre 2026). Il est relié en
+   * silence et reste retiré. */
   const r = await db.prepare(
-    "SELECT id, nom, cp, tel, email, odoo_id FROM carnet_salons WHERE archive_le IS NULL"
+    "SELECT id, nom, cp, tel, email, odoo_id, archive_le FROM carnet_salons"
   ).all();
   const salons = (r && r.results) || [];
   const parOdoo = new Map(), parEmail = new Map(), parTel = new Map(), parNom = new Map();
@@ -97,6 +101,7 @@ export async function relier(env, db, opts = {}) {
       || (p.email && parEmail.get(String(p.email).toLowerCase().trim()))
       || (chiffres(p.phone) && parTel.get(chiffres(p.phone)))
       || parNom.get(normal(p.name) + "|" + String(p.zip || "").trim());
+    if (s && s.archive_le) { pris.add(s.id); continue; }
     if (s && !pris.has(s.id)) {
       pris.add(s.id);
       relies++;
