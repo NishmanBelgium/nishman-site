@@ -209,6 +209,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
                     couleur: m.couleur || "", actif: Number(m.actif) === 1 };
   }
 
+  /* Un client sans commande que personne ne suit va au commercial de sa
+   * région, s'il n'y en a qu'un ; sinon il reste à l'équipe. */
+  const commerciauxDe = {};
+  for (const m of (membres && membres.results) || []) {
+    if (Number(m.actif) !== 1 || (m.poste || "commercial") !== "commercial") continue;
+    for (const r of regionsDuMembre(m.secteur)) (commerciauxDe[r] = commerciauxDe[r] || []).push(m.id);
+  }
+  const chargeDe = (d) => d.suivi_par || ((commerciauxDe[d.secteur] || []).length === 1 ? commerciauxDe[d.secteur][0] : null);
+
   return json({
     ok: true,
     moi: { id: membre.id, nom: membre.nom, secteur: membre.secteur, poste: membre.poste,
@@ -219,7 +228,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     relances: ((relances && relances.results) || []).concat(
       /* Les clients sans commande depuis longtemps : chez celui qui les suit. */
       (await salons.dormants(env.DB, 150)).filter((d) => !(relances.results || []).some((r) => r.salon === d.id))
-        .map((d) => ({ salon: d.id, relance: new Date().toISOString().slice(0, 10), par: d.suivi_par || null,
+        .map((d) => ({ salon: d.id, relance: new Date().toISOString().slice(0, 10), par: chargeDe(d),
                        note: "Pas de commande depuis " + d.jours + " jours", nom: d.nom, adresse: d.adresse,
                        cp: d.cp, ville: d.ville, tel: d.tel, motif: "dormant" }))),
     avis: await notifs.nonLus(env.DB, membre.id),

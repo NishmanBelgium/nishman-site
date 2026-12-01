@@ -198,6 +198,16 @@ const essais = {
     assert.match(r.note, /Pas de commande depuis \d+ jours/);
   },
 
+  async client_dormant_sans_suivi_va_au_commercial_de_sa_region() {
+    const { db, env, c } = await monde();
+    const il = (j) => new Date(Date.now() - j * 864e5).toISOString().slice(0, 10);
+    /* s2 est en S1, couverte par Ho (commercial) et Dir (direction) : c'est Ho. */
+    await db.prepare("UPDATE carnet_salons SET statut = 'client', dernier_achat = ?1 WHERE id = 's2'").bind(il(70)).run();
+    const etat = (await get(env, "/api/carnet?partie=etat", c[HO])).d;
+    const r = etat.relances.find((x) => x.salon === "s2");
+    assert.ok(r, "dans les rappels"); assert.equal(r.par, HO, "chez le commercial de la région");
+  },
+
   async seule_la_direction_gere_l_equipe() {
     const { env, c } = await monde();
     assert.equal((await post(env, { action: "equipe-modif", id: HO, secteur: "S2 Charleroi & Namur" }, c[HO])).statut, 403);
