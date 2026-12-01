@@ -635,8 +635,10 @@
       if (!numero) { zone.hidden = true; return; }
       zone.hidden = false;
 
-      var couleurs = { valide: "vert", invalide: "rouge",
-                       indisponible: "orange", jamais: "gris" };
+      var couleurs = { valide: "vert", valide_sans_preuve: "vert", valide_manuel: "vert",
+                       invalide: "rouge", a_corriger: "rouge",
+                       indisponible: "orange", a_verifier: "orange",
+                       jamais: "gris", sans_numero: "gris" };
       var pastille = $("#tva-pastille");
       pastille.className = "tva-pastille " + (couleurs[statut] || "gris");
       $("#tva-texte").textContent = t("tva_" + statut) || t("tva_jamais");
@@ -645,11 +647,11 @@
       var detail = $("#tva-detail");
       var phrase;
       if (pays === "BE") phrase = t("tva_national");
-      else if (statut === "valide") phrase = t("tva_exonere");
+      else if (statut === "valide" || statut === "valide_sans_preuve" || statut === "valide_manuel") phrase = t("tva_exonere");
       else phrase = t("tva_avec_tva");
 
       if (statut === "indisponible") phrase += " " + t("tva_retenter");
-      else if (statut === "invalide" && pays !== "BE") phrase += " " + t("tva_demander");
+      else if ((statut === "invalide" || statut === "sans_numero") && pays !== "BE") phrase += " " + t("tva_demander");
 
       var quand = (etat && etat.verifie_le) || MOI.tva_verifiee_le || "";
       if (quand) {
