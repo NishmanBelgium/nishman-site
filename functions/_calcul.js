@@ -266,14 +266,26 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
    * entier exact ; divisé par 100 il tombe au pire sur un demi-centime,
    * qui est exactement représentable, et `Math.round` l'arrondit vers le
    * haut comme Odoo. Les deux ne peuvent plus diverger. */
-  const points = Math.round(tauxRemise * 100);
-  const netLigne = (l) => {
-    const puCentimes = Math.round(l.prix_unitaire * 100);
-    return Math.round(l.pieces * puCentimes * (100 - points) / 100);
-  };
-  const marchandise = promoOk
-    ? sou(lignes.reduce((s, l) => s + netLigne(l), 0) / 100)
-    : sousTotal;
+  /* CORRECTION DU 1er DÉCEMBRE 2026, 15 h 45 — relevé dans Odoo, pas supposé.
+   *
+   * La société est en « round_globally ». Odoo AFFICHE chaque ligne
+   * arrondie (1 × 3,50 à −15 % = 2,98), mais son total hors taxes est
+   * l'arrondi de la SOMME EXACTE des lignes : 2,975 + 8,925 = 11,90, et
+   * non 2,98 + 8,93 = 11,91. La TVA de même : l'arrondi de la somme exacte
+   * des bases × taux. L'arrondi ligne par ligne posé à 13 h 52 faisait donc
+   * tomber à un centime près les paniers à demi-centime — une quantité
+   * impaire d'un produit à 3,50 € suffit — et payer.js les refusait
+   * (Tiger barber, 14 h 27). Essai : outils/essai-remise-odoo.mjs, dont
+   * les attendus sont des montants lus dans Odoo.
+   *
+   * Tout se compte en entiers de 1/10 000 € : pièces × prix en centimes ×
+   * (100 − points de remise) est exact. L'arrondi se fait UNE fois, à la
+   * moitié supérieure, comme Odoo. */
+  const points = promoOk ? Math.round(tauxRemise * 100) : 0;
+  const exactMarchandise = lignes.reduce(
+    (s, l) => s + l.pieces * Math.round(l.prix_unitaire * 100) * (100 - points), 0);
+  const arrondiDiv = (n, d) => Math.floor(n / d) + ((n % d) * 2 >= d ? 1 : 0);
+  const marchandise = promoOk ? arrondiDiv(exactMarchandise, 100) / 100 : sousTotal;
   const remise = sou(sousTotal - marchandise);
 
   const retrait = mode === "retrait";
@@ -293,7 +305,11 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
   // Le transport suit le sort de la marchandise : même régime, même taux.
   const baseTva = sou(marchandise + port);
   const { taux, regime } = regimeTva(pays, tvaValide);
-  const tva = sou(baseTva * taux);
+  /* La TVA sur la base EXACTE, comme Odoo en « round_globally » (voir
+   * plus haut). Sans remise, base exacte et base arrondie sont égales. */
+  const exactBase = (promoOk ? exactMarchandise : Math.round(marchandise * 100) * 100)
+    + Math.round(port * 100) * 100;
+  const tva = arrondiDiv(exactBase * Math.round(taux * 10000), 1e6) / 100;
 
   // Black Friday pro : le carton de poudres P1 offert. Il se lit, comme le
   // franco, sur le montant commandé avant remise (_offre_p1.js). Il ne
