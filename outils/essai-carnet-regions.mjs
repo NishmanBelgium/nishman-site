@@ -243,21 +243,17 @@ const essais = {
         "('s4','Quatre','prospect','S1 Hainaut Ouest','crm-2026','0470'), " +
         "('s5','Cinq','prospect','S1 Hainaut Ouest','crm-2026','0471'), " +
         "('s6','Six','prospect','S5 Nord & Pas-de-Calais','crm-2026','0472')"),
-      /* s7 a été travaillé dans l'ancien CRM (échantillon laissé) : pas à trier. */
-      db.prepare("INSERT INTO carnet_salons (id, nom, statut, secteur, origine, etape) VALUES " +
-        "('s7','Sept','prospect','S1 Hainaut Ouest','crm-2026','4 - Échantillon laissé'), " +
-        "('s8','Huit','prospect','S1 Hainaut Ouest','crm-2026','1 - À contacter')"),
       /* s5 a déjà été vu sur le terrain : il est travaillé, pas à trier. */
       db.prepare("INSERT INTO carnet_visites (salon, statut, note, par, le) VALUES ('s5','vu','passé', ?1, '2026-11-20T10:00:00Z')").bind(HO),
     ]);
     const ho = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id).sort();
-    assert.deepEqual(ho, ["s2", "s4", "s8"], "Ho trie sa région seulement, sans ce qui a déjà été travaillé");
+    assert.deepEqual(ho, ["s2", "s4"], "Ho trie sa région seulement, sans ce qui a déjà été travaillé");
     const dir = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[DIR])).d.salons.map((x) => x.id).sort();
-    assert.deepEqual(dir, ["s2", "s4", "s6", "s8"], "la direction trie tout");
+    assert.deepEqual(dir, ["s2", "s4", "s6"], "la direction trie tout");
     /* « Garder » le sort de la pile sans le retirer. */
     assert.equal((await post(env, { action: "salon-garder", id: "s4" }, c[HO])).statut, 200);
     const ho2 = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id);
-    assert.deepEqual(ho2.sort(), ["s2", "s8"]);
+    assert.deepEqual(ho2, ["s2"]);
     const tous = (await get(env, "/api/carnet?partie=salons", c[HO])).d.salons.map((x) => x.id);
     assert.ok(tous.includes("s4"), "gardé reste dans les listes");
   },

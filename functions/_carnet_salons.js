@@ -330,11 +330,7 @@ export async function chercher(db, f = {}) {
     /* Les contacts IMPORTÉS (anciens CRM, leads de la pub) que personne n'a
      * jamais travaillés : aucune note, aucun passage, pas encore gardés.
      * Un commercial trie sa région ; la direction trie tout. */
-    /* « Jamais travaillé » : aucun passage dans le carnet, ET pas plus loin
-     * que « à contacter » dans l'ancien CRM. Un salon où l'on a laissé un
-     * échantillon a été travaillé, même si c'était avant le carnet. */
     cond.push("s.origine IN ('crm-2026', 'leads-meta') AND s.statut <> 'client' AND s.trie_le IS NULL " +
-      "AND (s.etape IS NULL OR s.etape = '' OR s.etape LIKE '1 %') " +
       "AND NOT EXISTS (SELECT 1 FROM carnet_visites tv WHERE tv.salon = s.id)");
     if (Array.isArray(f.regions)) {
       cond.push(f.regions.length ? "s.secteur IN (" + f.regions.map((x) => v(x)).join(", ") + ")" : "0");
