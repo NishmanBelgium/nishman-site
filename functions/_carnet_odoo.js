@@ -47,9 +47,13 @@ export async function relier(env, db, opts = {}) {
     "INSERT INTO carnet_version (cle, valeur) VALUES ('odoo_relie', ?1) ON CONFLICT(cle) DO UPDATE SET valeur = ?1"
   ).bind(Math.floor(Date.now() / 1000)).run();
 
-  const commandes = await appel(env, "sale.order", "search_read",
-    [[["state", "in", ["sale", "done"]]], ["partner_id", "date_order", "amount_untaxed"]], { limit: 5000 });
-  if (!Array.isArray(commandes)) return { erreur: "Odoo illisible.", statut: 502 };
+  const toutes = await appel(env, "sale.order", "search_read",
+    [[["state", "in", ["sale", "done"]]], ["partner_id", "date_order", "amount_untaxed", "client_order_ref"]], { limit: 5000 });
+  if (!Array.isArray(toutes)) return { erreur: "Odoo illisible.", statut: 502 };
+  /* Les commandes de la boutique grand public (référence WEB-) sont celles de
+   * particuliers : elles ne font pas d'un acheteur un salon. Au 1/12/2026 :
+   * 33 sur 283. */
+  const commandes = toutes.filter((c) => !/^WEB-/.test(String(c.client_order_ref || "")));
   const idsContacts = [...new Set(commandes.map((c) => c.partner_id && c.partner_id[0]).filter(Boolean))];
   const contacts = idsContacts.length ? await appel(env, "res.partner", "read",
     [idsContacts, ["commercial_partner_id"]], {}) : [];

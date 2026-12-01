@@ -162,6 +162,7 @@ const essais = {
         { id: 2, partner_id: [11, "Un SRL"], date_order: "2026-10-01 10:00:00", amount_untaxed: 200 },
         { id: 3, partner_id: [12, "DEUX COIFFURE, Mme X"], date_order: "2026-11-02 10:00:00", amount_untaxed: 150 },
         { id: 4, partner_id: [13, "Nouveau Client"], date_order: "2026-11-25 10:00:00", amount_untaxed: 99 },
+        { id: 5, partner_id: [14, "Particulier"], date_order: "2026-11-26 10:00:00", amount_untaxed: 20, client_order_ref: "WEB-20261126-X" },
       ],
       "res.partner:commercial": [
         { id: 11, commercial_partner_id: [11, "Un SRL"] },
