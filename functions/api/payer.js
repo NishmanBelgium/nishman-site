@@ -291,7 +291,7 @@ export async function onRequestPost(ctx) {
       odoo_nom: commande.nom || "",
       montant: valeur,
       devise: "EUR",
-      campagne: campagnePropre(corps.campagne),
+      campagne: campagnePropre(corps.campagne) || await campagneDuCompte(env.DB, compte.id),
     });
   } catch (e) {
     return json({
@@ -312,4 +312,14 @@ export async function onRequestPost(ctx) {
 
 export async function onRequest() {
   return erreur("Méthode non autorisée.", 405, "methode");
+}
+
+/* L'étiquette posée sur le compte à son inscription. Une commande passée
+ * des semaines plus tard, dans une autre visite, revient ainsi à la pub qui
+ * a amené le salon. Jamais bloquant : sans colonne ou sans étiquette, null. */
+async function campagneDuCompte(db, compteId) {
+  try {
+    const l = await db.prepare("SELECT campagne FROM comptes WHERE id = ?").bind(compteId).first();
+    return (l && l.campagne) || null;
+  } catch (e) { return null; }
 }

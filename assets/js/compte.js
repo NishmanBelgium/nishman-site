@@ -291,6 +291,11 @@
         ville: $("#i-ville").value.trim(),
         email: $("#i-email").value.trim(),
         motdepasse: $("#i-mdp").value,
+        // L'étiquette de la pub qui a amené ce salon, retenue par mesure.js
+        // le temps de la visite. Posée sur son compte, elle suit ensuite
+        // toutes ses commandes : c'est ce qui dit ce qu'une campagne a
+        // rapporté en salons et en euros, pas seulement en clics.
+        campagne: (function () { try { return sessionStorage.getItem("nishman-c") || ""; } catch (e) { return ""; } })(),
       }).then(function (r) {
         if (r.ok) {
           // Un numéro douteux ne bloque pas l'inscription, mais on ne le passe

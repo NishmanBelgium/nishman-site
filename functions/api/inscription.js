@@ -7,6 +7,7 @@
    ========================================================================== */
 
 import { controlerEtEnregistrer, ouvreDroitAExoneration } from "../_tva.js";
+import { campagnePropre } from "../_mesure.js";
 import { resoudreFrance } from "../_registre_fr.js";
 import { freinerIp, estAdresseAdmin,
   json, erreur, hacher, ouvrirSession, cookieSession,
@@ -121,6 +122,17 @@ export async function onRequestPost(ctx) {
   ).run();
 
   const compteId = res.meta.last_row_id;
+
+  /* L'étiquette de campagne de la visite d'inscription (première origine).
+   * Écrite à part, et sans jamais faire échouer l'inscription : une colonne
+   * absente ou une étiquette illisible ne doit coûter aucun client. */
+  const campagne = campagnePropre(corps.campagne);
+  if (campagne) {
+    try { await db.exec("ALTER TABLE comptes ADD COLUMN campagne TEXT"); } catch (e) { /* déjà là */ }
+    try {
+      await db.prepare("UPDATE comptes SET campagne = ? WHERE id = ?").bind(campagne, compteId).run();
+    } catch (e) { /* tant pis pour la mesure, le compte est créé */ }
+  }
   const jeton = await ouvrirSession(db, compteId);
 
   // Le registre européen, interrogé une fois le compte créé. Un numéro
