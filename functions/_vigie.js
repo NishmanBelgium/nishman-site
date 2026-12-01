@@ -33,7 +33,7 @@
 
 import { configure as configureOdoo, appel as appelOdoo } from "./_odoo.js";
 import { calculer } from "./_calcul.js";
-import { catalogue as catalogueSite, tableDePrix as prixSite } from "./_tarifs.js";
+import { catalogue as catalogueSite, donneesPortier } from "./_tarifs.js";
 import { creerCommandeOdoo } from "./_commande_odoo.js";
 import { nettoyerBrouillon } from "./_apres_paiement.js";
 import { noterIncident } from "./_incidents.js";
@@ -46,7 +46,7 @@ const DESTINATAIRE = "contact@nishman.be";
 const PAR_DEFAUT = {
   estAdmin: estAdresseAdmin,
   catalogue: (request) => catalogueSite(request),
-  tableDePrix: (env) => prixSite(env),
+  tableDePrix: (env) => donneesPortier(env),
   creerCommande: (env, args) => creerCommandeOdoo(env, args),
   effacer: (env, id) => nettoyerBrouillon(env, id),
   envoyerAlerte: envoyerParOdoo,
@@ -95,7 +95,17 @@ export async function veillerSiDu(env, request, deps = PAR_DEFAUT) {
     const admin = ((r && r.results) || []).find((c) => deps.estAdmin(env, c.email));
     if (!admin) return { fait: false, pourquoi: "pas_de_compte_nbd" };
 
-    const [produits, prix] = await Promise.all([deps.catalogue(request), deps.tableDePrix(env)]);
+    const [produits, grille] = await Promise.all([deps.catalogue(request), deps.tableDePrix(env)]);
+    const prix = (grille && grille.prices) || {};
+    /* La grille de prix figée : le site sert sa copie de secours depuis
+     * plus de trois heures, donc le portier (le script Google qui tient
+     * les prix) ne répond plus. Les clients voient des prix, mais plus
+     * les bons si la grille change. C'était le seul travail utile de la
+     * veille horaire des tarifs, qui dépendait du PC (1/12/2026). */
+    const figee = grille && grille.source === "secours" && Number(grille.age_s) > 3 * 3600
+      ? [{ scenario: "Grille de prix", motif: "figée depuis " + Math.round(Number(grille.age_s) / 3600) +
+           " h : le portier (script Google des prix) ne répond plus, le site sert sa copie de secours" }]
+      : [];
     const tarifes = produits
       .filter((p) => p && /^\d+$/.test(String(p.ean || "")) && prix[p.ean] > 0)
       .sort((a, b) => prix[a.ean] - prix[b.ean])
@@ -104,7 +114,7 @@ export async function veillerSiDu(env, request, deps = PAR_DEFAUT) {
     const selection = {};
     tarifes.forEach((p, i) => { selection[p.ean] = { u: [1, 3, 5][i], b: 0 }; });
 
-    const echecs = [], details = [];
+    const echecs = [...figee], details = [];
     for (const s of scenarios()) {
       const nom = NOMS[s.pays] + (s.pays === "FR" ? (s.tvaValide ? " (avec n° de TVA)" : " (sans n° de TVA)") : "");
       const compte = { ...admin, pays: s.pays, tva_valide: s.tvaValide ? 1 : 0 };

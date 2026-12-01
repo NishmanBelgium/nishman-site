@@ -46,13 +46,13 @@ function baseD1() {
 const PRODUITS = [{ ean: "1", name: "A", box_qty: 12 }, { ean: "2", name: "B", box_qty: 12 }, { ean: "3", name: "C", box_qty: 12 }];
 const PRIX = { 1: 3.5, 2: 10.5, 3: 2.9 };
 
-function dependances(ecartPar) {
+function dependances(ecartPar, grille) {
   const vu = { creees: [], effacees: [], mails: [] };
   return {
     vu,
     estAdmin: (env, email) => email === "contact@nishman.be",
     catalogue: async () => PRODUITS,
-    tableDePrix: async () => PRIX,
+    tableDePrix: async () => grille || { prices: PRIX, source: "portier" },
     creerCommande: async (env, { compte, resultat }) => {
       vu.creees.push(compte.pays + (compte.tva_valide ? "+tva" : ""));
       return { id: 100 + vu.creees.length, nom: "S9" + vu.creees.length, ecart: (ecartPar && ecartPar[compte.pays]) || 0, montant_odoo: resultat.marchandise };
@@ -93,6 +93,16 @@ console.log("\nUn écart en France");
   verifier("une alerte part, une seule", d.vu.mails.length === 1 && /France|FR/.test(d.vu.mails[0]), JSON.stringify(d.vu.mails));
   const inc = db.sql.prepare("SELECT etape, detail FROM incidents").all();
   verifier("et l'incident est au journal", inc.length >= 1 && inc[0].etape === "vigie", JSON.stringify(inc));
+}
+
+console.log("\nLa grille de prix figée");
+{
+  const db = baseD1(); const d = dependances(null, { prices: PRIX, source: "secours", age_s: 5 * 3600 });
+  const r = await veillerSiDu({ ...ENV, DB: db }, new Request("https://nishman.be/api/moi"), d);
+  verifier("une copie de secours de plus de 3 h est une alerte", r.echecs.some((x) => /figée/.test(x.motif)), JSON.stringify(r));
+  const db2 = baseD1(); const d2 = dependances(null, { prices: PRIX, source: "secours", age_s: 600 });
+  const r2 = await veillerSiDu({ ...ENV, DB: db2 }, new Request("https://nishman.be/api/moi"), d2);
+  verifier("une copie de 10 minutes (démarrage à froid) n'en est pas une", r2.echecs.length === 0, JSON.stringify(r2));
 }
 
 console.log("\nUn vrai client bloqué");
