@@ -212,7 +212,16 @@
     if (!d || typeof d !== "object") {
       // Le serveur a répondu, mais pas du JSON : page d'erreur Cloudflare,
       // dépassement de délai, fonction plantée. C'est chez nous.
-      signaler(etape, "reponse-illisible", r.status, texte.slice(0, 300));
+      /* Les 300 premiers caractères d'une page d'erreur Cloudflare sont
+       * son en-tête HTML : on ne savait pas QUELLE erreur (1er décembre
+       * 2026). On garde son titre, son code « Error 1xxx » et son Ray ID. */
+      const titre = (texte.match(/<title>([^<]{0,160})/i) || [])[1] || "";
+      const code = (texte.match(/Error\s*(?:code)?\s*:?\s*(\d{3,4})/i) || [])[1] || "";
+      const ray = (texte.match(/Ray ID:?\s*(?:<[^>]+>\s*)*([0-9a-f]{12,20})/i) || [])[1] || "";
+      const lisible = titre || code || ray
+        ? ("page HTML · " + [titre.trim(), code && "Error " + code, ray && "Ray " + ray].filter(Boolean).join(" · "))
+        : texte.slice(0, 300);
+      signaler(etape, "reponse-illisible", r.status, lisible);
       return { d: null, cause: "reponse-illisible" };
     }
 

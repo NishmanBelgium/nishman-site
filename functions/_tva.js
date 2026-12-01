@@ -8,6 +8,7 @@
    ========================================================================== */
 
 import { verifier, aRevalider } from "./_vies.js";
+import { chercherEntreprise, consigne } from "./_registre_fr.js";
 
 /**
  * Notre propre numéro, envoyé à VIES comme requérant pour obtenir le numéro
@@ -55,6 +56,46 @@ export { STATUTS_EXONERANTS };
  * @returns {statut, valide, verifie_le, preuve, nom, motif}
  */
 export async function controlerEtEnregistrer(db, compte, env, options) {
+  /* UN SIRET NE PART JAMAIS AU REGISTRE EUROPÉEN (1er décembre 2026).
+   *
+   * Un compte français sans numéro de TVA lu — franchise en base, ou
+   * registre français muet le jour de l'inscription — partait ici au VIES
+   * avec son SIRET. Le VIES répond « inconnu » en 40 ms, et le compte
+   * passait « invalide » : 33 salons affichaient « Numéro inconnu du
+   * registre européen » alors que la France les connaît. 27 sont en
+   * franchise (aucun numéro, c'est normal), 6 ont un vrai numéro que le
+   * site n'avait pas su lire. C'est la France qu'il faut interroger
+   * d'abord ; le VIES ne voit que le numéro qu'elle déclare. */
+  const tvaSaisie = String(compte.tva || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (String(compte.pays || "").toUpperCase() === "FR"
+      && (!tvaSaisie || /^[0-9]{9}([0-9]{5})?$/.test(tvaSaisie))) {
+    const siret = String(compte.siret || "").replace(/[^0-9]/g, "") || tvaSaisie;
+    if (!siret) return { statut: "jamais", valide: false, motif: "aucun_numero" };
+    const registre = await chercherEntreprise(siret);
+    const k = consigne(registre);
+    if (k.suite === "a_verifier" && k.tva) {
+      try {
+        await db.prepare("UPDATE comptes SET tva = ?, siret = COALESCE(siret, ?) WHERE id = ?")
+          .bind(k.tva, siret.length === 14 ? siret : null, compte.id).run();
+      } catch (e) { /* le contrôle continue avec le numéro trouvé */ }
+      compte = { ...compte, tva: k.tva };
+    } else {
+      const muet = !registre || registre.etat === "indisponible";
+      const statut = muet ? "indisponible" : k.suite;
+      const motif = muet ? "registre français muet (" + ((registre && registre.motif) || "?") + ")"
+                         : String(k.message || "").slice(0, 400);
+      const maintenant = new Date().toISOString();
+      try {
+        await db.prepare(
+          "UPDATE comptes SET tva_valide = 0, tva_statut = ?, tva_verifiee_le = ?, " +
+          "tva_preuve = NULL, tva_nom = COALESCE(?, tva_nom), tva_motif = ? WHERE id = ?"
+        ).bind(statut, maintenant, k.nom || null, motif, compte.id).run();
+      } catch (e) { /* rendu quand même, réécrit au prochain tour */ }
+      return { statut, valide: false, verifie_le: maintenant, preuve: "", nom: k.nom || "",
+               motif, chemin: "registre français" };
+    }
+  }
+
   const numero = compte.tva || compte.siret || "";
   if (!numero) {
     return { statut: "jamais", valide: false, motif: "aucun_numero" };

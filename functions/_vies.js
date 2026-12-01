@@ -530,6 +530,12 @@ const VALIDITE_MINUTES = {
   // Validation ancienne conservée faute de réponse : à retenter dès que
   // possible, d'où l'absence volontaire de délai.
   valide_ancien: 0,
+
+  /* La France a répondu (1er décembre 2026). Sans ces deux lignes, le
+   * statut était « inconnu » ici, donc revérifié à chaque panier — et
+   * c'est ce passage-là qui envoyait le SIRET au VIES. */
+  sans_numero: 30 * 24 * 60, // franchise en base : on redemande chaque mois
+  a_corriger: 24 * 60,       // SIRET absent ou entreprise cessée
 };
 
 /**

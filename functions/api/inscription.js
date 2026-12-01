@@ -141,7 +141,8 @@ export async function onRequestPost(ctx) {
   // simplement le compte en TVA belge, et le client pourra relancer la
   // vérification depuis son espace.
   let tva = { statut: "jamais", valide: false };
-  if (pays === "FR" && (fiscal.statut === "sans_numero" || fiscal.statut === "a_corriger")) {
+  if (pays === "FR" && (fiscal.statut === "sans_numero" || fiscal.statut === "a_corriger"
+                        || (fiscal.statut === "indisponible" && !fiscal.tva))) {
     /* La France a déjà tranché : cette entreprise n'a pas de numéro
      * intracommunautaire, ou son identifiant est à corriger. Interroger
      * le registre européen avec un SIRET ne voudrait rien dire et

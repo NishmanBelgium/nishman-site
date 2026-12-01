@@ -326,7 +326,10 @@ export async function resoudreFrance(saisie) {
   return {
     siret: forme.siret, siren: forme.siren,
     tva: k.tva || null,
-    statut: k.suite,
+    /* Un registre muet n'a rien tranché : « indisponible », pour qu'on lui
+     * redemande, et non « a_corriger », qui faisait croire à un SIRET faux
+     * et n'était jamais redemandé (1er décembre 2026). */
+    statut: (!registre || registre.etat === "indisponible") ? "indisponible" : k.suite,
     nom: k.nom || "",
     coherent: forme.coherent,
     message: k.message,
