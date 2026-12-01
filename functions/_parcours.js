@@ -48,6 +48,11 @@ export async function noterParcours(db, compteId, etape, d = {}) {
     /* Un achat terminé (payé, devis envoyé) : le panier suivant est un
      * nouveau parcours. */
     const neuf = !avant || (etape === "panier" && FINIES.includes(avant.etape));
+    /* L'expiration d'un ANCIEN lien de paiement peut arriver après le
+     * paiement du nouveau (R-Factory, 1/12 : payé 18 h 48, ancien lien
+     * expiré annoncé 18 h 54). Un achat payé ne redevient jamais « abandon » :
+     * seul un nouveau panier rouvre le parcours. */
+    if (avant && avant.etape === "paye" && etape === "abandon") return;
     const num = (x) => (x === undefined || x === null || x === "" || !Number.isFinite(Number(x))) ? null : Number(x);
     if (neuf) {
       await db.prepare(

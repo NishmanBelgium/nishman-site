@@ -78,6 +78,23 @@ console.log("\nPayé, puis un nouveau panier repart de zéro");
     JSON.stringify(l));
 }
 
+console.log("\nL'expiration d'un ANCIEN lien arrive après le paiement du nouveau (R-Factory, 1/12)");
+{
+  /* Vu en production le 1er décembre : R-Factory ouvre un paiement à 18 h 37,
+   * le laisse, en rouvre un à 18 h 48 et paie. Mollie annonce l'expiration
+   * du premier à 18 h 54 : le salon passait « abandon » alors qu'il avait payé. */
+  const db = baseD1();
+  await noterParcours(db, 7, "panier", { lignes: 11, total: 93.53 });
+  await noterParcours(db, 7, "paiement", { total: 93.53 });
+  await noterParcours(db, 7, "paiement", { total: 93.53 });
+  await noterParcours(db, 7, "paye", {});
+  await noterParcours(db, 7, "abandon", { motif: "expire" });
+  const l = lire(db, 7);
+  verifier("un abandon tardif n'efface pas un achat payé", l.etape === "paye", JSON.stringify(l));
+  await noterParcours(db, 7, "panier", { lignes: 1, total: 10 });
+  verifier("le panier suivant repart quand même", lire(db, 7).etape === "panier");
+}
+
 console.log("\nLes paniers ouverts, pour la relance");
 {
   const db = baseD1();
