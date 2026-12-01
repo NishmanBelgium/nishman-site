@@ -197,15 +197,24 @@ export async function onRequestPost(ctx) {
 
   if (aGagner && env.CLE_VATSENSE) {
     attendre((async () => {
-      try {
-        await controlerEtEnregistrer(db,
-          { id: compteId, tva: fiscal.tva, siret: fiscal.siret, pays }, env,
-          /* Une seule tentative sur les portes officielles : on sait
-             qu'elles vont refuser, inutile d'insister trois fois avant
-             d'arriver au relais. */
-          { tentatives: 1, delaiMs: 4000, relais: true,
-            cleRelais: String(env.CLE_VATSENSE || ""), delaiRelaisMs: 25000 });
-      } catch (e) { /* le rattrapage de nuit repassera */ }
+      /* Le registre français répond 429 à Cloudflare par moments (relevé le
+       * 1er décembre 2026 : adresses partagées). Personne n'attend derrière
+       * cette tâche : on lui redemande deux fois, à cinq secondes d'écart,
+       * avant de laisser la main au passage suivant. */
+      for (let essai = 0; essai < 3; essai++) {
+        let r = null;
+        try {
+          r = await controlerEtEnregistrer(db,
+            { id: compteId, tva: fiscal.tva, siret: fiscal.siret, pays }, env,
+            /* Une seule tentative sur les portes officielles : on sait
+               qu'elles vont refuser, inutile d'insister trois fois avant
+               d'arriver au relais. */
+            { tentatives: 1, delaiMs: 4000, relais: true,
+              cleRelais: String(env.CLE_VATSENSE || ""), delaiRelaisMs: 25000 });
+        } catch (e) { /* le rattrapage de nuit repassera */ }
+        if (!r || r.chemin !== "registre français" || r.statut !== "indisponible") break;
+        await new Promise((ok) => setTimeout(ok, 5000));
+      }
     })());
   }
 
