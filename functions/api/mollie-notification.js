@@ -23,6 +23,7 @@
    ========================================================================== */
 
 import { configure as configureOdoo } from "../_odoo.js";
+import { noterParcours } from "../_parcours.js";
 import { configureMollie, appelMollie } from "../_mollie.js";
 import { lire, majStatut, prendreLaMain, rendreLaMain } from "../_paiements.js";
 import { poursuivre, abandonner } from "../_apres_paiement.js";
@@ -92,6 +93,10 @@ export async function onRequestPost({ request, env }) {
   }
 
   try { await majStatut(env.DB, id, notre, null); } catch (e) {}
+  /* Le parcours du salon : payé, ou parti sans payer (voir _parcours.js). */
+  if (Number(enregistre.compte_id) > 0 && (notre === "paye" || notre === "annule" || notre === "expire" || notre === "echoue")) {
+    await noterParcours(env.DB, enregistre.compte_id, notre === "paye" ? "paye" : "abandon", { motif: notre === "paye" ? null : notre });
+  }
 
   // 5) Perdu pour de bon : on retire le devis créé avant le paiement. Le
   //    verrou sert ici aussi — Mollie notifie l'annulation plusieurs fois,

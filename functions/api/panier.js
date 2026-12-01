@@ -11,6 +11,7 @@
    ========================================================================== */
 
 import { json, erreur, compteConnecte } from "../_commun.js";
+import { noterParcours } from "../_parcours.js";
 import { calculer, plancherPremiere } from "../_calcul.js";
 import { catalogue, tableDePrix } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
@@ -86,6 +87,15 @@ export async function onRequestPost({ request, env }) {
     dejaCommande,
     cadeau: corps.cadeau,
   });
+
+  /* Où en est ce salon de son achat (voir _parcours.js). */
+  if (compte && resultat.lignes.length) {
+    await noterParcours(env.DB, compte.id, "panier", {
+      lignes: resultat.lignes.length,
+      pieces: resultat.lignes.reduce((n, l) => n + l.pieces, 0),
+      montant: resultat.marchandise, total: resultat.total,
+    });
+  }
 
   return json({
     ok: true,

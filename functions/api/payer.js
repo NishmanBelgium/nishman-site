@@ -26,6 +26,7 @@ import { creerCommandeOdoo } from "../_commande_odoo.js";
 import { origineDuCorps } from "../_utm.js";
 import { configureMollie, modeMollie, appelMollie, paiementsAutorises } from "../_mollie.js";
 import { enregistrer } from "../_paiements.js";
+import { noterParcours } from "../_parcours.js";
 import { verifierStockPro } from "../_stock.js";
 import { avertirSiPlusieursColis } from "../_etiquette.js";
 import { selectionAvecCadeau, ruptureDuCadeau } from "../_offre_p1.js";
@@ -77,6 +78,9 @@ export async function onRequestPost(ctx) {
   const compte = await compteConnecte(request, env.DB);
   if (!compte) return erreur("Connectez-vous pour commander.", 401, "session");
   await prolongerSiBesoin(env.DB, compte);
+  /* Chaque sortie de ce tunnel dit au parcours du salon où il s'est
+   * arrêté et pourquoi (voir _parcours.js). */
+  const bloque = (motif) => noterParcours(env.DB, compte.id, "bloque", { motif });
 
   if (corps.cgv !== true) return erreur("Acceptez les conditions de vente.", 400, "cgv");
 
@@ -128,6 +132,7 @@ export async function onRequestPost(ctx) {
     const stock = await verifierStockPro(env, selectionAvecCadeau(selection, offreP1), produits,
       { attendre: attendre });
     if (ruptureDuCadeau(stock, offreP1)) {
+      await bloque("cadeau_stock");
       return json({
         ok: false, motif: "cadeau_stock",
         message: "Le parfum choisi pour vos poudres offertes n'est plus disponible en quantité suffisante. "
@@ -135,6 +140,7 @@ export async function onRequestPost(ctx) {
       }, 409);
     }
     if (stock.rupture) {
+      await bloque("stock");
       return json({
         ok: false, motif: "stock",
         message: "Certaines références ne sont plus disponibles en quantité suffisante. "
@@ -198,6 +204,7 @@ export async function onRequestPost(ctx) {
       compte, resultat, livraison, ref, tva, origine: origineDuCorps(corps),
     });
   } catch (e) {
+    await bloque(e && e.code ? String(e.code) : "odoo");
     return json({
       ok: false, motif: e && e.code ? e.code : "odoo", ref,
       message: "Votre commande n'a pas pu être enregistrée. Rien ne vous a été débité.",
@@ -240,6 +247,7 @@ export async function onRequestPost(ctx) {
   // payer un montant qui ne correspond pas à la commande enregistrée.
   if (commande.ecart !== null && commande.ecart !== 0) {
     try { await appelOdoo(env, "sale.order", "unlink", [[commande.id]], {}); } catch (e) { /* signalé plus bas */ }
+    await bloque("ecart");
     return json({
       ok: false, motif: "ecart", ref,
       message: "Votre commande n'a pas pu être validée. Rien ne vous a été débité.",
@@ -265,6 +273,7 @@ export async function onRequestPost(ctx) {
     // Le devis existe mais personne ne paiera : on le retire plutôt que de
     // laisser un brouillon orphelin dans Odoo.
     try { await appelOdoo(env, "sale.order", "unlink", [[commande.id]], {}); } catch (e2) { /* rien de plus à faire */ }
+    await bloque("mollie");
     return json({
       ok: false, motif: "mollie", ref,
       message: "Le paiement n'a pas pu être ouvert. Rien ne vous a été débité.",
@@ -274,6 +283,7 @@ export async function onRequestPost(ctx) {
   const lien = paiement && paiement._links && paiement._links.checkout && paiement._links.checkout.href;
   if (!paiement || !paiement.id || !lien) {
     try { await appelOdoo(env, "sale.order", "unlink", [[commande.id]], {}); } catch (e) { /* rien de plus */ }
+    await bloque("mollie_incomplet");
     return json({
       ok: false, motif: "mollie_incomplet", ref,
       message: "Le paiement n'a pas pu être ouvert. Rien ne vous a été débité.",
@@ -294,12 +304,14 @@ export async function onRequestPost(ctx) {
       campagne: campagnePropre(corps.campagne) || await campagneDuCompte(env.DB, compte.id),
     });
   } catch (e) {
+    await bloque("registre");
     return json({
       ok: false, motif: "registre", ref,
       message: "Votre commande n'a pas pu être enregistrée. Rien ne vous a été débité.",
     }, 503);
   }
 
+  await noterParcours(env.DB, compte.id, "paiement", { total: resultat.total });
   return json({
     ok: true,
     ref,

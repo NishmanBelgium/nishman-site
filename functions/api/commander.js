@@ -19,6 +19,7 @@ import { calculer, plancherPremiere } from "../_calcul.js";
 import { catalogue, tableDePrix, PORTIER_DEFAUT } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
 import { positionFiscale } from "../_fiscal.js";
+import { noterParcours } from "../_parcours.js";
 import { verifierStockPro } from "../_stock.js";
 import { aDejaCommande, produitsParEan } from "../_odoo.js";
 import { avertirSiPlusieursColisParNom } from "../_etiquette.js";
@@ -370,6 +371,7 @@ export async function onRequestPost(ctx) {
     }
   }
 
+  await noterParcours(env.DB, compte.id, "devis", { total: resultat.total });
   return json({
     ok: true,
     ref,
