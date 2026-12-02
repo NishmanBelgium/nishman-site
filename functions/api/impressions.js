@@ -50,7 +50,7 @@ async function lireGet({ request, env }) {
       ["id", "name", "state", "partner_id", "partner_shipping_id", "amount_total", "picking_ids", "note"]], { limit: 1 });
     if (!so || !so[0]) return erreur("Commande introuvable.", 404, "introuvable");
     const adr = await appel(env, "res.partner", "read", [[so[0].partner_shipping_id[0]],
-      ["name", "parent_id", "street", "street2", "zip", "city", "country_id", "email", "phone", "mobile"]], {});
+      ["name", "parent_id", "street", "street2", "zip", "city", "country_id", "email", "phone"]], {});
     const bons = so[0].picking_ids.length ? await appel(env, "stock.picking", "read", [so[0].picking_ids,
       ["name", "state", "picking_type_code", "carrier_tracking_ref", "carrier_id", "x_colis"]], {}) : [];
     return json({ commande: so[0], adresse: adr && adr[0], bons });
