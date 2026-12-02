@@ -40,6 +40,15 @@ async function lireGet({ request, env }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  if (u.searchParams.get("produits")) {
+    // Références internes, codes-barres et noms des articles stockés : sert à
+    // comparer avec la feuille « Nishman » (ordre de préparation, 02/12).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const p = await appel(env, "product.product", "search_read", [[["type", "=", "consu"]],
+      ["id", "default_code", "barcode", "name", "active"]], { limit: 2000 });
+    return json({ produits: p });
+  }
   const nomCommande = String(u.searchParams.get("commande") || "").trim();
   if (/^S\d{4,}$/.test(nomCommande)) {
     // Fiche d'une commande pour une étiquette faite à la main (adresse de
