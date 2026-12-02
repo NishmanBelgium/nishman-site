@@ -123,6 +123,29 @@ export async function onRequestPost({ request, env }) {
       if (c.detail) await appel(env, "stock.picking", "message_post", [[bonId]], { body: String(c.detail).slice(0, 1500) });
       return json({ ok: true });
     }
+    case "lignes-references": {
+      // Après une renumérotation : les lignes des devis gardent dans leur
+      // description le « [ancienne réf] » copié à leur création. On le
+      // remplace par la référence actuelle, sur les devis et commandes pas
+      // encore livrés. essai=true : ne fait que compter.
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const lignes = await appel(env, "sale.order.line", "search_read", [[
+        ["order_id.state", "in", ["draft", "sent", "sale"]], ["display_type", "=", false],
+        ["product_id", "!=", false], ["name", "=like", "[%"], ["qty_delivered", "=", 0]],
+        ["id", "order_id", "name", "product_id"]], { limit: 3000 });
+      const ids = [...new Set(lignes.map((l) => l.product_id[0]))];
+      const pr = ids.length ? await appel(env, "product.product", "read", [ids, ["default_code"]], {}) : [];
+      const ref = {}; for (const p of pr) ref[p.id] = p.default_code || "";
+      const aFaire = [];
+      for (const l of lignes) {
+        const m = String(l.name).match(/^\[([^\]]+)\]\s*/);
+        const nouv = ref[l.product_id[0]];
+        if (m && nouv && m[1] !== nouv) aFaire.push({ id: l.id, cmd: l.order_id[1], av: m[1], ap: nouv, name: "[" + nouv + "] " + String(l.name).slice(m[0].length) });
+      }
+      if (!c.essai) for (const x of aFaire) await appel(env, "sale.order.line", "write", [[x.id], { name: x.name }], {});
+      return json({ ok: true, lignes: aFaire.length, commandes: [...new Set(aFaire.map((x) => x.cmd))], exemples: aFaire.slice(0, 8).map((x) => x.cmd + " " + x.av + "→" + x.ap), fait: !c.essai });
+    }
     case "references": {
       // Renumérotation des références internes (nouveau trajet de
       // préparation, 02/12). N'écrit QUE default_code, rien d'autre.
