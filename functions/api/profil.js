@@ -8,7 +8,7 @@ import {
   json, erreur, compteConnecte,
   paysValide, identifiantFiscal, texteValide,
 } from "../_commun.js";
-import { resoudreFrance } from "../_registre_fr.js";
+import { resoudreFrance, motifFiscal } from "../_registre_fr.js";
 
 export async function onRequestPost({ request, env }) {
   const db = env.DB;
@@ -89,7 +89,7 @@ export async function onRequestPost({ request, env }) {
     memeNumero ? compte.tva_preuve || null : null,
     memeNumero ? compte.tva_nom || null : (fiscal.nom || null),
     memeNumero ? compte.tva_motif || null
-               : String(fiscal.message || "numéro modifié depuis l'espace client").slice(0, 400),
+               : motifFiscal(fiscal, "numéro modifié depuis l'espace client"),
     compte.id
   ).run();
 

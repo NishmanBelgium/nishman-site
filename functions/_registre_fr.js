@@ -335,3 +335,20 @@ export async function resoudreFrance(saisie) {
     message: k.message,
   };
 }
+
+/**
+ * Ce qu'on garde dans tva_motif après une réponse du registre français.
+ *
+ * Le message de resoudreFrance() s'adresse au CLIENT ; NBD, elle, a besoin
+ * du numéro qu'il a revendiqué quand la France n'en déclare aucun — c'est
+ * lui qu'on présentera au registre européen s'il nous écrit. L'inscription
+ * le gardait, la page profil le perdait (O'salon, 2/12) : une seule règle
+ * pour les deux.
+ */
+export function motifFiscal(fiscal, defaut = "") {
+  const f = fiscal || {};
+  const texte = f.revendique
+    ? "numéro revendiqué par le client, non déclaré au registre : " + f.revendique
+    : (f.message || defaut || "");
+  return String(texte).slice(0, 400);
+}

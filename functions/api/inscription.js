@@ -8,7 +8,7 @@
 
 import { controlerEtEnregistrer, ouvreDroitAExoneration } from "../_tva.js";
 import { campagnePropre } from "../_mesure.js";
-import { resoudreFrance } from "../_registre_fr.js";
+import { resoudreFrance, motifFiscal } from "../_registre_fr.js";
 import { freinerIp, estAdresseAdmin,
   json, erreur, hacher, ouvrirSession, cookieSession,
   emailValide, cleEmail, motDePasseValide,
@@ -156,9 +156,7 @@ export async function onRequestPost(ctx) {
         "UPDATE comptes SET tva_valide = 0, tva_statut = ?, tva_verifiee_le = ?, " +
         "tva_nom = ?, tva_motif = ? WHERE id = ?"
       ).bind(fiscal.statut, maintenant, fiscal.nom || null,
-             String(fiscal.revendique
-               ? "numéro revendiqué par le client, non déclaré au registre : " + fiscal.revendique
-               : (fiscal.message || "")).slice(0, 400),
+             motifFiscal(fiscal),
              compteId).run();
     } catch (e) { /* l'inscription aboutit quoi qu'il arrive */ }
   } else {
