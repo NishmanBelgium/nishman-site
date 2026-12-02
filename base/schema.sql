@@ -80,6 +80,10 @@ CREATE TABLE IF NOT EXISTS tentatives (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tentatives ON tentatives(email_cle, quand);
+-- 2/12/2026 : le ménage « DELETE FROM tentatives WHERE quand < ? » (à chaque page vue, via
+-- /api/mesure) relisait toute la table faute d'index sur « quand » seul : 4,4 millions de
+-- lignes lues le 1/12, 84 % du plafond gratuit de D1, qui a bloqué la base de 23 h 44 à 1 h.
+CREATE INDEX IF NOT EXISTS idx_tentatives_quand ON tentatives(quand);
 
 -- Liens de réinitialisation de mot de passe (étape 194).
 CREATE TABLE IF NOT EXISTS reinitialisations (
