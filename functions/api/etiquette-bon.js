@@ -40,6 +40,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const travail = (async () => {
     try {
       const r = await etiqueterBon(env, id);
+      // Une validation sans étiquette laisse sa raison dans le fil du bon :
+      // NBD voit pourquoi rien n'a été acheté, sans ouvrir autre chose.
+      if (!r.fait && !/pas un bon de sortie|pas encore validé|introuvable/.test(r.motif)) {
+        try {
+          await appel(env, "stock.picking", "message_post", [[id]],
+            { body: "Pas d'étiquette créée par le site : " + r.motif + "." });
+        } catch (e) { /* trace facultative */ }
+      }
       if (!r.fait && env.DB) {
         // Les non-étiquetages attendus (déjà suivi, NBD, retrait) ne sont
         // pas des incidents : on ne note que les vrais refus.
