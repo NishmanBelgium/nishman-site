@@ -175,9 +175,12 @@
       return r.json();
     }).then(function (d) {
       // Le site a changé la page : on la recharge (après le travail en cours).
-      if (d.version && VERSION && d.version !== VERSION) { setTimeout(function () { location.reload(); }, 500); }
+      // Ne recharge qu'APRÈS avoir imprimé ce qui attend : un rechargement
+      // pendant une impression l'interrompait (S00559, 02/12).
+      var aRecharger = d.version && VERSION && d.version !== VERSION;
       if (d.version && !VERSION) VERSION = d.version;
       return traiter(d.attente || [], 0).then(function () {
+        if (aRecharger) { setTimeout(function () { location.reload(); }, 1000); }
         afficher(d.historique || []);
         etat(true, "En service", "Dernière vérification à " + new Date().toLocaleTimeString("fr-BE") + " — " + (d.attente || []).length + " en attente.");
       });
