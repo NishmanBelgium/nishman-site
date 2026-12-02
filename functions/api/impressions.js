@@ -40,6 +40,21 @@ async function lireGet({ request, env }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  const controle = Number(u.searchParams.get("controle") || 0);
+  if (controle > 0) {
+    // Compare la commande (ce que le client a payé) et le bon (ce qu'Odoo
+    // fait préparer), ligne par ligne. Sert à vérifier un bon de préparation.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const t = await lireImpression(env.DB, controle);
+    const { appel } = await import("../_odoo.js");
+    const so = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", Number(t.commande_id)]],
+      ["product_id", "name", "product_uom_qty", "display_type", "is_delivery"]], { limit: 400 });
+    const bons = await appel(env, "stock.picking", "search_read", [[["sale_id", "=", Number(t.commande_id)]],
+      ["id", "name", "state", "picking_type_code", "backorder_id"]], { limit: 20 });
+    const mv = await appel(env, "stock.move", "search_read", [[["picking_id", "in", bons.map((b) => b.id)]],
+      ["picking_id", "product_id", "product_uom_qty", "quantity", "state"]], { limit: 800 });
+    return json({ lignes: so, bons, mouvements: mv });
+  }
   const doc = Number(u.searchParams.get("doc") || 0);
   if (doc > 0) {
     const t = await lireImpression(env.DB, doc);
