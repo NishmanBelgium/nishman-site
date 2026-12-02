@@ -40,6 +40,21 @@ async function lireGet({ request, env }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  const nomCommande = String(u.searchParams.get("commande") || "").trim();
+  if (/^S\d{4,}$/.test(nomCommande)) {
+    // Fiche d'une commande pour une étiquette faite à la main (adresse de
+    // livraison, bons, poids) — sans session Odoo ouverte dans un navigateur.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", nomCommande]],
+      ["id", "name", "state", "partner_id", "partner_shipping_id", "amount_total", "picking_ids", "note"]], { limit: 1 });
+    if (!so || !so[0]) return erreur("Commande introuvable.", 404, "introuvable");
+    const adr = await appel(env, "res.partner", "read", [[so[0].partner_shipping_id[0]],
+      ["name", "parent_id", "street", "street2", "zip", "city", "country_id", "email", "phone", "mobile"]], {});
+    const bons = so[0].picking_ids.length ? await appel(env, "stock.picking", "read", [so[0].picking_ids,
+      ["name", "state", "picking_type_code", "carrier_tracking_ref", "carrier_id", "x_colis"]], {}) : [];
+    return json({ commande: so[0], adresse: adr && adr[0], bons });
+  }
   const controle = Number(u.searchParams.get("controle") || 0);
   if (controle > 0) {
     // Compare la commande (ce que le client a payé) et le bon (ce qu'Odoo
