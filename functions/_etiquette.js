@@ -28,7 +28,8 @@
 
 import { appel } from "./_odoo.js";
 import { configureSendcloud, adresseExpediteur, optionsVersPointRelais,
-         annoncerEnvoi, suiviDansReponse } from "./_sendcloud.js";
+         annoncerEnvoi, suiviDansReponse,
+         optionsDomicile, annoncerEnvoiDomicile, suivisDansReponse } from "./_sendcloud.js";
 
 /* Poids d'emballage : le carton, le calage, le ruban. Sous-déclarer fait
    refuser le colis au centre de tri, sur-déclarer fait payer la tranche
@@ -193,6 +194,83 @@ export async function creerEtiquetteRelais(env, { destinataire, relais, poidsKg,
   };
 }
 
+/* ==========================================================================
+   LIVRAISON À L'ADRESSE — les commandes professionnelles payées par Mollie.
+
+   Décidé par Dilhan le 2 décembre 2026 : « toutes les commandes payées par
+   Mollie, ça crée l'étiquette et le bon pour préparer la commande ».
+
+   - Un colis par tranche de 30 kg (son choix) : 24 kg = 1, 45 kg = 2.
+     Le poids est réparti également entre les colis.
+   - Deux transporteurs seulement, ceux qu'on utilise à la main : DPD Home
+     et bpost @home. Entre les deux, le moins cher au prix réel du jour
+     (Sendcloud le calcule pour ces colis précis). Mesuré le 02/12 à 25 kg :
+     DPD Home 8,05 € en Belgique, 14,41 € en France, 12,14 € au Luxembourg ;
+     bpost @home 10,19 € en Belgique.
+   - Jamais de lettre, d'UPS ni de point relais : un pro est livré au salon.
+   ========================================================================== */
+
+export const COLIS_DOMICILE_MAX_KG = 30;
+const OPTIONS_DOMICILE = ["dpd:home", "bpost:athome-bpack24hpro"];
+
+/** Le poids réparti en colis de 30 kg au plus, arrondi au dixième supérieur. */
+export function repartirColis(kg) {
+  const total = Math.max(0.1, Number(kg) || 0);
+  const n = Math.max(1, Math.ceil(total / COLIS_DOMICILE_MAX_KG));
+  const part = Math.ceil((total / n) * 10) / 10;
+  return Array.from({ length: n }, () => part);
+}
+
+function prixOption(o) {
+  const q = Array.isArray(o && o.quotes) ? o.quotes : [];
+  let somme = 0, trouve = false;
+  for (const x of q) {
+    const v = x && x.price && x.price.total && x.price.total.value;
+    if (v !== undefined && v !== null && Number.isFinite(Number(v))) { somme += Number(v); trouve = true; }
+  }
+  return trouve ? Math.round(somme * 100) / 100 : null;
+}
+
+export async function creerEtiquetteDomicile(env, { destinataire, pays, poidsKg, reference }) {
+  if (!configureSendcloud(env)) throw new Error("clés SendCloud absentes");
+  if (!(poidsKg > 0)) throw new Error("poids nul");
+
+  const colisKg = repartirColis(poidsKg);
+  const expediteur = await adresseExpediteur(env);
+  const dest = { ...destinataire, pays: String(pays || "BE").toUpperCase() };
+
+  const options = (await optionsDomicile(env, { expediteur, destinataire: dest, colisKg }))
+    .filter((o) => o && OPTIONS_DOMICILE.includes(String(o.code)));
+  if (!options.length) {
+    throw new Error("ni DPD Home ni bpost @home ne sont proposés vers " + dest.pays
+      + " " + (dest.code_postal || "") + " pour " + colisKg.length + " colis de " + colisKg[0] + " kg");
+  }
+  options.sort((a, b) => {
+    const pa = prixOption(a), pb = prixOption(b);
+    if (pa !== null && pb !== null && pa !== pb) return pa - pb;
+    if ((pa === null) !== (pb === null)) return pa === null ? 1 : -1;
+    return OPTIONS_DOMICILE.indexOf(a.code) - OPTIONS_DOMICILE.indexOf(b.code);
+  });
+  const choisie = options[0];
+
+  const envoi = await annoncerEnvoiDomicile(env, {
+    expediteur, destinataire: dest, colisKg, code: choisie.code, reference,
+  });
+  const suivis = suivisDansReponse(envoi);
+  if (!suivis.length) {
+    throw new Error("envoi " + ((envoi && envoi.id) || "?") + " créé mais sans numéro de suivi "
+      + "— à terminer à la main dans SendCloud");
+  }
+  return {
+    envoiId: (envoi && envoi.id) || null,
+    suivis,
+    colisKg,
+    transporteur: (choisie.carrier && (choisie.carrier.name || choisie.carrier.code)) || "",
+    methode: choisie.name || choisie.code,
+    prix: prixOption(choisie),
+  };
+}
+
 /**
  * Écrit le numéro de suivi sur le bon de livraison d'Odoo.
  *
@@ -233,7 +311,7 @@ async function transporteurRelais(env) {
   return transporteurCache;
 }
 
-export async function noterSuiviDansOdoo(env, orderId, suivi, detail) {
+export async function noterSuiviDansOdoo(env, orderId, suivi, detail, opts) {
   const bons = await appel(env, "stock.picking", "search_read",
     [[["sale_id", "=", orderId], ["state", "not in", ["cancel"]]], ["id", "name", "state"]],
     { limit: 5 });
@@ -241,8 +319,15 @@ export async function noterSuiviDansOdoo(env, orderId, suivi, detail) {
 
   const cible = bons[0];
   const champs = { carrier_tracking_ref: suivi };
-  const transporteur = await transporteurRelais(env);
-  if (transporteur) champs.carrier_id = transporteur;
+  if (opts && opts.domicile) {
+    // Livraison à l'adresse : l'étiquette est faite. Aucun transporteur
+    // relié à Sendcloud sur le bon, sinon « Valider » rachèterait une
+    // étiquette (S00479, 1er décembre 2026).
+    champs.carrier_id = false;
+  } else {
+    const transporteur = await transporteurRelais(env);
+    if (transporteur) champs.carrier_id = transporteur;
+  }
 
   try {
     await appel(env, "stock.picking", "write", [[cible.id], champs], {});
@@ -288,10 +373,12 @@ export async function noterSuiviDansOdoo(env, orderId, suivi, detail) {
    « Demande web … » et « ECART DE PORT … », et qui se lit sur le devis
    imprimé pour préparer la commande.
 
-   Le seuil vient de NBD : vingt kilos par colis.
+   Le seuil vient de NBD : vingt kilos par colis, porté à TRENTE le
+   2 décembre 2026 (« 1 colis par tranche de 30 kg »), le même que celui des
+   étiquettes automatiques — sinon la note et l'étiquette se contrediraient.
    ========================================================================== */
 
-export const COLIS_MAX_KG = 20;
+export const COLIS_MAX_KG = 30;
 
 /** Combien de colis pour ce poids. Jamais moins d'un. */
 export function colisNecessaires(kg) {
@@ -328,8 +415,8 @@ export async function avertirSiPlusieursColis(env, orderId) {
     const texte = MARQUE + " : " + poids.kg + " kg"
       + (poids.estime ? " (poids partiellement estimé)" : "")
       + " — prévoir " + colis + " colis de " + COLIS_MAX_KG + " kg maximum. "
-      + "Odoo ne crée qu'une seule étiquette : les suivantes sont à faire "
-      + "dans SendCloud avant de valider le transport.";
+      + "Payée par Mollie : les étiquettes se créent seules. Sinon, "
+      + "les faire dans SendCloud ; valider le bon n'en achète aucune.";
 
     // Le champ est en HTML, et il porte déjà du texte : on ajoute, on ne
     // remplace pas.

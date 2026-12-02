@@ -27,7 +27,7 @@
 import { appel } from "./_odoo.js";
 import { noterEtape } from "./_paiements.js";
 import { configureSendcloud, pointRelais } from "./_sendcloud.js";
-import { poidsCommande, creerEtiquetteRelais, noterSuiviDansOdoo } from "./_etiquette.js";
+import { poidsCommande, creerEtiquetteRelais, creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
 import { envoyerConfirmation } from "./_confirmation.js";
 
 /** Un petit journal, pour pouvoir raconter ce qui s'est passé. */
@@ -270,111 +270,118 @@ async function envoyerFacture(env, factureIds, journal) {
  * l'argent à chaque tentative.
  */
 /**
- * Le transporteur posé sur le bon de livraison, pour que l'étiquette soit
- * imprimable d'un clic.
+ * LIVRAISON À L'ADRESSE — l'étiquette se crée toute seule (2 décembre 2026).
  *
- * Pourquoi ce geste existe : les tarifs « LIVRAISON france », « LIVRAISON
- * BELGIQUE » et consorts sont des PRIX de port, pas des transporteurs. Ils
- * n'ont aucun lien SendCloud. Un bon qui les porte ne peut rien imprimer, et
- * il faut changer le transporteur à la main avant chaque envoi — ce qui est
- * exactement ce qu'on a découvert sur la commande S00204.
+ * Avant, ce geste posait « bposte DOMICILE » ou « dpd classic » sur le bon
+ * et laissait le clic à NBD, parce que le nombre de colis ne se déduit pas
+ * du poids (22,93 kg partis en trois colis, 37,41 kg en deux). Deux choses
+ * ont changé la donne :
  *
- * Pourquoi on ne crée PAS l'étiquette ici : une commande professionnelle
- * part souvent en plusieurs colis, et le nombre ne se déduit pas du poids.
- * Mesuré sur les bons réels : 22,93 kg partis en trois colis, 37,41 kg en
- * deux. C'est le volume et la taille des cartons qui décident, pas la
- * balance. Une étiquette fausse coûte plus cher qu'une étiquette absente :
- * colis refusé, surcoût de dépassement, ou envoi parti sous un numéro de
- * suivi qui ne correspond à rien.
+ *   1. Ce transporteur posé sur le bon était un piège. Relié à Sendcloud,
+ *      il faisait acheter une étiquette par Odoo au moment de « Valider » :
+ *      S00479 le 1er décembre, 10,31 € pour un envoi non voulu ; et un bon
+ *      de 62 kg devenait impossible à valider (S00492). On ne le pose plus.
  *
- * On prépare donc tout jusqu'au clic, et on laisse le clic.
+ *   2. Dilhan a tranché la question du nombre de colis : « 1 colis par
+ *      tranche de 30 kg ». Une étiquette en trop s'annule gratuitement le
+ *      jour même ; c'est un risque qu'elle a choisi de prendre pour que
+ *      toute commande payée arrive prête à préparer.
+ *
+ * Restent exclus : les clients dont la fiche porte un mode de livraison
+ * non Sendcloud — c'est NBD qui livre (camionnette), aucune étiquette.
  */
-const TRANSPORTEUR_PAR_PAYS = { BE: "bposte DOMICILE", FR: "dpd classic" };
-const TRANSPORTEUR_DEFAUT = "dpd classic";
+async function livraisonAssureeParNBD(env, destId) {
+  if (!destId) return null;
+  const dest = await appel(env, "res.partner", "read",
+    [[destId], ["property_delivery_carrier_id"]], {});
+  const mode = dest && dest[0] && dest[0].property_delivery_carrier_id;
+  if (!mode) return null;
+  const mc = await appel(env, "delivery.carrier", "read",
+    [[mode[0]], ["name", "delivery_type"]], {});
+  const type = mc && mc[0] && mc[0].delivery_type;
+  return (type && type !== "sendcloud") ? (mc[0].name || mode[1]) : null;
+}
 
-async function poserTransporteur(env, p, journal) {
-  const bons = await appel(env, "stock.picking", "search_read",
-    [[["sale_id", "=", p.odoo_order_id], ["state", "not in", ["cancel", "done"]]],
-     ["id", "name", "carrier_id", "partner_id"]], { limit: 5 });
-  if (!bons || !bons.length) return;
-
-  // Le pays de LIVRAISON, pas celui de facturation : un salon français
-  // peut être facturé à un siège belge.
+async function expedierDomicile(env, p, journal) {
   const cmd = await appel(env, "sale.order", "read",
-    [[p.odoo_order_id], ["partner_shipping_id"]], {});
+    [[p.odoo_order_id], ["partner_shipping_id", "name"]], {});
   const destId = cmd && cmd[0] && cmd[0].partner_shipping_id
     ? cmd[0].partner_shipping_id[0] : null;
+  if (!destId) throw new Error("commande sans adresse de livraison");
+
+  const parNBD = await livraisonAssureeParNBD(env, destId);
+  if (parNBD) {
+    ligne(journal, "expédition", true,
+      "livraison assurée par NBD (« " + parNBD + " ») : aucune étiquette");
+    return null;
+  }
+
+  // Déjà expédiée ? Odoo fait foi. Et on retire au passage tout transporteur
+  // relié à Sendcloud qu'une version précédente aurait posé.
+  const bons = await appel(env, "stock.picking", "search_read",
+    [[["sale_id", "=", p.odoo_order_id], ["state", "not in", ["cancel"]]],
+     ["id", "name", "carrier_tracking_ref"]], { limit: 5 });
+  const dejaSuivi = (bons || []).find((b) => b.carrier_tracking_ref);
+  if (dejaSuivi) {
+    ligne(journal, "expédition", true, "déjà expédiée — suivi " + dejaSuivi.carrier_tracking_ref);
+    return dejaSuivi.carrier_tracking_ref;
+  }
+  if (!configureSendcloud(env)) {
+    ligne(journal, "expédition", true, "SendCloud n'est pas configuré : étiquette à créer à la main");
+    return null;
+  }
+
+  const f = await appel(env, "res.partner", "read",
+    [[destId], ["name", "commercial_company_name", "parent_id", "street", "street2",
+                "zip", "city", "country_id", "email", "phone"]], {});
+  const c = (f && f[0]) || {};
   let pays = "";
-  let modeClient = null;
-  if (destId) {
-    const dest = await appel(env, "res.partner", "read",
-      [[destId], ["country_id", "property_delivery_carrier_id"]], {});
-    const c = dest && dest[0] && dest[0].country_id;
-    if (c) {
-      const pc = await appel(env, "res.country", "read", [[c[0]], ["code"]], {});
-      pays = (pc && pc[0] && pc[0].code) || "";
-    }
-    modeClient = dest && dest[0] && dest[0].property_delivery_carrier_id;
+  if (c.country_id) {
+    const pc = await appel(env, "res.country", "read", [[c.country_id[0]], ["code"]], {});
+    pays = (pc && pc[0] && pc[0].code) || "";
   }
+  if (!pays) throw new Error("adresse de livraison sans pays dans Odoo");
+  if (!c.zip || !c.city || !c.street) throw new Error("adresse de livraison incomplète dans Odoo");
 
-  // La fiche client peut porter un mode de livraison par défaut. Quand ce
-  // mode n'est pas un transporteur SendCloud, c'est une livraison que NBD
-  // assure elle-même : il n'y a pas d'étiquette à imprimer, et poser un
-  // transporteur par-dessus ferait exactement le dégât qu'on a constaté sur
-  // WH/OUT/00186 — un plafond de poids de 31,5 kg opposé à un bon de 39 kg
-  // qui partait en camionnette. On respecte donc le choix porté par la fiche.
-  if (modeClient) {
-    const mc = await appel(env, "delivery.carrier", "read",
-      [[modeClient[0]], ["name", "delivery_type"]], {});
-    const type = mc && mc[0] && mc[0].delivery_type;
-    if (type && type !== "sendcloud") {
-      ligne(journal, "transporteur", true,
-        "livraison assurée par NBD (« " + (mc[0].name || modeClient[1]) +
-        " ») : aucun transporteur posé, aucune étiquette");
-      return;
-    }
-  }
+  const rue = String(c.street || "").trim();
+  const m = rue.match(/^(.*?)[\s,]+(\d+[A-Za-z]?(?:[\/-]\d+)?)$/)
+         || rue.match(/^(\d+[A-Za-z]?)[\s,]+(.*)$/);
+  let adresse = rue, numero = "n/a";
+  if (m && /^\d/.test(m[1])) { numero = m[1]; adresse = m[2]; }
+  else if (m) { adresse = m[1]; numero = m[2]; }
+  const societe = c.commercial_company_name || (c.parent_id && c.parent_id[1]) || "";
 
-  const voulu = TRANSPORTEUR_PAR_PAYS[pays] || TRANSPORTEUR_DEFAUT;
-  // Recherché par nom et non par identifiant : un transporteur recréé dans
-  // Odoo change d'identifiant, pas de nom.
-  const tr = await appel(env, "delivery.carrier", "search_read",
-    [[["name", "=", voulu], ["delivery_type", "=", "sendcloud"]], ["id", "name"]], { limit: 1 });
-  if (!tr || !tr.length) {
-    ligne(journal, "transporteur", true,
-      "transporteur « " + voulu + " » introuvable dans Odoo : bon laissé tel quel");
-    return;
-  }
+  const poids = await poidsCommande(env, p.odoo_order_id);
+  const etiquette = await creerEtiquetteDomicile(env, {
+    destinataire: {
+      nom: String(c.name || societe || "").trim(),
+      adresse, numero,
+      code_postal: c.zip, ville: c.city,
+      email: c.email || "", telephone: c.phone || "",
+    },
+    pays, poidsKg: poids.kg,
+    reference: (cmd && cmd[0] && cmd[0].name) || p.ref,
+  });
 
-  const aPoser = bons.filter((b) => !b.carrier_id || b.carrier_id[0] !== tr[0].id);
-  if (!aPoser.length) {
-    ligne(journal, "transporteur", true, "déjà posé");
-    return;
-  }
-  await appel(env, "stock.picking", "write",
-    [aPoser.map((b) => b.id), { carrier_id: tr[0].id }], {});
-  ligne(journal, "transporteur", true,
-    aPoser.map((b) => b.name).join(", ") + " → " + tr[0].name +
-    (pays ? " (livraison " + pays + ")" : ""));
+  const suivi = etiquette.suivis.join(", ");
+  const detail = "Étiquette(s) créée(s) par le site — livraison à l'adresse.\n"
+    + "Transporteur : " + etiquette.transporteur + " — " + etiquette.methode + "\n"
+    + "Colis : " + etiquette.colisKg.length + " × " + etiquette.colisKg[0] + " kg"
+    + " (poids commande " + poids.kg + " kg, " + poids.detail + ")\n"
+    + "Coût transport : " + (etiquette.prix !== null ? etiquette.prix + " €" : "—") + "\n"
+    + "Suivi : " + suivi + "\n"
+    + "Une étiquette en trop s'annule gratuitement le jour même dans SendCloud.";
+  const dansOdoo = await noterSuiviDansOdoo(env, p.odoo_order_id, suivi, detail, { domicile: true });
+
+  ligne(journal, "expédition", true,
+    etiquette.colisKg.length + " étiquette(s) " + etiquette.transporteur + " créée(s), suivi " + suivi
+    + (dansOdoo.ok ? " — noté sur " + dansOdoo.bon : " — NON noté dans Odoo : " + dansOdoo.motif));
+  return suivi;
 }
 
 async function expedier(env, p, journal) {
   const relaisId = Number(p.relais_id || 0);
-  if (!relaisId) {
-    // Livraison à une adresse : on prépare le bon et on s'arrête là.
-    // L'échec de ce geste ne doit rien bloquer non plus — à ce stade le
-    // client a payé et sa facture est partie.
-    try {
-      await poserTransporteur(env, p, journal);
-    } catch (e) {
-      ligne(journal, "transporteur", true,
-        "transporteur non posé (" + (e && e.message ? e.message : "erreur") +
-        ") : à choisir dans Odoo");
-    }
-    ligne(journal, "expédition", true,
-      "livraison à l'adresse : colis à faire et étiquette à imprimer depuis le bon Odoo");
-    return null;
-  }
+  if (!relaisId) return expedierDomicile(env, p, journal);
   if (!configureSendcloud(env)) {
     ligne(journal, "expédition", true,
       "SendCloud n'est pas configuré : étiquette à créer à la main");

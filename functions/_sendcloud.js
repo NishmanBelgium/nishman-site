@@ -355,6 +355,59 @@ export async function annoncerEnvoi(env, { expediteur, destinataire, pointId, po
   return (d && d.data) || d;
 }
 
+/* --- Livraison à l'adresse du client (les commandes professionnelles) ---- */
+
+/**
+ * Les options d'expédition À DOMICILE pour cette destination et ces colis,
+ * avec leur prix réel (calculate_quotes). Une option par entrée ; le prix
+ * couvre l'ensemble des colis de l'envoi.
+ */
+export async function optionsDomicile(env, { expediteur, destinataire, colisKg }) {
+  const corps = {
+    from_address: { country_code: expediteur.pays, postal_code: expediteur.code_postal },
+    to_address: {
+      country_code: String(destinataire.pays || "BE").toUpperCase(),
+      postal_code: String(destinataire.code_postal || "").slice(0, 12),
+    },
+    functionalities: { last_mile: "home_delivery" },
+    parcels: colisKg.map((kg) => ({ weight: { value: Number(kg).toFixed(3), unit: "kg" } })),
+    calculate_quotes: true,
+  };
+  const d = await appelSendcloud3(env, "/shipping-options", { method: "POST", body: corps });
+  return (d && Array.isArray(d.data)) ? d.data : [];
+}
+
+/**
+ * Crée et annonce un envoi à domicile, en un ou plusieurs colis (multicollo :
+ * tous partent ensemble vers la même adresse, chacun avec son étiquette).
+ */
+export async function annoncerEnvoiDomicile(env, { expediteur, destinataire, colisKg, code, reference }) {
+  const corps = {
+    from_address: { sender_address_id: Number(expediteur.id) },
+    to_address: adresseV3(destinataire),
+    ship_with: {
+      type: "shipping_option_code",
+      properties: { shipping_option_code: String(code) },
+    },
+    parcels: colisKg.map((kg) => ({ weight: { value: Number(kg).toFixed(3), unit: "kg" } })),
+  };
+  if (reference) corps.order_number = String(reference).slice(0, 50);
+  const d = await appelSendcloud3(env, "/shipments/announce", { method: "POST", body: corps });
+  return (d && d.data) || d;
+}
+
+/** Tous les numéros de suivi d'un envoi multicolis, dans l'ordre des colis. */
+export function suivisDansReponse(d) {
+  const colis = (d && Array.isArray(d.parcels)) ? d.parcels : [];
+  const liste = colis.map((c) => String(
+    c.tracking_number || (c.tracking && c.tracking.number) || "")).filter(Boolean);
+  if (!liste.length) {
+    const un = suiviDansReponse(d).suivi;
+    if (un) liste.push(un);
+  }
+  return liste;
+}
+
 /**
  * Retrouve le numéro de suivi dans la réponse, quel que soit l'endroit où
  * la v3 le range.
