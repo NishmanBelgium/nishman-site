@@ -123,6 +123,21 @@ export async function onRequestPost({ request, env }) {
       if (c.detail) await appel(env, "stock.picking", "message_post", [[bonId]], { body: String(c.detail).slice(0, 1500) });
       return json({ ok: true });
     }
+    case "references": {
+      // Renumérotation des références internes (nouveau trajet de
+      // préparation, 02/12). N'écrit QUE default_code, rien d'autre.
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const liste = Array.isArray(c.liste) ? c.liste.slice(0, 300) : [];
+      const faits = [];
+      for (const x of liste) {
+        const id = Number(x && x.id), ref = String((x && x.ref) || "").slice(0, 40);
+        if (!(id > 0) || !ref) continue;
+        await appel(env, "product.product", "write", [[id], { default_code: ref }], {});
+        faits.push(id);
+      }
+      return json({ ok: true, faits: faits.length });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
