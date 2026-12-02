@@ -40,6 +40,10 @@ async function preparer(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS impressions_veille (" +
       "poste TEXT PRIMARY KEY, vu_le TEXT NOT NULL, info TEXT)"),
   ]);
+  // Colonne ajoutée le 02/12 : un échec passager (1101 Cloudflare vu sur la
+  // première vraie commande) est retenté deux fois avant de rester en erreur.
+  try { await db.prepare("ALTER TABLE impressions ADD COLUMN tentatives INTEGER NOT NULL DEFAULT 0").run(); }
+  catch (e) { /* déjà là */ }
   pret = true;
 }
 
@@ -84,14 +88,20 @@ export async function lireImpression(db, id) {
 
 export async function finirImpression(db, id, ok, erreur) {
   await preparer(db);
-  await db.prepare("UPDATE impressions SET statut = ?, imprime_le = ?, erreur = ? WHERE id = ?")
-    .bind(ok ? "imprime" : "erreur", maintenant(), ok ? null : String(erreur || "").slice(0, 300), Number(id)).run();
+  if (ok) {
+    await db.prepare("UPDATE impressions SET statut = 'imprime', imprime_le = ?, erreur = NULL WHERE id = ?")
+      .bind(maintenant(), Number(id)).run();
+    return;
+  }
+  await db.prepare("UPDATE impressions SET tentatives = tentatives + 1, imprime_le = ?, erreur = ?, " +
+    "statut = CASE WHEN tentatives + 1 < 3 THEN 'a_imprimer' ELSE 'erreur' END WHERE id = ?")
+    .bind(maintenant(), String(erreur || "").slice(0, 300), Number(id)).run();
 }
 
 /** Remet un travail dans la file (bouton « Réimprimer »). */
 export async function relancerImpression(db, id) {
   await preparer(db);
-  await db.prepare("UPDATE impressions SET statut = 'a_imprimer', erreur = NULL WHERE id = ?").bind(Number(id)).run();
+  await db.prepare("UPDATE impressions SET statut = 'a_imprimer', erreur = NULL, tentatives = 0 WHERE id = ?").bind(Number(id)).run();
 }
 
 export async function derniereVeille(db) {
