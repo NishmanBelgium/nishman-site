@@ -86,6 +86,7 @@
   "use strict";
   var POSTE = "dell-bureau";
   var PERIODE = 20000;
+  var VERSION = "";
   var cle = "";
   try {
     var u = new URL(location.href);
@@ -173,6 +174,9 @@
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (d) {
+      // Le site a changé la page : on la recharge (après le travail en cours).
+      if (d.version && VERSION && d.version !== VERSION) { setTimeout(function () { location.reload(); }, 500); }
+      if (d.version && !VERSION) VERSION = d.version;
       return traiter(d.attente || [], 0).then(function () {
         afficher(d.historique || []);
         etat(true, "En service", "Dernière vérification à " + new Date().toLocaleTimeString("fr-BE") + " — " + (d.attente || []).length + " en attente.");

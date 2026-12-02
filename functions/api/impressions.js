@@ -70,6 +70,8 @@ async function lireGet({ request, env }) {
     }
   }
   const l = await listerImpressions(env.DB, u.searchParams.get("poste") || "");
+  // Version du déploiement : la page du Dell se recharge seule quand elle change.
+  l.version = String((env && env.CF_PAGES_COMMIT_SHA) || "").slice(0, 12);
   return json(l);
 }
 
