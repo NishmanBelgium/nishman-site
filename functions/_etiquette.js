@@ -420,8 +420,8 @@ export async function avertirSiPlusieursColis(env, orderId) {
     const texte = MARQUE + " : " + poids.kg + " kg"
       + (poids.estime ? " (poids partiellement estimé)" : "")
       + " — prévoir " + colis + " colis de " + COLIS_MAX_KG + " kg maximum. "
-      + "Payée par Mollie : les étiquettes se créent seules. Sinon, "
-      + "les faire dans SendCloud ; valider le bon n'en achète aucune.";
+      + "Les étiquettes se créent seules : au paiement Mollie, ou à la "
+      + "validation du bon (champ « Colis » du bon pour imposer un autre nombre).";
 
     // Le champ est en HTML, et il porte déjà du texte : on ajoute, on ne
     // remplace pas.
