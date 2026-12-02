@@ -29,6 +29,7 @@ import { noterEtape } from "./_paiements.js";
 import { configureSendcloud, pointRelais } from "./_sendcloud.js";
 import { poidsCommande, creerEtiquetteRelais, creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
 import { envoyerConfirmation } from "./_confirmation.js";
+import { ajouterImpression } from "./_impressions.js";
 
 /** Un petit journal, pour pouvoir raconter ce qui s'est passé. */
 function ligne(journal, quoi, ok, detail) {
@@ -380,11 +381,26 @@ async function expedierDomicile(env, p, journal) {
     + "Suivi : " + suivi + "\n"
     + "Une étiquette en trop s'annule gratuitement le jour même dans SendCloud.";
   const dansOdoo = await noterSuiviDansOdoo(env, p.odoo_order_id, suivi, detail, { domicile: true });
+  await mettreEnFileImpression(env, p, etiquette, dansOdoo, journal);
 
   ligne(journal, "expédition", true,
     etiquette.colisKg.length + " étiquette(s) " + etiquette.transporteur + " créée(s), suivi " + suivi
     + (dansOdoo.ok ? " — noté sur " + dansOdoo.bon : " — NON noté dans Odoo : " + dansOdoo.motif));
   return suivi;
+}
+
+/** Bon de préparation + étiquettes vers l'imprimante du bureau (voir
+ *  `_impressions.js`). Un échec ici n'annule rien : l'étiquette existe. */
+async function mettreEnFileImpression(env, p, etiquette, dansOdoo, journal) {
+  try {
+    await ajouterImpression(env.DB, {
+      ref: (p.ref || "") + (dansOdoo && dansOdoo.bon ? " " + dansOdoo.bon : ""),
+      commandeId: p.odoo_order_id, bonId: (dansOdoo && dansOdoo.bonId) || null,
+      envoiId: etiquette.envoiId, origine: "mollie",
+    });
+  } catch (e) {
+    ligne(journal, "impression", false, "non mise en file : " + String((e && e.message) || e).slice(0, 160));
+  }
 }
 
 async function expedier(env, p, journal) {
@@ -478,6 +494,7 @@ async function expedier(env, p, journal) {
     + "Suivi : " + etiquette.suivi;
 
   const dansOdoo = await noterSuiviDansOdoo(env, p.odoo_order_id, etiquette.suivi, detail);
+  await mettreEnFileImpression(env, p, etiquette, dansOdoo, journal);
 
   ligne(journal, "expédition", true,
     "étiquette " + etiquette.transporteur + " créée, suivi " + etiquette.suivi

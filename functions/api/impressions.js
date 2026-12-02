@@ -1,0 +1,79 @@
+/* ==========================================================================
+   IMPRESSIONS — l'API de la page /impression/ du PC dédié.
+   Voir `_impressions.js` pour le pourquoi.
+
+   GET  ?cle=…&poste=…         la file et l'historique (et « je suis vivant »)
+   GET  ?cle=…&doc=ID          le document HTML d'un travail déjà pris
+   POST ?cle=…  {id, action}   action = prendre | fait | erreur | relancer | essai
+
+   Le secret (CLE_IMPRESSION) protège des noms et adresses de clients : il
+   n'est ni dans le dépôt ni dans la page, la page le garde dans le
+   navigateur du PC après la première saisie.
+   ========================================================================== */
+
+import { json, erreur } from "../_commun.js";
+import { configure as configureOdoo } from "../_odoo.js";
+import { listerImpressions, prendreImpression, lireImpression, finirImpression,
+  relancerImpression, ajouterImpression } from "../_impressions.js";
+import { documentImpression } from "../_bon_preparation.js";
+
+function egal(a, b) {
+  const x = String(a || ""), y = String(b || "");
+  if (!x || !y || x.length !== y.length) return false;
+  let d = 0;
+  for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return d === 0;
+}
+
+function autorise(request, env) {
+  const attendu = String((env && env.CLE_IMPRESSION) || "").trim();
+  const recu = new URL(request.url).searchParams.get("cle") || request.headers.get("x-cle") || "";
+  return attendu && egal(recu, attendu);
+}
+
+export async function onRequestGet({ request, env }) {
+  if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
+  if (!env.DB) return erreur("Base indisponible.", 503, "base");
+  const u = new URL(request.url);
+  const doc = Number(u.searchParams.get("doc") || 0);
+  if (doc > 0) {
+    const t = await lireImpression(env.DB, doc);
+    if (!t) return erreur("Travail introuvable.", 404, "introuvable");
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    try {
+      const html = await documentImpression(env, t);
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    } catch (e) {
+      const motif = String((e && e.message) || e).slice(0, 240);
+      await finirImpression(env.DB, doc, false, motif);
+      return erreur(motif, 503, "document");
+    }
+  }
+  const l = await listerImpressions(env.DB, u.searchParams.get("poste") || "");
+  return json(l);
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
+  if (!env.DB) return erreur("Base indisponible.", 503, "base");
+  let c = {};
+  try { c = await request.json(); } catch (e) { /* vide */ }
+  const id = Number(c.id || 0);
+  switch (c.action) {
+    case "prendre": return json({ pris: id > 0 && await prendreImpression(env.DB, id) });
+    case "fait": await finirImpression(env.DB, id, true); return json({ ok: true });
+    case "erreur": await finirImpression(env.DB, id, false, c.motif); return json({ ok: true });
+    case "relancer": await relancerImpression(env.DB, id); return json({ ok: true });
+    case "ajouter": {
+      // Réimpression ou impression d'un bon précis, par sa référence Odoo.
+      const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
+        envoiId: c.envoiId || null, commandeId: Number(c.commandeId) || null, origine: "manuel" });
+      return json({ ok: true, id: nouvel });
+    }
+    default: return erreur("Action inconnue.", 400, "action");
+  }
+}
+
+export async function onRequest() {
+  return erreur("Méthode non autorisée.", 405, "methode");
+}

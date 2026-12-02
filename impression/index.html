@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imprimante NBD</title>
+<!--
+  IMPRIMANTE NBD — page ouverte en permanence sur le PC dédié du bureau,
+  dans Chrome lancé avec --kiosk-printing (impression sans fenêtre, sur
+  l'imprimante par défaut du PC : la Ricoh). Voir functions/_impressions.js.
+-->
+<style>
+  :root { --noir:#111; --gris:#666; --vert:#1a7f37; --rouge:#b42318; --fond:#f6f6f4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--noir); background:var(--fond); }
+  .ecran { max-width: 760px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .etat { display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:10px; background:#fff; border:1px solid #e4e4e0; margin:18px 0; }
+  .pastille { width:12px; height:12px; border-radius:50%; background:var(--gris); flex:none; }
+  .ok .pastille { background:var(--vert); } .ko .pastille { background:var(--rouge); }
+  .sous { color:var(--gris); font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e4e4e0; border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #eee; font-size:14px; }
+  th { font-size:12px; color:var(--gris); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  button { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid #ccc; background:#fff; cursor:pointer; }
+  button.principal { background:var(--noir); color:#fff; border-color:var(--noir); }
+  .s-imprime { color:var(--vert); } .s-erreur { color:var(--rouge); } .s-a_imprimer, .s-pris { color:#9a6700; }
+  .cle { background:#fff; border:1px solid #e4e4e0; border-radius:10px; padding:16px; margin-top:18px; }
+  .cle input { font:inherit; padding:8px; width:100%; margin:8px 0; }
+  #imprimer { display:none; }
+
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background:#fff; }
+    .ecran { display:none !important; }
+    #imprimer { display:block !important; }
+    .page { width:210mm; height:296mm; page-break-after:always; break-after:page; overflow:hidden; }
+    .page:last-child { page-break-after:auto; break-after:auto; }
+    .bon { padding:14mm 14mm 10mm; font-size:11pt; }
+    .bon header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #000; padding-bottom:4mm; margin-bottom:5mm; }
+    .bon h1 { font-size:18pt; margin:0; } .bon .ref { margin:1mm 0 0; font-size:13pt; font-weight:600; }
+    .bon .date { font-size:9pt; color:#444; }
+    .bon .client { font-size:12pt; margin-bottom:4mm; }
+    .bon .note { border:1px solid #000; padding:2mm 3mm; font-size:10pt; }
+    .bon table { border:none; border-radius:0; margin-top:3mm; }
+    .bon th, .bon td { border-bottom:1px solid #999; padding:2mm; font-size:10.5pt; }
+    .bon th { color:#000; }
+    .bon .ok { width:8mm; text-align:center; font-size:13pt; } .bon .q { width:16mm; text-align:right; font-weight:700; }
+    .bon tfoot td { font-weight:700; border-bottom:none; }
+    .bon .colis { font-size:12pt; margin-top:5mm; } .bon .pied { font-size:9pt; color:#444; margin-top:6mm; }
+    .etiquettes { display:grid; grid-template-columns:105mm 105mm; grid-template-rows:148mm 148mm; }
+    .etiquettes img { width:105mm; height:148mm; object-fit:contain; display:block; }
+    .essai { padding:20mm; font-size:16pt; }
+  }
+</style>
+</head>
+<body>
+<main class="ecran">
+  <h1>Imprimante NBD</h1>
+  <div class="sous">Laisser cette fenêtre ouverte. Les bons de préparation et les étiquettes s'impriment tout seuls sur l'imprimante du bureau.</div>
+
+  <div id="etat" class="etat"><span class="pastille"></span><div><strong id="etat-titre">Démarrage…</strong><div class="sous" id="etat-detail"></div></div></div>
+
+  <div id="bloc-cle" class="cle" hidden>
+    <strong>Code de l'imprimante</strong>
+    <div class="sous">À saisir une seule fois sur ce PC.</div>
+    <input id="cle" type="password" autocomplete="off">
+    <button class="principal" id="cle-ok">Enregistrer</button>
+  </div>
+
+  <p><button id="essai">Imprimer une page d'essai</button></p>
+
+  <h2 style="font-size:16px;margin:22px 0 8px">Dernières impressions</h2>
+  <table><thead><tr><th>Quand</th><th>Commande</th><th>Origine</th><th>État</th><th></th></tr></thead><tbody id="histo"><tr><td colspan="5" class="sous">—</td></tr></tbody></table>
+</main>
+<div id="imprimer"></div>
+
+<script>
+(function () {
+  "use strict";
+  var POSTE = "dell-bureau";
+  var PERIODE = 20000;
+  var cle = "";
+  try {
+    var u = new URL(location.href);
+    var c = u.searchParams.get("cle");
+    if (c) { localStorage.setItem("nbd-impression-cle", c); u.searchParams.delete("cle"); history.replaceState(null, "", u.pathname); }
+    cle = localStorage.getItem("nbd-impression-cle") || "";
+  } catch (e) { /* stockage indisponible */ }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var occupe = false;
+
+  function etat(ok, titre, detail) {
+    $("etat").className = "etat " + (ok === true ? "ok" : ok === false ? "ko" : "");
+    $("etat-titre").textContent = titre;
+    $("etat-detail").textContent = detail || "";
+  }
+  function heure(iso) {
+    try { return new Date(iso).toLocaleString("fr-BE", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }); } catch (e) { return iso; }
+  }
+  function api(methode, params, corps) {
+    var q = "?cle=" + encodeURIComponent(cle) + (params || "");
+    return fetch("/api/impressions" + q, {
+      method: methode, cache: "no-store",
+      headers: corps ? { "content-type": "application/json" } : {},
+      body: corps ? JSON.stringify(corps) : undefined
+    });
+  }
+
+  function imprimerHtml(html) {
+    return new Promise(function (resolve) {
+      var zone = $("imprimer");
+      zone.innerHTML = html;
+      var imgs = Array.prototype.slice.call(zone.querySelectorAll("img"));
+      Promise.all(imgs.map(function (i) {
+        return i.complete ? Promise.resolve() : new Promise(function (r) { i.onload = r; i.onerror = r; });
+      })).then(function () {
+        setTimeout(function () { window.print(); setTimeout(function () { zone.innerHTML = ""; resolve(); }, 1500); }, 300);
+      });
+    });
+  }
+
+  function afficher(h) {
+    var corps = $("histo");
+    corps.innerHTML = "";
+    if (!h.length) { corps.innerHTML = '<tr><td colspan="5" class="sous">Rien encore.</td></tr>'; return; }
+    h.forEach(function (t) {
+      var tr = document.createElement("tr");
+      var lib = { a_imprimer:"en attente", pris:"en cours", imprime:"imprimé", erreur:"erreur" }[t.statut] || t.statut;
+      [heure(t.imprime_le || t.cree), t.ref || "", t.origine || "", lib + (t.erreur ? " — " + t.erreur : "")].forEach(function (v, i) {
+        var td = document.createElement("td"); td.textContent = v; if (i === 3) td.className = "s-" + t.statut; tr.appendChild(td);
+      });
+      var td = document.createElement("td");
+      if (t.statut === "imprime" || t.statut === "erreur") {
+        var b = document.createElement("button"); b.textContent = "Réimprimer";
+        b.onclick = function () { api("POST", "", { id: t.id, action: "relancer" }).then(tourner); };
+        td.appendChild(b);
+      }
+      tr.appendChild(td); corps.appendChild(tr);
+    });
+  }
+
+  function traiter(liste, i) {
+    if (i >= liste.length) return Promise.resolve();
+    var t = liste[i];
+    return api("POST", "", { id: t.id, action: "prendre" }).then(function (r) { return r.json(); }).then(function (p) {
+      if (!p.pris) return;
+      etat(true, "Impression de " + (t.ref || "la commande"), "");
+      return api("GET", "&doc=" + t.id).then(function (r) {
+        if (!r.ok) return r.json().then(function (e) { throw new Error(e.erreur || ("HTTP " + r.status)); });
+        return r.text();
+      }).then(imprimerHtml).then(function () {
+        return api("POST", "", { id: t.id, action: "fait" });
+      }).catch(function (e) {
+        return api("POST", "", { id: t.id, action: "erreur", motif: String(e && e.message || e) });
+      });
+    }).then(function () { return traiter(liste, i + 1); });
+  }
+
+  function tourner() {
+    if (occupe) return;
+    if (!cle) { $("bloc-cle").hidden = false; etat(false, "Code manquant", "Saisis le code de l'imprimante ci-dessous."); return; }
+    occupe = true;
+    api("GET", "&poste=" + POSTE).then(function (r) {
+      if (r.status === 403) { $("bloc-cle").hidden = false; throw new Error("code refusé"); }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (d) {
+      return traiter(d.attente || [], 0).then(function () {
+        afficher(d.historique || []);
+        etat(true, "En service", "Dernière vérification à " + new Date().toLocaleTimeString("fr-BE") + " — " + (d.attente || []).length + " en attente.");
+      });
+    }).catch(function (e) {
+      etat(false, "Pas de liaison avec le site", String(e && e.message || e) + " — nouvel essai dans 20 secondes.");
+    }).then(function () { occupe = false; });
+  }
+
+  $("cle-ok").onclick = function () {
+    cle = $("cle").value.trim();
+    try { localStorage.setItem("nbd-impression-cle", cle); } catch (e) {}
+    $("bloc-cle").hidden = true; tourner();
+  };
+  $("essai").onclick = function () {
+    imprimerHtml('<section class="page essai"><h1>Imprimante NBD — page d\'essai</h1><p>Si cette feuille est sortie sans fenêtre à valider, l\'impression automatique fonctionne.</p><p>' + new Date().toLocaleString("fr-BE") + '</p></section>');
+  };
+
+  tourner();
+  setInterval(tourner, PERIODE);
+  // Recharge toutes les 6 heures pour prendre les mises à jour du site.
+  setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+})();
+</script>
+</body>
+</html>

@@ -431,3 +431,29 @@ export function suiviDansReponse(d) {
                  || "";
   return { suivi: String(suivi || ""), lien: String(lien || ""), etiquette: String(etiquette || "") };
 }
+
+/**
+ * Les étiquettes d'un envoi, en images PNG A6 à 300 dpi, prêtes à imprimer.
+ *
+ * Du PNG et pas du PDF : la page d'impression du PC dédié les pose telles
+ * quelles dans une feuille HTML (4 étiquettes A6 par A4), sans lecteur PDF.
+ * Un PDF dans un cadre ne s'imprime pas en silence de façon fiable.
+ * @returns [{ parcelId, suivi, png: base64 }]
+ */
+export async function etiquettesPng(env, envoiId) {
+  const d = await appelSendcloud3(env, "/shipments/" + encodeURIComponent(envoiId), {});
+  const colis = (d && d.data && d.data.parcels) || [];
+  if (!colis.length) throw new Error("envoi " + envoiId + " sans colis chez SendCloud");
+  const sortie = [];
+  for (const c of colis) {
+    const r = await fetch(BASE3 + "/parcels/" + c.id + "/documents/label?paper_size=A6&dpi=300", {
+      headers: { authorization: autorisation(env), accept: "image/png" },
+    });
+    if (!r.ok) throw new Error("étiquette du colis " + c.id + " : HTTP " + r.status);
+    const octets = new Uint8Array(await r.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+    sortie.push({ parcelId: c.id, suivi: c.tracking_number || "", type: r.headers.get("content-type") || "image/png", png: btoa(bin) });
+  }
+  return sortie;
+}

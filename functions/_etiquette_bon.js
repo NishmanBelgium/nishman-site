@@ -28,6 +28,7 @@
 import { appel } from "./_odoo.js";
 import { creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
 import { configureSendcloud } from "./_sendcloud.js";
+import { ajouterImpression } from "./_impressions.js";
 
 const LIVRE_PAR_NBD = /\bnbd\b|main propre|retrait|enl[eè]vement/i;
 const EMBALLAGE_KG = 0.2;
@@ -134,6 +135,11 @@ export async function etiqueterBon(env, pickingId) {
     await appel(env, "stock.picking", "write", [[b.id], { carrier_tracking_ref: suivi }], {});
   }
   try { await appel(env, "stock.picking", "message_post", [[b.id]], { body: detail }); } catch (e) { /* trace facultative */ }
+
+  try {
+    await ajouterImpression(env.DB, { ref, bonId: b.id, commandeId: b.sale_id ? b.sale_id[0] : null,
+      envoiId: etiquette.envoiId, origine: "bon" });
+  } catch (e) { /* l'étiquette existe ; l'impression se relance à la main */ }
 
   return { fait: true, motif: "", suivi, colis: etiquette.colisKg.length, prix: etiquette.prix };
 }

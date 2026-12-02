@@ -354,7 +354,7 @@ export async function noterSuiviDansOdoo(env, orderId, suivi, detail, opts) {
       [[cible.id]], { body: String(detail || "").slice(0, 1000) });
   } catch (e) { /* la trace est un confort, pas une obligation */ }
 
-  return { ok: true, bon: cible.name };
+  return { ok: true, bon: cible.name, bonId: cible.id };
 }
 
 
