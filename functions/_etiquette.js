@@ -231,11 +231,16 @@ function prixOption(o) {
   return trouve ? Math.round(somme * 100) / 100 : null;
 }
 
-export async function creerEtiquetteDomicile(env, { destinataire, pays, poidsKg, reference }) {
+export async function creerEtiquetteDomicile(env, { destinataire, pays, poidsKg, reference, nbColis }) {
   if (!configureSendcloud(env)) throw new Error("clés SendCloud absentes");
   if (!(poidsKg > 0)) throw new Error("poids nul");
 
-  const colisKg = repartirColis(poidsKg);
+  // Nombre de colis imposé à la main (champ « Colis » du bon) : il prime sur
+  // le calcul, le poids est réparti également entre eux.
+  const force = Math.floor(Number(nbColis) || 0);
+  const colisKg = force > 0
+    ? Array.from({ length: Math.min(force, 20) }, () => Math.ceil((Math.max(0.1, Number(poidsKg) || 0) / Math.min(force, 20)) * 10) / 10)
+    : repartirColis(poidsKg);
   const expediteur = await adresseExpediteur(env);
   const dest = { ...destinataire, pays: String(pays || "BE").toUpperCase() };
 

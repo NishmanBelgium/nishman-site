@@ -40,6 +40,7 @@ const ETAPES = [
   "boutique",        // caisse grand public
   "reinitialisation", // lien de mot de passe oublié, envoyé par le portier
   "vigie",           // la commande d'essai horaire du site (_vigie.js)
+  "expedition",      // étiquette à la validation d'un bon Odoo (_etiquette_bon.js)
 ];
 
 /* Ce qu'on a compris de l'échec. Liste fermée elle aussi. */
