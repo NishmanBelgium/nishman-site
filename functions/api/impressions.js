@@ -101,6 +101,19 @@ export async function onRequestPost({ request, env }) {
     case "fait": await finirImpression(env.DB, id, true); return json({ ok: true });
     case "erreur": await finirImpression(env.DB, id, false, c.motif); return json({ ok: true });
     case "relancer": await relancerImpression(env.DB, id); return json({ ok: true });
+    case "suivi": {
+      // Étiquettes faites à la main (SendCloud) : on note les suivis sur le
+      // bon, et on retire le transporteur — sinon « Valider » ferait créer
+      // d'autres étiquettes par la règle Odoo, ou par le connecteur.
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const bonId = Number(c.bonId || 0);
+      const suivi = String(c.suivi || "").slice(0, 900);
+      if (!(bonId > 0) || !suivi) return erreur("bonId et suivi requis.", 400, "parametres");
+      await appel(env, "stock.picking", "write", [[bonId], { carrier_tracking_ref: suivi, carrier_id: false }], {});
+      if (c.detail) await appel(env, "stock.picking", "message_post", [[bonId]], { body: String(c.detail).slice(0, 1500) });
+      return json({ ok: true });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
