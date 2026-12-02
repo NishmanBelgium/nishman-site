@@ -287,9 +287,16 @@ async function envoyerFacture(env, factureIds, journal) {
  *      jour même ; c'est un risque qu'elle a choisi de prendre pour que
  *      toute commande payée arrive prête à préparer.
  *
- * Restent exclus : les clients dont la fiche porte un mode de livraison
- * non Sendcloud — c'est NBD qui livre (camionnette), aucune étiquette.
+ * Restent exclus : les clients que NBD livre elle-même. Ils se repèrent
+ * à un mode de livraison EXPLICITE sur la fiche — « Livraison par NBD »,
+ * ou tout mode dont le nom dit NBD, main propre, retrait ou enlèvement.
+ *
+ * Correction du 2 décembre 2026 : l'ancienne règle excluait tout mode non
+ * Sendcloud, donc les ~40 salons belges marqués « LIVRAISON BELGIQUE ».
+ * Or ce n'est qu'un PRIX de port. Dilhan : « traite tous les Belges avec
+ * une livraison par transporteur ».
  */
+const LIVRE_PAR_NBD = /\bnbd\b|main propre|retrait|enl[eè]vement/i;
 async function livraisonAssureeParNBD(env, destId) {
   if (!destId) return null;
   const dest = await appel(env, "res.partner", "read",
@@ -299,7 +306,8 @@ async function livraisonAssureeParNBD(env, destId) {
   const mc = await appel(env, "delivery.carrier", "read",
     [[mode[0]], ["name", "delivery_type"]], {});
   const type = mc && mc[0] && mc[0].delivery_type;
-  return (type && type !== "sendcloud") ? (mc[0].name || mode[1]) : null;
+  const nom = String((mc && mc[0] && mc[0].name) || mode[1] || "");
+  return (type && type !== "sendcloud" && LIVRE_PAR_NBD.test(nom)) ? nom : null;
 }
 
 async function expedierDomicile(env, p, journal) {
