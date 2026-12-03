@@ -939,6 +939,15 @@
     });
 
     $("btn-send").addEventListener("click", sendQuote);
+
+    /* DÉCEMBRE : LE CODE EST DÉJÀ DANS LE CHAMP. La publicité et la page
+       grossiste annoncent « −15 % sur votre commande » sans parler de code,
+       et le code n'était donné que dans le mailing : du 1er au 3/12, une
+       seule commande pro sur onze l'a tapé (relevé le 3/12). On pré-remplit
+       donc le champ pendant l'opération ; le serveur reste seul juge (une
+       fois par salon), et un client peut toujours effacer le code. */
+    const chpPromo = $("f-promo");
+    if (POUR_TOUS && chpPromo && !chpPromo.value) chpPromo.value = "DECEMBRE15";
     $("btn-print").addEventListener("click", () => window.print());
     $("btn-print-2").addEventListener("click", () => window.print());
   }

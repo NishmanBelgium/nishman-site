@@ -915,6 +915,23 @@
     installerPaiement(d);
     montrer("cmd-tunnel", true);
     brancher();
+
+    /* DÉCEMBRE : LA REMISE ANNONCÉE S'APPLIQUE SANS QU'ON AIT À LA TAPER.
+       La publicité et la page grossiste promettent « −15 % sur votre
+       commande » sans parler de code ; le code n'était donné que dans le
+       mailing. Du 1er au 3/12, une seule commande pro sur onze l'a tapé —
+       dont une commande de 4 088 € venue de la publicité Google (relevé le
+       3/12). On met donc DECEMBRE15 dans le champ et on l'applique, pendant
+       l'opération seulement (mêmes bornes que tauxPremiere côté serveur).
+       Le serveur reste seul juge : un salon déjà servi en décembre lit
+       pourquoi la remise ne s'applique pas, et rien n'est faussé. */
+    const champ = $("cmd-promo");
+    const t0 = Date.now();
+    const enDecembre = t0 >= Date.UTC(2026, 10, 30, 23, 0, 0) && t0 < Date.UTC(2026, 11, 31, 23, 0, 0);
+    if (enDecembre && champ && !champ.value && !(d.promo)) {
+      champ.value = "DECEMBRE15";
+      await appliquerPromo();
+    }
   }
 
   if (document.readyState === "loading") {
