@@ -319,15 +319,32 @@ export async function optionsVersPointRelais(env, { expediteur, destinataire, po
   return liste;
 }
 
+/* Mondial Relay refuse plus de 32 caractères pour « rue + numéro »
+   (S00589, 03/12 : « 1235, corniche des serres de kla madone », 36). On
+   coupe à un espace et le reste part en ligne 2, au lieu de perdre
+   l'étiquette. 32 vaut pour tous les transporteurs utilisés. */
+const RUE_MAX = 32;
+function couperRue(rue, numero) {
+  let l1 = String(rue || "").replace(/\s+/g, " ").trim();
+  const num = String(numero || "").trim();
+  const place = RUE_MAX - (num ? num.length + 1 : 0);
+  if (l1.length <= place) return { l1, l2: "" };
+  let coupe = l1.lastIndexOf(" ", place);
+  if (coupe < 8) coupe = place;
+  return { l1: l1.slice(0, coupe).trim(), l2: l1.slice(coupe).trim().slice(0, 75) };
+}
+
 function adresseV3(d) {
+  const r = couperRue(d.adresse, d.numero);
   const a = {
     name: String(d.nom || "").slice(0, 75),
-    address_line_1: String(d.adresse || "").slice(0, 75),
+    address_line_1: r.l1,
     house_number: String(d.numero || "").slice(0, 20),
     postal_code: String(d.code_postal || "").slice(0, 20),
     city: String(d.ville || "").slice(0, 75),
     country_code: String(d.pays || "BE").toUpperCase(),
   };
+  if (r.l2) a.address_line_2 = r.l2;
   if (d.email) a.email = String(d.email);
   if (d.telephone) a.phone_number = String(d.telephone);
   if (d.post_number) a.po_box = String(d.post_number);

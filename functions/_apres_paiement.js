@@ -466,7 +466,10 @@ async function expedier(env, p, journal) {
   }
 
   const rue = String(c.street || "").trim();
-  const m = rue.match(/^(.*?)[\s,]+(\d+[A-Za-z]?(?:[\/-]\d+)?)$/);
+  // Numéro en fin (« Rue X 12 ») ou en tête (« 12, rue X », habitude française).
+  const fin = rue.match(/^(.*?)[\s,]+(\d+[A-Za-z]?(?:[\/-]\d+)?)$/);
+  const tete = !fin && rue.match(/^(\d+[A-Za-z]?(?:[\/-]\d+)?)[\s,]+(.+)$/);
+  const m = fin || (tete ? [rue, tete[2], tete[1]] : null);
 
   const etiquette = await creerEtiquetteRelais(env, {
     destinataire: {
@@ -700,4 +703,16 @@ export async function poursuivre(env, db, p) {
     } catch (e2) { /* le registre est indisponible ; l'essentiel est déjà dit */ }
     return { etape, journal, fini: false, erreur: motif };
   }
+}
+
+/**
+ * Reprise de l'étiquette d'une commande payée (relais ou domicile), avec les
+ * données du paiement : l'adresse saisie et le point relais choisi. Sert à la
+ * validation d'un bon (une commande relais ne doit JAMAIS partir à domicile)
+ * et à la reprise après un échec. @returns { suivi, journal }
+ */
+export async function reexpedier(env, p) {
+  const journal = [];
+  const suivi = await expedier(env, p, journal);
+  return { suivi, journal };
 }

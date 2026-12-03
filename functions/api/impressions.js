@@ -161,6 +161,16 @@ export async function onRequestPost({ request, env }) {
       }
       return json({ ok: true, faits: faits.length });
     }
+    case "reexpedier": {
+      // Reprend l'étiquette d'une commande payée sur le site (après un échec).
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const ref = String(c.ref || "");
+      const p = await env.DB.prepare("SELECT * FROM paiements WHERE (ref = ? OR odoo_nom = ?) AND statut = 'paye' LIMIT 1").bind(ref, ref).first();
+      if (!p) return erreur("Paiement introuvable.", 404, "introuvable");
+      const { reexpedier } = await import("../_apres_paiement.js");
+      const r = await reexpedier(env, p);
+      return json({ ok: !!r.suivi, suivi: r.suivi, journal: r.journal });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,

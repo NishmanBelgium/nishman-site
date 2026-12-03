@@ -29,6 +29,7 @@ import { appel } from "./_odoo.js";
 import { creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
 import { configureSendcloud } from "./_sendcloud.js";
 import { ajouterImpression } from "./_impressions.js";
+import { reexpedier } from "./_apres_paiement.js";
 
 const LIVRE_PAR_NBD = /\bnbd\b|main propre|retrait|enl[eè]vement/i;
 const EMBALLAGE_KG = 0.2;
@@ -82,6 +83,22 @@ export async function etiqueterBon(env, pickingId) {
     return { fait: false, motif: "livraison assurée par NBD (« " + b.carrier_id[1] + " »)" };
   }
   if (!b.partner_id) return { fait: false, motif: "bon sans adresse" };
+
+  // Commande payée sur le site : on reprend SES données (point relais
+  // choisi, adresse saisie). Sans ça, une commande en point relais partirait
+  // à domicile chez DPD (S00589, 03/12).
+  if (b.sale_id && env.DB) {
+    let p = null;
+    try {
+      p = await env.DB.prepare("SELECT * FROM paiements WHERE odoo_order_id = ? AND statut = 'paye' ORDER BY cree_le DESC LIMIT 1")
+        .bind(b.sale_id[0]).first();
+    } catch (e) { p = null; }
+    if (p) {
+      const r = await reexpedier(env, p);
+      if (r.suivi) return { fait: true, motif: "", suivi: r.suivi, colis: null, prix: null, via: "paiement" };
+      return { fait: false, motif: "commande du site : " + (r.journal.map((l) => l.detail || "").join(" ; ") || "pas d'étiquette") };
+    }
+  }
 
   if (b.sale_id) {
     const so = await appel(env, "sale.order", "read", [[b.sale_id[0]], ["note"]], {});
