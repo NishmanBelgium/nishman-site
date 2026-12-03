@@ -16,6 +16,7 @@ import { configure as configureOdoo } from "../_odoo.js";
 import { listerImpressions, prendreImpression, lireImpression, finirImpression,
   relancerImpression, ajouterImpression } from "../_impressions.js";
 import { documentImpression } from "../_bon_preparation.js";
+import { rattraperSiDu, rattraper } from "../_rattrapage_etiquettes.js";
 
 function egal(a, b) {
   const x = String(a || ""), y = String(b || "");
@@ -36,7 +37,7 @@ export async function onRequestGet(ctx) {
   catch (e) { return json({ erreur: String((e && e.message) || e), pile: String((e && e.stack) || '').slice(0, 600) }, 503); }
 }
 
-async function lireGet({ request, env }) {
+async function lireGet({ request, env, waitUntil }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
@@ -93,6 +94,9 @@ async function lireGet({ request, env }) {
       return erreur(motif, 503, "document");
     }
   }
+  // La page du Dell passe toutes les 20 s : c'est l'horloge du rattrapage
+  // des étiquettes manquantes (au plus une passe toutes les 3 minutes).
+  if (typeof waitUntil === "function") { try { waitUntil(rattraperSiDu(env)); } catch (e) { /* tant pis */ } }
   const l = await listerImpressions(env.DB, u.searchParams.get("poste") || "");
   // Version du déploiement : la page du Dell se recharge seule quand elle change.
   l.version = String((env && env.CF_PAGES_COMMIT_SHA) || "").slice(0, 12);
@@ -170,6 +174,10 @@ export async function onRequestPost({ request, env }) {
       const { reexpedier } = await import("../_apres_paiement.js");
       const r = await reexpedier(env, p);
       return json({ ok: !!r.suivi, suivi: r.suivi, journal: r.journal });
+    }
+    case "rattraper": {
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      return json(await rattraper(env));
     }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.

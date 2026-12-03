@@ -20,6 +20,7 @@
 
 import { freinerIp } from "../_commun.js";
 import { veillerSiDu } from "../_vigie.js";
+import { rattraperSiDu } from "../_rattrapage_etiquettes.js";
 import {
   noterVisite, noterGeste, gesteValide, noterCampagne, campagnePropre,
   cheminPropre, sourcePropre, appareilPropre, estRobot, paysPropre,
@@ -43,7 +44,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB) return RIEN();
   /* Chaque page vue du site public peut déclencher la commande d'essai
    * de l'heure (voir _vigie.js) : c'est le passage qui sert d'horloge. */
-  if (waitUntil) { try { waitUntil(veillerSiDu(env, request)); } catch (e) { /* tant pis */ } }
+  if (waitUntil) { try { waitUntil(veillerSiDu(env, request)); waitUntil(rattraperSiDu(env)); } catch (e) { /* tant pis */ } }
 
   const ua = request.headers.get("user-agent") || "";
   if (estRobot(ua)) return RIEN();
