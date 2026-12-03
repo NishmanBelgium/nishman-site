@@ -32,17 +32,24 @@
 
   @media print {
     @page { size: A4; margin: 0; }
+    /* Bon de préparation : marges et numéro de page en pied (« Page 1 / 2 »).
+       Le bon et les étiquettes partent en deux impressions séparées : le
+       total ne compte donc que les pages du bon. */
+    @page bon {
+      size: A4; margin: 12mm 0 14mm 0;
+      @bottom-center { content: "Page " counter(page) " / " counter(pages); font: 9pt Arial, sans-serif; color: #333; }
+    }
     body { background:#fff; }
     .ecran { display:none !important; }
     #imprimer { display:block !important; }
     .page { width:210mm; page-break-after:always; break-after:page; }
     /* Le bon s'étend sur autant de pages qu'il faut : une page fixe coupait
        les lignes au-delà de ~25 articles (CMD-20261202-R78, 38 articles). */
-    .bon { height:auto; overflow:visible; }
+    .bon { height:auto; overflow:visible; page: bon; }
     .bon thead { display:table-header-group; } .bon tr { break-inside:avoid; page-break-inside:avoid; }
     .etiquettes { height:296mm; overflow:hidden; }
     .page:last-child { page-break-after:auto; break-after:auto; }
-    .bon { padding:14mm 14mm 10mm; font-size:11pt; }
+    .bon { padding:2mm 14mm 0; font-size:11pt; }
     .bon header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #000; padding-bottom:4mm; margin-bottom:5mm; }
     .bon h1 { font-size:18pt; margin:0; } .bon .ref { margin:1mm 0 0; font-size:13pt; font-weight:600; }
     .bon .date { font-size:9pt; color:#444; }
@@ -115,6 +122,22 @@
     });
   }
 
+  /* Le bon d'abord, puis les étiquettes : deux impressions, pour que le
+     « Page x / y » du bon ne compte pas les feuilles d'étiquettes. */
+  function imprimerEnDeux(html) {
+    var t = document.createElement("div"); t.innerHTML = html;
+    var bon = t.querySelector(".bon");
+    var etiq = Array.prototype.slice.call(t.querySelectorAll(".etiquettes")).map(function (e) { return e.outerHTML; }).join("");
+    // La référence de la commande en pied de chaque page : une feuille
+    // tombée de la pile retrouve son bon.
+    var refEl = bon && bon.querySelector(".ref");
+    var ref = refEl ? refEl.textContent.replace(/["\\]/g, "").trim() : "";
+    var pied = document.getElementById("pied-bon") || document.head.appendChild(Object.assign(document.createElement("style"), { id: "pied-bon" }));
+    pied.textContent = "@media print { @page bon { @bottom-center { content: \"" + ref + (ref ? "  —  " : "") + "Page \" counter(page) \" / \" counter(pages); } } }";
+    var suite = bon ? imprimerHtml(bon.outerHTML) : Promise.resolve();
+    return suite.then(function () { return etiq ? imprimerHtml(etiq) : null; });
+  }
+
   function imprimerHtml(html) {
     return new Promise(function (resolve) {
       var zone = $("imprimer");
@@ -157,7 +180,7 @@
       return api("GET", "&doc=" + t.id).then(function (r) {
         if (!r.ok) return r.json().then(function (e) { throw new Error(e.erreur || ("HTTP " + r.status)); });
         return r.text();
-      }).then(imprimerHtml).then(function () {
+      }).then(imprimerEnDeux).then(function () {
         return api("POST", "", { id: t.id, action: "fait" });
       }).catch(function (e) {
         return api("POST", "", { id: t.id, action: "erreur", motif: String(e && e.message || e) });
