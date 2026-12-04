@@ -55,7 +55,7 @@ export async function carte(db, f = {}) {
     "SELECT s.id, s.nom, s.lat, s.lng, s.zone, s.bassin, s.ville, s.statut, s.etape, s.interet, " +
     "s.dernier_achat, s.ca12, s.origine, s.suivi_par, v.relance, v.statut AS passage, v.le AS passe_le " +
     "FROM carnet_salons s LEFT JOIN carnet_visites v ON v.salon = s.id " +
-    "WHERE s.archive_le IS NULL AND s.lat IS NOT NULL AND s.lng IS NOT NULL " +
+    "WHERE s.archive_le IS NULL AND s.exclu_le IS NULL AND s.lat IS NOT NULL AND s.lng IS NOT NULL " +
     "AND s.statut NOT IN ('ne_plus', 'ferme')" + filtre
   );
   const r = await (regions.length ? req.bind(f.membre || "-", ...regions) : req).all();

@@ -24,6 +24,7 @@ import * as planning from "../_carnet_planning.js";
 import * as tournees from "../_carnet_tournees.js";
 import * as notifs from "../_carnet_notifs.js";
 import * as odoo from "../_carnet_odoo.js";
+import * as nettoyage from "../_carnet_nettoyage.js";
 import { regionsDuMembre } from "../_carnet_regions.js";
 
 /** La table des codes postaux (servie avec le carnet), lue une fois par
@@ -49,7 +50,7 @@ async function estDirection(membre, request, env) {
 }
 function interdit() { return json({ ok: false, raison: "direction" }, 403); }
 function rendre(r) {
-  if (r && r.erreur) return erreur(r.erreur, r.statut || 400, "carnet");
+  if (r && r.erreur) return erreur(r.erreur, r.statut || 400, "carnet", r.proprietaire ? { proprietaire: r.proprietaire } : null);
   return json({ ok: true, ...r });
 }
 
@@ -115,18 +116,21 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
 
   if (partie === "carte") {
-    /* Un commercial voit sa région (et les salons qu'on lui a confiés) ;
-     * la direction voit tout, ou la région qu'elle demande. Un commercial
-     * sans région voit tout, le temps que la direction lui en attribue une. */
-    const direction = await estDirection(membre, request, env);
-    const regions = direction ? regionsDuMembre(texte(url.searchParams.get("region"), 60))
-      : regionsDuMembre(membre.secteur);
+    /* Depuis le 4/12/2026, tout le monde prospecte partout : la région n'est
+     * plus qu'un filtre, choisi par chacun sur la carte. */
+    const regions = regionsDuMembre(texte(url.searchParams.get("region"), 60));
     return json({ ok: true, region: regions.join(" | ") || null,
                   salons: await tournees.carte(env.DB, regions.length ? { regions, membre: membre.id } : {}),
                   heure: new Date().toISOString() });
   }
 
   if (partie === "notifs") return json({ ok: true, notifs: await notifs.lire(env.DB, membre.id) });
+
+  /* Les doublons probables : la direction tranche, rien n'est fusionné seul. */
+  if (partie === "doublons") {
+    if (!(await estDirection(membre, request, env))) return interdit();
+    return json({ ok: true, doublons: await nettoyage.doublons(env.DB, Number(url.searchParams.get("limite")) || 200) });
+  }
 
   if (partie === "salon-odoo") {
     const s = await env.DB.prepare("SELECT id, odoo_id FROM carnet_salons WHERE id = ?1")
@@ -141,16 +145,18 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
 
   if (partie === "salons") {
-    if (url.searchParams.get("vue") === "retires" && !(await estDirection(membre, request, env))) {
+    const vueS = url.searchParams.get("vue");
+    if ((vueS === "retires" || vueS === "aattribuer") && !(await estDirection(membre, request, env))) {
       return json({ ok: false, raison: "direction" }, 403);
     }
     return json({ ok: true, salons: await salons.chercher(env.DB, {
       q: url.searchParams.get("q"), statut: url.searchParams.get("statut"),
       secteur: url.searchParams.get("secteur"), limite: url.searchParams.get("limite"),
       vue: url.searchParams.get("vue"), membre: membre.id,
-      /* À trier : chacun sa région, la direction tout. */
-      regions: url.searchParams.get("vue") === "atrier" && !(await estDirection(membre, request, env))
-        ? regionsDuMembre(membre.secteur) : undefined,
+      /* À trier : un commercial trie les salons libres et les siens ; la direction tout. */
+      libresOuMiens: url.searchParams.get("vue") === "atrier" && !(await estDirection(membre, request, env)),
+      region: url.searchParams.get("region") || undefined,
+      manque: url.searchParams.get("manque") || undefined,
     }) });
   }
 
@@ -184,7 +190,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   /* Les relances dues (aujourd'hui ou en retard), avec le nom du salon :
    * l'écran « Aujourd'hui » les montre même hors du secteur chargé. */
   const aujourdhui = new Date().toISOString().slice(0, 10);
-  const [visites, ajouts, membres, relances] = await Promise.all([
+  const [visites, ajouts, membres, relances, proprio] = await Promise.all([
     env.DB.prepare(
       "SELECT salon, statut, note, relance, par, le FROM carnet_visites"
     ).all(),
@@ -198,6 +204,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       "WHERE v.relance <> '' AND v.relance IS NOT NULL AND v.relance <= ?1 AND s.archive_le IS NULL " +
       "ORDER BY v.relance LIMIT 200"
     ).bind(aujourdhui).all(),
+    env.DB.prepare("SELECT id, suivi_par FROM carnet_salons WHERE suivi_par IS NOT NULL AND archive_le IS NULL").all(),
   ]);
 
   /* Indexés par identifiant, jamais par code : le code ouvre la porte et
@@ -215,20 +222,18 @@ export async function onRequestGet({ request, env, waitUntil }) {
                     couleur: m.couleur || "", actif: Number(m.actif) === 1 };
   }
 
-  /* Un client sans commande que personne ne suit va au commercial de sa
-   * région, s'il n'y en a qu'un ; sinon il reste à l'équipe. */
-  const commerciauxDe = {};
-  for (const m of (membres && membres.results) || []) {
-    if (Number(m.actif) !== 1 || (m.poste || "commercial") !== "commercial") continue;
-    for (const r of regionsDuMembre(m.secteur)) (commerciauxDe[r] = commerciauxDe[r] || []).push(m.id);
-  }
-  const chargeDe = (d) => d.suivi_par || ((commerciauxDe[d.secteur] || []).length === 1 ? commerciauxDe[d.secteur][0] : null);
+  /* Un client sans commande va chez son propriétaire ; sans propriétaire,
+   * il attend dans « À attribuer » chez la direction (plus de régions). */
+  const chargeDe = (d) => d.suivi_par || null;
+  const proprietaires = {};
+  for (const p of (proprio && proprio.results) || []) proprietaires[p.id] = p.suivi_par;
 
   return json({
     ok: true,
     moi: { id: membre.id, nom: membre.nom, secteur: membre.secteur, poste: membre.poste,
            direction: await estDirection(membre, request, env) },
     membres: parId,
+    proprietaires,
     visites: (visites && visites.results) || [],
     ajouts,
     relances: ((relances && relances.results) || []).concat(
@@ -337,9 +342,15 @@ export async function onRequestPost({ request, env }) {
   if (action === "visite") {
     const salon = texte(corps.salon, 80);
     if (!salon) return erreur("Salon manquant.", 400, "salon");
+    /* Le suivi d'un salon appartient à son propriétaire (et à la direction).
+     * Un commercial qui note la première visite d'un salon libre le prend. */
+    const direction = await estDirection(membre, request, env);
+    const fiche = await env.DB.prepare("SELECT id, suivi_par FROM carnet_salons WHERE id = ?1").bind(salon).first();
+    if (fiche && !salons.peutSuivre(fiche, membre.id, direction)) return rendre(await salons.refusProprietaire(env.DB, fiche));
+    if (fiche && !fiche.suivi_par && !direction) await salons.prendre(env.DB, salon, membre.id, "première visite");
     const statut = STATUTS.indexOf(String(corps.statut || "")) >= 0 ? String(corps.statut || "") : "";
     const note = texte(corps.note, 2000);
-    /* Après une visite sans date choisie : rappel 48 heures plus tard. */
+    /* Après une visite sans date choisie : rappel RELANCE_JOURS plus tard. */
     const relance = salons.relanceApresPassage(statut, texte(corps.relance, 10), String(corps.canal || ""));
     await env.DB.batch([
       env.DB.prepare(
@@ -358,8 +369,26 @@ export async function onRequestPost({ request, env }) {
   if (action === "ajout") {
     return rendre(await salons.ajouter(env.DB, corps, membre.id, { chargerTable: chargeurCp(request, env) }));
   }
-  if (action === "salon-modif") return rendre(await salons.modifier(env.DB, corps, membre.id));
-  if (action === "salon-suivi") return rendre(await salons.suivre(env.DB, corps, membre.id));
+  if (action === "salon-modif") {
+    return rendre(await salons.modifier(env.DB, corps, membre.id, await estDirection(membre, request, env)));
+  }
+  /* Le propriétaire (4/12/2026) : se prendre un salon libre, le rendre avec
+   * un motif ; attribuer ou transférer, c'est la direction. */
+  if (action === "salon-prendre") return rendre(await salons.prendre(env.DB, texte(corps.id, 80), membre.id));
+  if (action === "salon-rendre") {
+    return rendre(await salons.rendreSalon(env.DB, corps, membre.id, await estDirection(membre, request, env)));
+  }
+  /* Le nettoyage (4/12/2026) : direction seulement. */
+  if (action === "salon-fusion" || action === "pas-doublon" || action === "salons-lot") {
+    if (!(await estDirection(membre, request, env))) return interdit();
+    if (action === "salon-fusion") return rendre(await nettoyage.fusionner(env.DB, corps, membre.id));
+    if (action === "pas-doublon") return rendre(await nettoyage.pasDoublon(env.DB, corps, membre.id));
+    return rendre(await nettoyage.lot(env.DB, corps, membre.id));
+  }
+  if (action === "salon-suivi") {
+    if (!(await estDirection(membre, request, env))) return interdit();
+    return rendre(await salons.transferer(env.DB, corps, membre.id));
+  }
   if (action === "avis-lus") return rendre(await notifs.marquerLus(env.DB, membre.id, corps.ids));
   if (action === "odoo-relier") {
     if (!(await estDirection(membre, request, env))) return interdit();
@@ -369,7 +398,7 @@ export async function onRequestPost({ request, env }) {
   if (action === "retrait") {
     const id = texte(corps.id, 80);
     if (!id) return erreur("Identifiant manquant.", 400, "id");
-    return rendre(await salons.archiver(env.DB, id, membre.id, corps.motif));
+    return rendre(await salons.archiver(env.DB, id, membre.id, corps.motif, await estDirection(membre, request, env)));
   }
   if (action === "salon-remettre") {
     return rendre(await salons.remettre(env.DB, texte(corps.id, 80), membre.id,

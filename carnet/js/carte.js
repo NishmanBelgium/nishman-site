@@ -79,6 +79,30 @@
     const h = Math.sin((b.y - a.y) * r / 2) ** 2 + Math.cos(a.y * r) * Math.cos(b.y * r) * Math.sin((b.x - a.x) * r / 2) ** 2;
     return 12742 * Math.asin(Math.sqrt(h)) * 1.3;
   }
+  /* Le propriétaire (4/12/2026) : chacun voit tout, mais ne démarche que
+   * ses salons et les salons libres ; la direction, tout. */
+  let filtreProprio = lire("carnet.carte.proprio", "");
+  function aMoiOuLibre(s) { return !s.sp || s.sp === etat.moi.id || !!etat.moi.direction; }
+  function passeProprio(s) {
+    if (!filtreProprio) return true;
+    if (filtreProprio === "libres") return !s.sp;
+    if (filtreProprio === "miens") return s.sp === etat.moi.id;
+    return s.sp === filtreProprio;
+  }
+  function choixProprio(p) {
+    const s = document.createElement("select");
+    const opts = [["", "Tous les salons"], ["miens", "Mes salons"], ["libres", "Salons libres (non attribués)"]];
+    for (const id of Object.keys(etat.membres || {})) {
+      const m = etat.membres[id];
+      if (m.actif && id !== etat.moi.id) opts.push([id, "Salons de " + m.nom]);
+    }
+    for (const [v, t] of opts) {
+      const o = document.createElement("option"); o.value = v; o.textContent = t;
+      if (v === filtreProprio) o.selected = true; s.appendChild(o);
+    }
+    s.addEventListener("change", () => { filtreProprio = s.value; ecrire("carnet.carte.proprio", filtreProprio); dessinerPoints(); });
+    p.appendChild(s);
+  }
   function categorie(s, jour) {
     jour = jour || jourLocal();
     if (s.r && s.r <= jour) return "rappel";
@@ -102,8 +126,7 @@
   function lienWaze(p) { return "https://waze.com/ul?ll=" + p.y.toFixed(5) + "," + p.x.toFixed(5) + "&navigate=yes"; }
 
   /* ---------- les données ---------- */
-  /* La carte d'un commercial ne montre que sa région (le serveur filtre) ;
-   * la direction choisit la région à regarder, ou tout. */
+  /* Chacun choisit la région à regarder, ou tout (4/12/2026). */
   let regionVue = lire("carnet.carte.region", "");
   let regionsConnues = null;
   async function chargerSalons(forcer) {
@@ -201,6 +224,8 @@
     const cand = [];
     for (const s of (salons && salons.salons) || []) {
       if (!rdvIds.has(s.i) && !dansLaSelection(s)) continue;
+      /* Les salons d'un autre commercial ne se démarchent pas (4/12/2026). */
+      if (!rdvIds.has(s.i) && !aMoiOuLibre(s)) continue;
       const p = priorite(s, jour, rdvIds);
       if (p) cand.push({ s, p: p.p, raison: p.raison });
     }
@@ -351,6 +376,7 @@
     for (const s of (salons && salons.salons) || []) {
       const c = categorie(s, jour);
       if (!filtres[c]) continue;
+      if (!passeProprio(s)) continue;
       f.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.x, s.y] },
                properties: { i: s.i, c, sel: !sel || dansLaSelection(s) } });
     }
@@ -463,10 +489,10 @@
       listeArrets(p, mienne.map((i) => parId[i]).filter(Boolean).map((s) => ({ s, raison: null })), false);
       boutonsNavigation(p, mienne.map((i) => parId[i]).filter(Boolean));
     }
-    if (etat.moi.direction) choixRegion(p);
-    else p.appendChild(el2("div", "sous-titre", salons && salons.region
-      ? (salons.region.indexOf("|") >= 0 ? "Tes régions : " : "Ta région : ") + window.nomRegion(salons.region) + " · " + ((salons.salons || []).length) + " salons"
-      : "Aucune région ne t'est encore attribuée : tu vois tous les salons."));
+    /* Depuis le 4/12/2026 chacun prospecte partout : la région et le
+     * propriétaire ne sont que des filtres. */
+    choixRegion(p);
+    choixProprio(p);
     const b = el2("button", "bouton", mienne.length ? "Préparer une autre tournée" : "Préparer ma tournée");
     b.addEventListener("click", () => { etat3 = "zones"; if (!choix.jour) choix.jour = jour; dessinerPanneau(); });
     p.appendChild(b);
@@ -499,7 +525,7 @@
     const a = arbre();
     /* En un geste : toute la région affichée. */
     if (salons && (salons.region || regionVue)) {
-      const tout = el2("button", "bouton leger", "Toute " + (etat.moi.direction ? "la région " + window.nomRegion(salons.region || regionVue) : (String(salons.region).indexOf("|") >= 0 ? "ma zone" : "ma région")));
+      const tout = el2("button", "bouton leger", "Toute la région " + window.nomRegion(salons.region || regionVue));
       tout.addEventListener("click", () => { choix.zones = Object.keys(a); panneauZonesRafraichir(); });
       p.appendChild(tout);
     }

@@ -94,7 +94,7 @@ const essais = {
     assert.equal(r.statut, 200);
     const v = await db.prepare("SELECT statut, par FROM carnet_visites WHERE salon = 'sa03'").first();
     assert.deepEqual(v, { statut: "rl", par: "maaaaaaaaaaaa" });
-    const j = await db.prepare("SELECT objet, objet_id, action FROM carnet_journal WHERE salon = 'sa03'").first();
+    const j = await db.prepare("SELECT objet, objet_id, action FROM carnet_journal WHERE salon = 'sa03' AND action = 'visite'").first();
     assert.deepEqual(j, { objet: "salon", objet_id: "sa03", action: "visite" });
     const a = await post(env, { action: "ajout", nom: "Nouveau", adresse: "Rue 5", cp: "7000", ville: "Mons", tel: "", secteur: "S1" }, c);
     assert.equal(a.statut, 200);

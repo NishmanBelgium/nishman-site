@@ -20,7 +20,7 @@
 
 import { noter } from "./_carnet_journal.js";
 import { texte } from "./_carnet.js";
-import { regionDe, lieuDuCp, ecarter, regionsDuMembre } from "./_carnet_regions.js";
+import { regionDe, lieuDuCp, ecarter } from "./_carnet_regions.js";
 import { prevenir } from "./_carnet_notifs.js";
 
 export const STATUTS_SALON = ["client", "prospect", "ne_plus", "ferme"];
@@ -109,13 +109,14 @@ export async function ajouter(db, corps, par, opts = {}) {
     notes: texte(corps.notes, 4000), statut, secteur: region,
   };
 
-  /* Qui prévenir : les commerciaux actifs de la région, sinon la direction. */
+  /* Qui prévenir (cahier des charges du 4/12/2026 : plus de régions
+   * attribuées) : un salon sans propriétaire va à la direction, qui
+   * l'attribue ; celui qu'on prend soi-même ne prévient personne. */
   const membres = await db.prepare(
     "SELECT id, nom, poste, secteur FROM carnet_membres WHERE actif = 1 AND archive_le IS NULL AND id IS NOT NULL"
   ).all();
   const tous = (membres && membres.results) || [];
-  let cibles = region ? tous.filter((m) => regionsDuMembre(m.secteur).indexOf(region) >= 0 && m.id !== par) : [];
-  if (!cibles.length) cibles = tous.filter((m) => m.poste === "direction" && m.id !== par);
+  const cibles = suiviPar ? [] : tous.filter((m) => m.poste === "direction" && m.id !== par);
 
   const lignes = [
     db.prepare(
@@ -130,18 +131,80 @@ export async function ajouter(db, corps, par, opts = {}) {
   ];
   for (const m of cibles) {
     lignes.push(prevenir(db, m.id, "nouveau-salon", id, par,
-      (statut === "client" ? "Nouveau client" : "Nouveau salon") + " dans " + (region ? "ta région" : "une zone sans commercial")));
+      (statut === "client" ? "Nouveau client" : "Nouveau salon") + " à attribuer"));
   }
   await db.batch(lignes);
   return { id, region, zone: lieu ? lieu.zone : null, place: !!lieu, prevenus: cibles.map((m) => m.nom) };
 }
 
-/**
- * Confier un salon à un membre (ou le libérer avec membre_id vide).
- * Tout membre peut le faire : c'est le commercial qui démarche qui sait
- * qu'il s'en occupe. Le membre à qui on le confie est prévenu.
- */
-export async function suivre(db, corps, par) {
+/* ---------- Le propriétaire d'un salon (cahier des charges du 4/12/2026) ----------
+ * Chaque salon a au plus UN propriétaire (colonne suivi_par) : le commercial
+ * qui l'a développé. Lui seul — et la direction — note les visites, les
+ * relances et l'étape. Les autres consultent la fiche et peuvent corriger
+ * ses coordonnées (un numéro faux se signale par celui qui le voit).
+ * Les régions ne servent plus qu'à filtrer. */
+
+/** Peut-il gérer le suivi de ce salon ? Libre = oui pour tous. */
+export function peutSuivre(salon, membreId, direction) {
+  return !!direction || !salon || !salon.suivi_par || salon.suivi_par === membreId;
+}
+
+async function nomMembre(db, id) {
+  const m = id ? await db.prepare("SELECT nom FROM carnet_membres WHERE id = ?1").bind(id).first() : null;
+  return (m && m.nom) || "";
+}
+
+/** Le refus à rendre quand le salon est à quelqu'un d'autre. */
+export async function refusProprietaire(db, salon) {
+  return { erreur: "Ce salon est suivi par " + (await nomMembre(db, salon.suivi_par) || "un autre commercial") +
+    ". Tu peux consulter sa fiche ; seule la direction peut le transférer.",
+    statut: 403, proprietaire: await nomMembre(db, salon.suivi_par) };
+}
+
+async function directions(db, sauf) {
+  const r = await db.prepare(
+    "SELECT id FROM carnet_membres WHERE actif = 1 AND archive_le IS NULL AND poste = 'direction' AND id IS NOT NULL"
+  ).all();
+  return ((r && r.results) || []).map((m) => m.id).filter((id) => id !== sauf);
+}
+
+/** « Je prends ce salon » : seulement s'il est libre. */
+export async function prendre(db, id, par, motif = "prise") {
+  const avant = await db.prepare("SELECT id, suivi_par FROM carnet_salons WHERE id = ?1").bind(String(id || "")).first();
+  if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  if (avant.suivi_par === par) return { ok: true, deja: true };
+  if (avant.suivi_par) { const r = await refusProprietaire(db, avant); return { ...r, statut: 409 }; }
+  const maintenant = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE carnet_salons SET suivi_par = ?2, suivi_le = ?3, maj = ?3 WHERE id = ?1 AND suivi_par IS NULL")
+      .bind(avant.id, par, maintenant),
+    noter(db, par, "salon", avant.id, "prise", { suivi_par: null }, { suivi_par: par, comment: motif }),
+  ]);
+  return { ok: true };
+}
+
+/** « Rendre ce salon » : le propriétaire le libère, avec un motif ; la
+ *  direction est prévenue pour le réattribuer. */
+export async function rendreSalon(db, corps, par, direction) {
+  const avant = await db.prepare("SELECT id, suivi_par FROM carnet_salons WHERE id = ?1").bind(String(corps.id || "")).first();
+  if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  if (!avant.suivi_par) return { ok: true, deja: true };
+  if (!direction && avant.suivi_par !== par) return refusProprietaire(db, avant);
+  const motif = texte(corps.motif, 200);
+  if (!motif) return { erreur: "Dis en quelques mots pourquoi tu le rends.", statut: 400 };
+  const maintenant = new Date().toISOString();
+  const lignes = [
+    db.prepare("UPDATE carnet_salons SET suivi_par = NULL, suivi_le = NULL, maj = ?2 WHERE id = ?1").bind(avant.id, maintenant),
+    noter(db, par, "salon", avant.id, "rendu", { suivi_par: avant.suivi_par }, { suivi_par: null, motif }),
+  ];
+  for (const d of await directions(db, par)) lignes.push(prevenir(db, d, "rendu", avant.id, par, "Salon rendu, à réattribuer : " + motif));
+  await db.batch(lignes);
+  return { ok: true };
+}
+
+/** Transférer (ou attribuer, ou libérer) : la direction seule. Le journal
+ *  garde l'ancien et le nouveau propriétaire ; les deux sont prévenus. */
+export async function transferer(db, corps, par) {
   const avant = await db.prepare("SELECT id, nom, suivi_par FROM carnet_salons WHERE id = ?1").bind(String(corps.id || "")).first();
   if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
   const cible = texte(corps.membre_id, 20) || null;
@@ -154,16 +217,20 @@ export async function suivre(db, corps, par) {
   const lignes = [
     db.prepare("UPDATE carnet_salons SET suivi_par = ?2, suivi_le = ?3, maj = ?3 WHERE id = ?1")
       .bind(avant.id, cible, cible ? maintenant : null),
-    noter(db, par, "salon", avant.id, "suivi", { suivi_par: avant.suivi_par || null }, { suivi_par: cible }),
+    noter(db, par, "salon", avant.id, avant.suivi_par ? "transfert" : "attribution",
+          { suivi_par: avant.suivi_par || null }, { suivi_par: cible }),
   ];
   if (cible && cible !== par) lignes.push(prevenir(db, cible, "confie", avant.id, par, "Salon qui t'est confié"));
+  if (avant.suivi_par && avant.suivi_par !== par && avant.suivi_par !== cible) {
+    lignes.push(prevenir(db, avant.suivi_par, "retire", avant.id, par, "Salon transféré à un autre commercial"));
+  }
   await db.batch(lignes);
   return { ok: true };
 }
 
 /* ---------- Les rappels qui se posent tout seuls ----------
  * 1. Après une visite sur place (« vu, à suivre » ou « à relancer ») sans
- *    date choisie : rappel 48 heures plus tard, pour savoir comment la
+ *    date choisie : rappel RELANCE_JOURS plus tard, pour savoir comment la
  *    visite a été reçue, ce qu'ils pensent de l'échantillon, s'ils veulent
  *    commander. Jamais un dimanche : on décale au lundi.
  * 2. Un client sans commande depuis DORMANT_JOURS entre dans les rappels,
@@ -173,9 +240,13 @@ export async function suivre(db, corps, par) {
 export const DORMANT_JOURS = 45;
 export const CALME_JOURS = 21;
 
-export function dansDeuxJours(jour) {
+/** Le délai de la relance automatique : 3 jours (cahier des charges du
+ *  4/12/2026 ; c'était 2 jours depuis le 1/12). */
+export const RELANCE_JOURS = 3;
+
+export function jourDeRelance(jour) {
   const d = new Date(String(jour).slice(0, 10) + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + 2);
+  d.setUTCDate(d.getUTCDate() + RELANCE_JOURS);
   if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
@@ -185,7 +256,7 @@ export function dansDeuxJours(jour) {
 export function relanceApresPassage(statut, relance, canal, aujourdhui) {
   if (relance) return relance;
   if (canal === "appel") return "";
-  if (statut === "vu" || statut === "rl") return dansDeuxJours(aujourdhui || new Date().toISOString().slice(0, 10));
+  if (statut === "vu" || statut === "rl") return jourDeRelance(aujourdhui || new Date().toISOString().slice(0, 10));
   return "";
 }
 
@@ -221,11 +292,12 @@ export const MOTIFS_RETRAIT = {
 };
 
 /** « Retirer » range le salon : il sort des listes, son histoire reste. */
-export async function archiver(db, id, par, motif) {
+export async function archiver(db, id, par, motif, direction) {
   const m = motif ? String(motif) : "";
   if (m && !MOTIFS_RETRAIT[m]) return { erreur: "Motif inconnu.", statut: 400 };
-  const avant = await db.prepare("SELECT id, nom, archive_le FROM carnet_salons WHERE id = ?1").bind(String(id)).first();
+  const avant = await db.prepare("SELECT id, nom, archive_le, suivi_par FROM carnet_salons WHERE id = ?1").bind(String(id)).first();
   if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  if (!peutSuivre(avant, par, direction)) return refusProprietaire(db, avant);
   const maintenant = new Date().toISOString();
   await db.batch([
     db.prepare("UPDATE carnet_salons SET archive_le = ?2, archive_motif = ?3, archive_par = ?4, maj = ?2 WHERE id = ?1")
@@ -265,6 +337,9 @@ export async function garder(db, id, par) {
   return { ok: true };
 }
 
+/** L'ancien nom, gardé pour le planning et les essais. */
+export const dansDeuxJours = jourDeRelance;
+
 /** Les ajouts du terrain encore en place — le format de l'ancienne page. */
 export async function ajoutsTerrain(db) {
   const r = await db.prepare(
@@ -299,6 +374,15 @@ export async function chercher(db, f = {}) {
   }
   if (f.statut && STATUTS_SALON.indexOf(f.statut) >= 0) cond.push("s.statut = " + v(f.statut));
   if (f.secteur) cond.push("s.secteur = " + v(texte(f.secteur, 60)));
+  if (f.region) cond.push("s.secteur = " + v(texte(f.region, 60)));
+  /* Les fiches à compléter. */
+  const MANQUES = {
+    tel: "(s.tel IS NULL OR s.tel = '')",
+    position: "s.lat IS NULL",
+    proprietaire: "s.suivi_par IS NULL",
+    etape: "(s.etape IS NULL OR s.etape = '') AND s.statut <> 'client'",
+  };
+  if (f.manque && MANQUES[f.manque]) cond.push(MANQUES[f.manque]);
   /* Les vues de rappel. */
   if (f.vue === "arappeler") {
     /* Les rappels dus, puis les clients sans commande depuis longtemps. */
@@ -330,12 +414,14 @@ export async function chercher(db, f = {}) {
     /* Les contacts IMPORTÉS (anciens CRM, leads de la pub) que personne n'a
      * jamais travaillés : aucune note, aucun passage, pas encore gardés.
      * Un commercial trie sa région ; la direction trie tout. */
-    cond.push("s.origine IN ('crm-2026', 'leads-meta') AND s.statut <> 'client' AND s.trie_le IS NULL " +
+    cond.push("s.origine IN ('crm-2026', 'leads-meta') AND s.statut <> 'client' AND s.trie_le IS NULL AND s.exclu_le IS NULL " +
       "AND NOT EXISTS (SELECT 1 FROM carnet_visites tv WHERE tv.salon = s.id)");
-    if (Array.isArray(f.regions)) {
-      cond.push(f.regions.length ? "s.secteur IN (" + f.regions.map((x) => v(x)).join(", ") + ")" : "0");
-    }
+    if (f.libresOuMiens) cond.push("(s.suivi_par IS NULL OR s.suivi_par = " + v(texte(f.membre, 20) || "-") + ")");
     ordre = "s.origine, s.secteur, s.nom";
+  } else if (f.vue === "aattribuer") {
+    /* Direction : les clients sans propriétaire, les plus gros d'abord. */
+    cond.push("s.statut = 'client' AND s.suivi_par IS NULL");
+    ordre = "s.ca12 DESC, s.dernier_achat DESC, s.nom";
   } else if (f.vue === "retires") {
     extra = ", s.archive_le, s.archive_motif, s.archive_par";
     ordre = "s.archive_le DESC";
@@ -354,9 +440,13 @@ export async function chercher(db, f = {}) {
  * journal, avec l'avant et l'après. Passer à l'étape 6 ou 7 fait du salon
  * un client.
  */
-export async function modifier(db, corps, par) {
+export async function modifier(db, corps, par, direction) {
   const avant = await db.prepare("SELECT * FROM carnet_salons WHERE id = ?1").bind(String(corps.id || "")).first();
   if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
+  /* Les coordonnées se corrigent par tous ; le suivi, par son propriétaire. */
+  const suivi = ["etape", "interet", "statut"].some((k) => k in corps && corps[k] !== undefined &&
+    String(corps[k] == null ? "" : corps[k]) !== String(avant[k] == null ? "" : (k === "interet" ? Math.round(avant[k]) : avant[k])));
+  if (suivi && !peutSuivre(avant, par, direction)) return refusProprietaire(db, avant);
   const c = {};
   for (const [k, max] of [["nom", 120], ["adresse", 160], ["cp", 12], ["ville", 80], ["tel", 40], ["email", 120],
                            ["site", 200], ["instagram", 120], ["contact", 120], ["marques", 200], ["notes", 4000]]) {
@@ -389,10 +479,12 @@ export async function modifier(db, corps, par) {
 export async function fiche(db, id) {
   const s = await db.prepare("SELECT * FROM carnet_salons WHERE id = ?1").bind(String(id || "")).first();
   if (!s) return null;
+  /* L'historique d'une fiche comprend celui des fiches qu'on y a fusionnées. */
   const [h, etat] = await Promise.all([
     db.prepare(
       "SELECT id, par, le, action, statut, note, apres FROM carnet_journal " +
-      "WHERE objet = 'salon' AND objet_id = ?1 ORDER BY le DESC, id DESC LIMIT 100"
+      "WHERE objet = 'salon' AND (objet_id = ?1 OR objet_id IN (SELECT id FROM carnet_salons WHERE fusionne_dans = ?1)) " +
+      "ORDER BY le DESC, id DESC LIMIT 100"
     ).bind(s.id).all(),
     db.prepare("SELECT statut, note, relance, par, le FROM carnet_visites WHERE salon = ?1").bind(s.id).first(),
   ]);

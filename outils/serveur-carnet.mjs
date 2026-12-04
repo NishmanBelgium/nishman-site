@@ -4,7 +4,8 @@
 
        node outils/serveur-carnet.mjs            → http://localhost:8787/carnet/
 
-   Codes d'essai : 900001 (direction), 900002 (commercial), 900003 (dépôt).
+   Codes d'essai : 900001 (direction), 900002 (commercial), 900003 (dépôt),
+   900004 (un autre commercial, propriétaire de « Barbier Essai Deux »).
    Aucun salon réel : trois salons inventés, dans un secteur inventé.
    ========================================================================== */
 
@@ -55,6 +56,15 @@ await db.batch([
 ]);
 await db.prepare(modules["_carnet_regions.js"].sqlRecalcul()).run();
 await db.prepare("UPDATE carnet_salons SET dernier_achat = '2026-09-01', nb_commandes = 2 WHERE id = 'se06'").run();
+/* Le propriétaire (4/12/2026) : un autre commercial possède se02 ; se09 est
+ * un doublon de se01 (même téléphone, écrit autrement). */
+await db.batch([
+  db.prepare("INSERT INTO carnet_membres (code, nom, secteur, actif, id, poste, couleur) VALUES " +
+    "('900004','Autre Commercial','',1,'m000000000004','commercial','#3FA7E0')"),
+  db.prepare("UPDATE carnet_salons SET suivi_par = 'm000000000004', suivi_le = '2026-12-01' WHERE id = 'se02'"),
+  db.prepare("INSERT INTO carnet_salons (id, nom, cp, ville, tel, lat, lng, zone, bassin, statut, origine) VALUES " +
+    "('se09','Salon Essai 1','7000','Mons','0470/00.00.01',50.4547,3.9522,'BE · Hainaut','Mons','prospect','crm-2026')"),
+]);
 const { readFile } = await import("node:fs/promises");
 const env = { DB: db, ASSETS: { fetch: async (r) => new Response(await readFile(new URL("../carnet/donnees/cp.json", import.meta.url))) } };
 

@@ -84,23 +84,23 @@ const essais = {
     assert.deepEqual(r.map((x) => x.secteur), ["S2 Charleroi & Namur", "S1 Hainaut Ouest", "S5 Nord & Pas-de-Calais"]);
   },
 
-  async ajout_place_et_previent_la_region() {
+  async ajout_place_et_ne_previent_plus_la_region() {
     const { db, env, c } = await monde();
-    /* Code postal déjà connu de la base (7000, Mons) : Hainaut Ouest. Ajouté
-     * par la direction : le commercial de Hainaut Ouest est prévenu. */
+    /* Code postal déjà connu de la base (7000, Mons) : Hainaut Ouest, comme
+     * filtre. Depuis le 4/12/2026 la région ne prévient plus personne :
+     * ajouté par la direction sans propriétaire, il attend « À attribuer ». */
     const a = await post(env, { action: "ajout", nom: "Barber Neuf", cp: "7000", ville: "Mons", statut: "client" }, c[DIR]);
     assert.equal(a.statut, 200, JSON.stringify(a.d));
     assert.equal(a.d.region, "S1 Hainaut Ouest");
-    assert.deepEqual(a.d.prevenus, ["Ho"]);
+    assert.deepEqual(a.d.prevenus, []);
     const s = await db.prepare("SELECT zone, bassin, lat, statut, secteur, origine FROM carnet_salons WHERE id = ?1").bind(a.d.id).first();
     assert.equal(s.zone, "BE · Hainaut"); assert.equal(s.bassin, "Mons"); assert.ok(s.lat);
     assert.equal(s.statut, "client"); assert.equal(s.origine, "terrain");
-    assert.equal((await get(env, "/api/carnet?partie=etat", c[HO])).d.avis, 1);
-    assert.equal((await get(env, "/api/carnet?partie=etat", c[CN])).d.avis, 0);
-    /* Ajouté par le commercial de la région lui-même : personne d'autre que
-     * lui dans la région, donc la direction est prévenue. */
+    assert.equal((await get(env, "/api/carnet?partie=etat", c[HO])).d.avis, 0);
+    assert.equal((await get(env, "/api/carnet?partie=salons&vue=aattribuer", c[DIR])).d.salons.some((x) => x.id === a.d.id), true);
+    /* Pris d'emblée par celui qui l'ajoute : personne à prévenir. */
     const b = await post(env, { action: "ajout", nom: "Autre", cp: "7000", moi: true }, c[HO]);
-    assert.deepEqual(b.d.prevenus, ["Dir"]);
+    assert.deepEqual(b.d.prevenus, []);
     const sb = await db.prepare("SELECT suivi_par FROM carnet_salons WHERE id = ?1").bind(b.d.id).first();
     assert.equal(sb.suivi_par, HO, "« c'est mon client » le confie à celui qui ajoute");
   },
@@ -119,7 +119,9 @@ const essais = {
 
   async confier_previent_et_mes_clients() {
     const { db, env, c } = await monde();
-    assert.equal((await post(env, { action: "salon-suivi", id: "s2", membre_id: CN }, c[HO])).statut, 200);
+    /* Confier (attribuer) est réservé à la direction depuis le 4/12/2026. */
+    assert.equal((await post(env, { action: "salon-suivi", id: "s2", membre_id: CN }, c[HO])).statut, 403);
+    assert.equal((await post(env, { action: "salon-suivi", id: "s2", membre_id: CN }, c[DIR])).statut, 200);
     const n = (await get(env, "/api/carnet?partie=notifs", c[CN])).d.notifs;
     assert.equal(n.length, 1); assert.equal(n[0].type, "confie"); assert.equal(n[0].salon_nom, "Deux Coiffure");
     const miens = (await get(env, "/api/carnet?partie=salons&vue=miens", c[CN])).d.salons;
@@ -127,23 +129,27 @@ const essais = {
     assert.deepEqual((await get(env, "/api/carnet?partie=salons&vue=miens", c[HO])).d.salons, []);
     await post(env, { action: "avis-lus" }, c[CN]);
     assert.equal((await get(env, "/api/carnet?partie=etat", c[CN])).d.avis, 0);
-    const j = await db.prepare("SELECT action, par FROM carnet_journal WHERE objet_id = 's2' AND action = 'suivi'").first();
-    assert.deepEqual(j, { action: "suivi", par: HO });
-    assert.equal((await post(env, { action: "salon-suivi", id: "s2", membre_id: "minconnu00000" }, c[HO])).statut, 400);
+    const j = await db.prepare("SELECT action, par FROM carnet_journal WHERE objet_id = 's2' AND action = 'attribution'").first();
+    assert.deepEqual(j, { action: "attribution", par: DIR });
+    assert.equal((await post(env, { action: "salon-suivi", id: "s2", membre_id: "minconnu00000" }, c[DIR])).statut, 400);
   },
 
-  async carte_par_region() {
+  async carte_toutes_regions_et_filtre_au_choix() {
     const { env, c } = await monde();
+    /* Depuis le 4/12/2026 tout le monde prospecte partout : un commercial
+     * voit toute la carte, et filtre une région s'il le veut. */
     const ho = (await get(env, "/api/carnet?partie=carte", c[HO])).d;
-    assert.equal(ho.region, "S1 Hainaut Ouest");
-    assert.deepEqual(ho.salons.map((x) => x.i), ["s2"]);
+    assert.equal(ho.region, null);
+    assert.equal(ho.salons.length, 3);
+    const hoR = (await get(env, "/api/carnet?partie=carte&region=" + encodeURIComponent("S1 Hainaut Ouest"), c[HO])).d;
+    assert.deepEqual(hoR.salons.map((x) => x.i), ["s2"]);
     const dir = (await get(env, "/api/carnet?partie=carte", c[DIR])).d;
     assert.equal(dir.salons.length, 3, "la direction voit tout");
     const dirR = (await get(env, "/api/carnet?partie=carte&region=" + encodeURIComponent("S5 Nord & Pas-de-Calais"), c[DIR])).d;
     assert.deepEqual(dirR.salons.map((x) => x.i), ["s3"]);
-    /* Un salon confié hors de sa région reste sur sa carte. */
+    /* Un salon confié hors de la région filtrée reste sur la carte filtrée. */
     await post(env, { action: "salon-suivi", id: "s3", membre_id: HO }, c[DIR]);
-    const ho2 = (await get(env, "/api/carnet?partie=carte", c[HO])).d;
+    const ho2 = (await get(env, "/api/carnet?partie=carte&region=" + encodeURIComponent("S1 Hainaut Ouest"), c[HO])).d;
     assert.deepEqual(ho2.salons.map((x) => x.i).sort(), ["s2", "s3"]);
   },
 
@@ -153,16 +159,15 @@ const essais = {
     assert.equal(r.statut, 200);
     const m = await db.prepare("SELECT secteur FROM carnet_membres WHERE id = ?1").bind(CN).first();
     assert.equal(m.secteur, "S2 Charleroi & Namur | S1 Hainaut Ouest", "dédoublonné, dans l'ordre");
-    const a = await post(env, { action: "ajout", nom: "Mons Neuf", cp: "7000" }, c[DIR]);
-    assert.deepEqual(a.d.prevenus.sort(), ["Cn", "Ho"]);
+    /* Les régions d'un membre restent enregistrées (filtre par défaut à
+     * venir), mais n'ouvrent ni ne ferment plus rien. */
     const carte = (await get(env, "/api/carnet?partie=carte", c[CN])).d;
-    assert.equal(carte.region, "S2 Charleroi & Namur | S1 Hainaut Ouest");
-    assert.deepEqual(carte.salons.map((x) => x.i).sort(), [a.d.id, "s1", "s2"].sort());
+    assert.equal(carte.salons.length, 3);
   },
 
-  async visite_rappel_deux_jours_plus_tard() {
+  async visite_rappel_trois_jours_plus_tard() {
     const { db, env, c } = await monde();
-    /* Une visite « vu, à suivre » sans date : rappel 2 jours après. */
+    /* Une visite « vu, à suivre » sans date : rappel 3 jours après. */
     await post(env, { action: "visite", salon: "s2", statut: "vu", note: "échantillon laissé" }, c[HO]);
     const v = await db.prepare("SELECT relance FROM carnet_visites WHERE salon = 's2'").first();
     const attendu = salons.dansDeuxJours(new Date().toISOString().slice(0, 10));
@@ -176,7 +181,7 @@ const essais = {
     /* Un appel « va commander » (le bouton Rappelé) ne se relance pas tout seul. */
     await post(env, { action: "visite", salon: "s2", statut: "vu", canal: "appel" }, c[HO]);
     assert.equal((await db.prepare("SELECT relance FROM carnet_visites WHERE salon = 's2'").first()).relance, "");
-    assert.equal(salons.dansDeuxJours("2026-12-04"), "2026-12-07", "vendredi + 2 = dimanche → lundi");
+    assert.equal(salons.dansDeuxJours("2026-12-03"), "2026-12-07", "jeudi + 3 = dimanche → lundi");
   },
 
   async clients_sans_commande_a_rappeler() {
@@ -198,14 +203,17 @@ const essais = {
     assert.match(r.note, /Pas de commande depuis \d+ jours/);
   },
 
-  async client_dormant_sans_suivi_va_au_commercial_de_sa_region() {
+  async client_dormant_sans_proprietaire_attend_la_direction() {
     const { db, env, c } = await monde();
     const il = (j) => new Date(Date.now() - j * 864e5).toISOString().slice(0, 10);
-    /* s2 est en S1, couverte par Ho (commercial) et Dir (direction) : c'est Ho. */
+    /* s2 est en S1 mais n'a pas de propriétaire : il n'est à personne. */
     await db.prepare("UPDATE carnet_salons SET statut = 'client', dernier_achat = ?1 WHERE id = 's2'").bind(il(70)).run();
     const etat = (await get(env, "/api/carnet?partie=etat", c[HO])).d;
     const r = etat.relances.find((x) => x.salon === "s2");
-    assert.ok(r, "dans les rappels"); assert.equal(r.par, HO, "chez le commercial de la région");
+    assert.ok(r, "dans les rappels"); assert.equal(r.par, null, "à personne");
+    const aa = (await get(env, "/api/carnet?partie=salons&vue=aattribuer", c[DIR])).d.salons.map((x) => x.id);
+    assert.ok(aa.includes("s2"), "dans « À attribuer » chez la direction");
+    assert.equal((await get(env, "/api/carnet?partie=salons&vue=aattribuer", c[HO])).statut, 403);
   },
 
   async retirer_n_importe_quel_salon_avec_un_motif_et_le_remettre() {
@@ -247,13 +255,13 @@ const essais = {
       db.prepare("INSERT INTO carnet_visites (salon, statut, note, par, le) VALUES ('s5','vu','passé', ?1, '2026-11-20T10:00:00Z')").bind(HO),
     ]);
     const ho = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id).sort();
-    assert.deepEqual(ho, ["s2", "s4"], "Ho trie sa région seulement, sans ce qui a déjà été travaillé");
+    assert.deepEqual(ho, ["s2", "s4", "s6"], "Ho trie les salons libres de toutes les régions, sans ce qui a déjà été travaillé");
     const dir = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[DIR])).d.salons.map((x) => x.id).sort();
     assert.deepEqual(dir, ["s2", "s4", "s6"], "la direction trie tout");
     /* « Garder » le sort de la pile sans le retirer. */
     assert.equal((await post(env, { action: "salon-garder", id: "s4" }, c[HO])).statut, 200);
-    const ho2 = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id);
-    assert.deepEqual(ho2, ["s2"]);
+    const ho2 = (await get(env, "/api/carnet?partie=salons&vue=atrier", c[HO])).d.salons.map((x) => x.id).sort();
+    assert.deepEqual(ho2, ["s2", "s6"]);
     const tous = (await get(env, "/api/carnet?partie=salons", c[HO])).d.salons.map((x) => x.id);
     assert.ok(tous.includes("s4"), "gardé reste dans les listes");
   },

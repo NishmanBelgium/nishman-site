@@ -248,6 +248,19 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .semaine-nav .lib{flex:1;text-align:center;font-weight:800;font-size:14px}
 .puces{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 10px;scrollbar-width:none}
 .puces::-webkit-scrollbar{display:none}
+.outils-salons{display:flex;gap:8px;align-items:center;padding:0 14px 8px}
+.outils-salons select{flex:1 1 auto;min-width:0;width:auto}
+.outils-salons .bouton{flex:0 0 auto;width:auto;padding:10px 14px;margin:0}
+.coche-lot{flex:0 0 24px;height:24px;border:2px solid var(--bord);border-radius:6px;display:grid;place-items:center;color:var(--orange);font-weight:800;margin-right:8px}
+.ligne.choisi{border-color:var(--orange)}
+.barre-lot{position:sticky;bottom:72px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#181818;border:1px solid var(--orange);border-radius:14px;padding:10px;margin:8px 14px}
+.barre-lot select{flex:1 1 140px;min-width:0}
+.paire{border:1px solid var(--bord);border-radius:14px;padding:12px;margin:0 0 10px}
+.paire .raison{color:var(--orange);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.paire .deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fiche-courte{background:#151515;border-radius:10px;padding:8px;font-size:13px;min-width:0;overflow-wrap:anywhere}
+.fiche-courte .d{color:var(--gris);margin-top:4px}
+.actions-paire{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .puces button{flex:0 0 auto;border:1px solid var(--bord);border-radius:999px;padding:8px 12px;font-size:13px;
   font-weight:700;color:var(--gris);background:var(--fond);min-height:40px}
 .puces button[aria-current="true"]{background:var(--orange);color:#101010;border-color:var(--orange)}
@@ -436,7 +449,9 @@ body.en-tournee{overflow:hidden}
     <a id="fi-maps" href="#" target="_blank" rel="noopener">Itinéraire</a>
     <a id="fi-waze" href="#" target="_blank" rel="noopener">Waze</a>
   </div>
+  <div class="msg" id="fi-verrou"></div>
   <button class="secondaire" id="fi-rdv">Prendre rendez-vous ici</button>
+  <div id="fi-suivi">
   <label class="ch">Ce qui s'est passé</label>
   <div class="statuts" id="fi-statuts">
     <button data-v="cm">Commande</button>
@@ -448,9 +463,10 @@ body.en-tournee{overflow:hidden}
   </div>
   <label class="ch" for="fi-note">Note — visible par toute l'équipe</label>
   <textarea id="fi-note" placeholder="Qui décide, ce qu'il utilise, ce qu'il a pris, quand repasser…"></textarea>
-  <label class="ch" for="fi-relance">Rappeler le <span style="text-transform:none;letter-spacing:0;font-weight:500">— vide : rappel automatique 2 jours après la visite</span></label>
+  <label class="ch" for="fi-relance">Rappeler le <span style="text-transform:none;letter-spacing:0;font-weight:500">— vide : rappel automatique 3 jours après la visite</span></label>
   <input type="date" id="fi-relance" />
   <button class="valider" id="fi-ok">Enregistrer</button>
+  </div>
   <button class="secondaire" id="fi-suppr">Retirer de la liste</button>
   <div class="histo cache" id="fi-histo"></div>
 </section>
@@ -484,7 +500,7 @@ body.en-tournee{overflow:hidden}
   <input type="email" id="aj-email" autocomplete="off" />
   <label class="ch" for="aj-notes">Mémo</label>
   <textarea id="aj-notes" placeholder="Ce qu'il utilise, ce qu'il aime, quand passer…"></textarea>
-  <label class="case-moi"><input type="checkbox" id="aj-moi" checked /> C'est moi qui m'en occupe</label>
+  <label class="case-moi"><input type="checkbox" id="aj-moi" checked /> Je prends ce salon (il devient le mien)</label>
   <div class="msg" id="aj-msg"></div>
   <button class="valider" id="aj-ok">Ajouter</button>
   <button class="secondaire" id="aj-non">Annuler</button>
@@ -637,7 +653,7 @@ function indexer(d) {
   const v = {};
   for (const l of d.visites || []) v[l.salon] = l;
   etat = { moi:d.moi, membres:d.membres || {}, visites:v, ajouts:d.ajouts || [],
-           relances:d.relances || [], avis:d.avis || 0, heure:d.heure };
+           relances:d.relances || [], avis:d.avis || 0, heure:d.heure, proprietaires:d.proprietaires || {} };
   for (const a of etat.ajouts) {
     noms[a.id] = { i:a.id, n:a.nom, a:a.adresse, cp:a.cp, v:a.ville, t:a.tel,
                    q:adr(a.adresse, a.cp, a.ville), ajout:true, par:a.par };
@@ -843,6 +859,14 @@ function ouvrirFiche(s) {
   $("fi-maps").href = "https://www.google.com/maps/dir/?api=1&destination="
     + encodeURIComponent(s.q || adr(s.a, s.cp, s.v));
   $("fi-waze").href = "https://waze.com/ul?navigate=yes&q=" + encodeURIComponent(s.q || adr(s.a, s.cp, s.v));
+  /* Le propriétaire (4/12/2026) : le salon d'un autre commercial se consulte,
+   * son suivi ne se touche pas. La direction peut tout. */
+  const proprio = (etat.proprietaires || {})[s.i];
+  const verrou = !!proprio && proprio !== etat.moi.id && !etat.moi.direction;
+  $("fi-suivi").classList.toggle("cache", verrou);
+  $("fi-rdv").classList.toggle("cache", verrou);
+  $("fi-verrou").textContent = verrou ? "Salon suivi par " + nomDe(proprio) + " : tu consultes sa fiche, son suivi reste à lui." : "";
+  $("fi-verrou").className = verrou ? "msg ko" : "msg";
   if (window.apresFiche) window.apresFiche(s);
   for (const b of $("fi-statuts").querySelectorAll("button")) {
     b.setAttribute("aria-pressed", b.dataset.v === (v.statut || "") ? "true" : "false");
@@ -885,7 +909,15 @@ $("fi-ok").addEventListener("click", async () => {
   dessiner(); fermerTout();
   try {
     const r = await poster(action);
-    if (!r.ok) enfiler(action); else synchro(true);
+    /* Refusé (salon d'un autre) : on le dit, on ne le remet pas en file. */
+    if (!r.ok && r.statut >= 400 && r.statut < 500) {
+      synchro(true);
+      if (window.alerteCarnet) window.alerteCarnet(r);
+    } else if (!r.ok) enfiler(action); else {
+      /* Une première visite sur un salon libre le donne à celui qui la note. */
+      if (!etat.moi.direction && !(etat.proprietaires || {})[action.salon]) (etat.proprietaires = etat.proprietaires || {})[action.salon] = etat.moi.id;
+      synchro(true);
+    }
   } catch (e) { enfiler(action); }
 });
 
@@ -915,7 +947,7 @@ $("aj-ok").addEventListener("click", async () => {
   const nom = $("aj-nom").value.trim();
   if (!nom) { $("aj-nom").focus(); return; }
   const cp = $("aj-cp").value.trim();
-  if (!cp) { $("aj-msg").textContent = "Le code postal place le salon et prévient le bon commercial."; $("aj-msg").className = "msg ko"; $("aj-cp").focus(); return; }
+  if (!cp) { $("aj-msg").textContent = "Le code postal place le salon sur la carte."; $("aj-msg").className = "msg ko"; $("aj-cp").focus(); return; }
   const choisi = [...$("aj-statut").children].find((b) => b.getAttribute("aria-pressed") === "true");
   const action = {
     action: "ajout", nom, cp,
@@ -930,7 +962,7 @@ $("aj-ok").addEventListener("click", async () => {
     $("aj-ok").disabled = false;
     if (!r.ok) { enfiler(action); fermerTout(); return; }
     const d = r.d || {};
-    const ou = d.region ? nomRegion(d.region) : (d.place ? "une zone sans commercial" : "");
+    const ou = d.region ? nomRegion(d.region) : "";
     const qui = (d.prevenus || []).length ? " · prévenu : " + d.prevenus.join(", ") : "";
     $("aj-msg").textContent = "Ajouté" + (ou ? " en " + ou : "") + qui + (d.place ? "" : " · pas encore sur la carte (code postal inconnu)");
     $("aj-msg").className = "msg ok";

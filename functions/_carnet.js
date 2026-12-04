@@ -28,6 +28,7 @@
 
 import { nouveauJeton, empreinteJeton } from "./_commun.js";
 import * as salons from "./_carnet_salons.js";
+import * as nettoyage from "./_carnet_nettoyage.js";
 import * as planning from "./_carnet_planning.js";
 import * as tournees from "./_carnet_tournees.js";
 import * as notifs from "./_carnet_notifs.js";
@@ -43,7 +44,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 8;
+const VERSION = 9;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -234,6 +235,20 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 8) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 8"
+      ),
+    ]);
+  }
+  if (depuis < 9) {
+    /* PALIER 9 — 4 décembre 2026 (cahier des charges, priorités 1 et 2) :
+     * un salon peut être exclu de la prospection (il sort de la carte et du
+     * tri, sans quitter la base) ; une fiche fusionnée garde vers quelle
+     * fiche elle a été rattachée ; les paires « pas un doublon » sont notées. */
+    for (const def of ["exclu_le TEXT", "exclu_par TEXT", "fusionne_dans TEXT"]) await colonne(db, "carnet_salons", def);
+    await db.batch([
+      ...nettoyage.schema(db),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 9) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 9"
       ),
     ]);
   }

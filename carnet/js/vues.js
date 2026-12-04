@@ -648,6 +648,7 @@
     const msg = (r && r.d && (r.d.message || r.d.erreur)) || "Le geste n'est pas passé.";
     feuille("Pas enregistré", msg, []);
   }
+  window.alerteCarnet = alerte;
 
   /* =================================================================
      RENDEZ-VOUS
@@ -777,9 +778,13 @@
   let filtreSalons = "";
   let termeSalons = "";
 
-  const VUES_SALONS = ["arappeler", "interesses", "leads", "miens", "atrier", "retires"];
+  const VUES_SALONS = ["arappeler", "interesses", "leads", "miens", "atrier", "retires", "aattribuer"];
+  const MANQUES = [["", "À compléter…"], ["tel", "Sans téléphone"], ["position", "Pas sur la carte"],
+                   ["proprietaire", "Sans propriétaire"], ["etape", "Sans étape"]];
+  let manqueSalons = "";
   async function chercherSalons(q, filtre) {
-    const param = !filtre ? "" : VUES_SALONS.indexOf(filtre) >= 0 ? "&vue=" + filtre : "&statut=" + filtre;
+    const param = (!filtre ? "" : VUES_SALONS.indexOf(filtre) >= 0 ? "&vue=" + filtre : "&statut=" + filtre) +
+      (manqueSalons ? "&manque=" + manqueSalons : "");
     try {
       const r = await fetch(API + "?partie=salons&limite=200&q=" + encodeURIComponent(q || "") + param);
       const d = await r.json();
@@ -806,8 +811,9 @@
     boite.appendChild(q);
     v.appendChild(boite);
     const puces = el("div", "puces");
-    const chips = [["miens", "Mes clients"], ["", "Tous"], ["arappeler", "À rappeler"], ["atrier", "À trier"], ["interesses", "Intéressés"], ["leads", "Leads"],
+    const chips = [["miens", "Mes salons"], ["", "Tous"], ["arappeler", "À rappeler"], ["atrier", "À trier"], ["interesses", "Intéressés"], ["leads", "Leads"],
                    ["client", "Clients"], ["prospect", "Prospects"], ["ne_plus", "Ne plus démarcher"]];
+    if (estDirection()) chips.splice(1, 0, ["aattribuer", "À attribuer"], ["doublons", "Doublons"]);
     if (estDirection()) chips.push(["retires", "Retirés"]);
     for (const [code, lib] of chips) {
       const b = el("button", null, lib);
@@ -821,21 +827,71 @@
       puces.appendChild(b);
     }
     v.appendChild(puces);
+    /* Les fiches à compléter, et la sélection multiple de la direction. */
+    const outils = el("div", "outils-salons");
+    const manque = liste(MANQUES, manqueSalons);
+    manque.addEventListener("change", () => { manqueSalons = manque.value; lancer(); });
+    outils.appendChild(manque);
+    let selection = null;            // null : pas en mode sélection ; sinon Set d'identifiants
+    if (estDirection()) {
+      outils.appendChild(bouton("Sélectionner", "bouton leger", () => {
+        selection = selection ? null : new Set(); lancer();
+      }));
+    }
+    v.appendChild(outils);
     const res = el("div", "resultats");
     v.appendChild(res);
+    const barre = el("div", "barre-lot cache");
+    v.appendChild(barre);
+    function dessinerBarre(liste) {
+      barre.textContent = "";
+      barre.classList.toggle("cache", !selection);
+      if (!selection) return;
+      barre.appendChild(el("b", null, selection.size + " choisi" + (selection.size > 1 ? "s" : "")));
+      barre.appendChild(bouton("Tout", "bouton leger", () => { for (const x of liste) selection.add(x.id); lancer(); }));
+      const qui = membresActifs();
+      const choixM = (() => { const c = document.createElement("select");
+        for (const [v2, t] of [["", "Attribuer à…"], ["-", "Personne (libre)"]].concat(qui.map((id) => [id, nomDe(id)]))) {
+          const o = document.createElement("option"); o.value = v2; o.textContent = t; c.appendChild(o); }
+        return c; })();
+      choixM.addEventListener("change", () => { if (choixM.value) lotEnvoyer({ op: "attribuer", membre_id: choixM.value === "-" ? "" : choixM.value }); });
+      barre.appendChild(choixM);
+      const choixR = document.createElement("select");
+      for (const [v2, t] of [["", "Retirer…"]].concat(Object.entries(MOTIFS))) {
+        const o = document.createElement("option"); o.value = v2; o.textContent = t; choixR.appendChild(o); }
+      choixR.addEventListener("change", () => { if (choixR.value) lotEnvoyer({ op: "retirer", motif: choixR.value }); });
+      barre.appendChild(choixR);
+      barre.appendChild(bouton("Exclure de la prospection", "bouton leger", () => lotEnvoyer({ op: "exclure" })));
+    }
+    async function lotEnvoyer(o) {
+      if (!selection || !selection.size) return;
+      const x = await envoyer({ action: "salons-lot", ids: [...selection], ...o });
+      if (!x.ok) return alerte(x);
+      const d = x.d || {};
+      feuille("C'est fait", (d.faits || 0) + " salon" + ((d.faits || 0) > 1 ? "s" : "") + " traité" + ((d.faits || 0) > 1 ? "s" : "") +
+        ((d.erreurs || []).length ? " · " + d.erreurs.length + " refusé(s)" : "") + ". Tout est au journal.", []);
+      selection = new Set();
+      if (window.redessinerCarte) window.redessinerCarte();
+      synchro(true);
+      lancer();
+    }
     v.insertBefore(bouton("+ Ajouter un salon ou un client", "bouton", () => window.ouvrirAjout()), boite);
     window.salonsAChanger = () => { if (vue === "v-salons") lancer(); };
     let minuterie = null;
     async function lancer() {
       res.textContent = "";
       res.appendChild(el("div", "sous-titre", "Recherche…"));
+      if (filtreSalons === "doublons") { barre.classList.add("cache"); return dessinerDoublons(res); }
       const liste = await chercherSalons(termeSalons, filtreSalons);
       res.textContent = "";
+      dessinerBarre(liste);
+      if (filtreSalons === "aattribuer" && liste.length) res.appendChild(el("div", "sous-titre",
+        liste.length + (liste.length >= 200 ? "+" : "") + " clients sans propriétaire, les plus gros d'abord. Ouvre la fiche, ou « Sélectionner » pour en attribuer plusieurs."));
       if (filtreSalons === "atrier" && liste.length) res.appendChild(el("div", "sous-titre",
         liste.length + (liste.length >= 200 ? "+" : "") + " contacts importés que personne n'a encore travaillés. " +
         "Garde ceux qui valent un appel, retire les autres."));
       if (!liste.length) res.appendChild(el("div", "vide", filtreSalons === "miens"
-        ? "Aucun salon ne t'est encore confié. Ouvre une fiche et choisis « C'est moi » dans « Suivi par »."
+        ? "Aucun salon à toi pour l'instant. Ouvre la fiche d'un salon libre et appuie sur « Je prends ce salon »."
         : filtreSalons === "atrier" ? "Rien à trier : tout a été vu." : "Aucun salon trouvé."));
       for (const s of liste) {
         const l = el("button", "ligne");
@@ -847,7 +903,7 @@
         g.appendChild(el("div", "d", [
           s.relance ? (s.relance <= localISO() ? "à rappeler depuis le " : "à rappeler le ") + s.relance.slice(8, 10) + "/" + s.relance.slice(5, 7) : "",
           s.dernier_achat ? "dernière commande " + s.dernier_achat.split("-").reverse().join("/") : "",
-          s.suivi_par && filtreSalons !== "miens" ? "suivi par " + nomDe(s.suivi_par) : "",
+          s.suivi_par && filtreSalons !== "miens" ? "à " + nomDe(s.suivi_par) : "",
           adr(s.adresse, s.cp, s.ville),
           s.statut === "client" ? (s.ca12 ? "Client · " + Math.round(s.ca12) + " €" : "Client") : "",
           s.etape && s.statut !== "client" ? s.etape.replace(/^\S+ - /, "") : "",
@@ -869,6 +925,19 @@
           r.appendChild(b); res.appendChild(r);
           continue;
         }
+        if (selection) {
+          /* Mode sélection : un appui coche, la fiche ne s'ouvre pas. */
+          const coche = el("span", "coche-lot", selection.has(s.id) ? "✓" : "");
+          l.insertBefore(coche, l.firstChild);
+          l.classList.toggle("choisi", selection.has(s.id));
+          l.addEventListener("click", () => {
+            if (selection.has(s.id)) selection.delete(s.id); else selection.add(s.id);
+            coche.textContent = selection.has(s.id) ? "✓" : ""; l.classList.toggle("choisi", selection.has(s.id));
+            dessinerBarre(liste);
+          });
+          res.appendChild(l);
+          continue;
+        }
         l.addEventListener("click", () => ouvrirFiche(versArret(s)));
         if (filtreSalons === "atrier") { res.appendChild(avecTri(l, s)); continue; }
         res.appendChild((s.relance && s.relance <= localISO()) || s.motif === "dormant" ? avecRappel(l, { id: s.id, nom: s.nom, tel: s.tel }, () => lancer()) : l);
@@ -876,6 +945,51 @@
     }
     q.addEventListener("input", () => { termeSalons = q.value; clearTimeout(minuterie); minuterie = setTimeout(lancer, 300); });
     lancer();
+  }
+
+  /* Les doublons probables (direction) : on garde une fiche, l'autre est
+   * rangée et lui rattache tout ; ou « pas un doublon », et la paire ne
+   * revient plus. Rien n'est fusionné sans un appui. */
+  async function dessinerDoublons(res) {
+    let d;
+    try { d = await (await fetch(API + "?partie=doublons")).json(); } catch (e) { d = null; }
+    res.textContent = "";
+    if (!d || !d.ok) { res.appendChild(el("div", "vide", "Les doublons se lisent avec du réseau.")); return; }
+    if (!d.doublons.length) { res.appendChild(el("div", "vide", "Aucun doublon probable. La base est propre.")); return; }
+    res.appendChild(el("div", "sous-titre", d.doublons.length + (d.doublons.length > 1 ? " paires" : " paire") + " à regarder. Garde la fiche la plus complète : " +
+      "l'autre est rangée, et ses notes, son passage et ses rendez-vous la suivent."));
+    for (const p of d.doublons) {
+      const bloc = el("div", "paire");
+      bloc.appendChild(el("div", "raison", p.raison));
+      const deux = el("div", "deux");
+      for (const x of [p.a, p.b]) {
+        const c = el("div", "fiche-courte");
+        c.appendChild(el("b", null, x.nom));
+        c.appendChild(el("div", "d", [adr(x.adresse, x.cp, x.ville), x.tel, x.email,
+          x.statut === "client" ? "Client" : "Prospect", ORIGINES[x.origine] || x.origine || "",
+          x.suivi_par ? "à " + nomDe(x.suivi_par) : "", x.odoo_id ? "Odoo n° " + x.odoo_id : ""].filter(Boolean).join(" · ")));
+        deux.appendChild(c);
+      }
+      bloc.appendChild(deux);
+      const act = el("div", "actions-paire");
+      const fini = (txt) => { act.textContent = ""; act.appendChild(el("div", "msg ok", txt)); };
+      if (p.fusionnable) {
+        for (const [garder, ranger, lib] of [[p.a, p.b, "Garder la 1re"], [p.b, p.a, "Garder la 2e"]]) {
+          act.appendChild(bouton(lib, "bouton leger", async () => {
+            const x = await envoyer({ action: "salon-fusion", garder: garder.id, retirer: ranger.id });
+            if (!x.ok) return alerte(x);
+            fini("Fusionné : « " + garder.nom + " » gardée.");
+          }));
+        }
+      } else act.appendChild(el("div", "sous-titre", "Deux clients différents dans Odoo : pas de fusion."));
+      act.appendChild(bouton("Pas un doublon", "bouton leger", async () => {
+        const x = await envoyer({ action: "pas-doublon", a: p.a.id, b: p.b.id });
+        if (!x.ok) return alerte(x);
+        fini("Noté : cette paire ne reviendra plus.");
+      }));
+      bloc.appendChild(act);
+      res.appendChild(bloc);
+    }
   }
 
   /* La fiche d'un salon (dans la page) reçoit son histoire complète et le
@@ -912,20 +1026,57 @@
         const a = el("a", null, "Écrire un e-mail"); a.href = "mailto:" + f.email;
         a.style.cssText = "display:block;margin:6px 0;color:var(--orange)"; infos.appendChild(a);
       }
-      /* Suivi par : n'importe quel membre peut se le confier, ou le confier. */
+      /* Le propriétaire (cahier des charges du 4/12/2026) : un salon libre se
+       * prend d'un geste ; le sien se rend avec un motif ; seule la direction
+       * attribue et transfère. Le salon d'un autre se consulte. */
+      const peut = !f.suivi_par || f.suivi_par === moi().id || estDirection();
       const suivi = el("div", "suivi");
-      const choix = liste([["", "Personne"]].concat(membresActifs().map((id) => [id, nomDe(id) + (id === moi().id ? " (moi)" : "")])), f.suivi_par || "");
-      const changer = async (val) => {
-        choix.value = val;
-        const x = await envoyer({ action: "salon-suivi", id: f.id, membre_id: val });
-        if (!x.ok) return alerte(x);
-        f.suivi_par = val || null;
-        delete $("v-salons").dataset.pret;
+      const lab = el("small", null, "Propriétaire"); lab.style.cssText = "color:var(--gris);min-width:74px";
+      suivi.appendChild(lab);
+      const rouvrir = () => { fermerTout(); delete $("v-salons").dataset.pret; setTimeout(() => ouvrirFiche(s), 250); };
+      const noterProprio = (id) => {
+        etat.proprietaires = etat.proprietaires || {};
+        if (id) etat.proprietaires[f.id] = id; else delete etat.proprietaires[f.id];
+        if (window.redessinerCarte) window.redessinerCarte();
       };
-      choix.addEventListener("change", () => changer(choix.value));
-      const lab = el("small", null, "Suivi par"); lab.style.cssText = "color:var(--gris);min-width:64px";
-      suivi.appendChild(lab); suivi.appendChild(choix);
-      if (f.suivi_par !== moi().id) suivi.appendChild(bouton("C'est moi", "bouton leger", () => changer(moi().id)));
+      if (estDirection()) {
+        const choix = liste([["", "Personne (libre)"]].concat(membresActifs().map((id) => [id, nomDe(id) + (id === moi().id ? " (moi)" : "")])), f.suivi_par || "");
+        choix.addEventListener("change", async () => {
+          const x = await envoyer({ action: "salon-suivi", id: f.id, membre_id: choix.value });
+          if (!x.ok) return alerte(x);
+          f.suivi_par = choix.value || null; noterProprio(f.suivi_par);
+          delete $("v-salons").dataset.pret;
+        });
+        suivi.appendChild(choix);
+      } else if (!f.suivi_par) {
+        suivi.appendChild(el("span", null, "Libre"));
+        suivi.appendChild(bouton("Je prends ce salon", "bouton leger", async () => {
+          const x = await envoyer({ action: "salon-prendre", id: f.id });
+          if (!x.ok) return alerte(x);
+          noterProprio(moi().id); rouvrir();
+        }));
+      } else if (f.suivi_par === moi().id) {
+        suivi.appendChild(el("span", null, "À moi"));
+        suivi.appendChild(bouton("Rendre…", "bouton leger", () => {
+          fermerTout();
+          setTimeout(() => {
+            const motif = entree("textarea", "", { placeholder: "Pourquoi ? (trop loin, pas mon type de salon…)" });
+            const msg = el("div", "msg");
+            feuille("Rendre " + f.nom, "Le salon redevient libre et la direction est prévenue pour le réattribuer.", [
+              champ("Motif", motif), msg,
+              bouton("Rendre le salon", "valider", async () => {
+                if (!motif.value.trim()) { msg.textContent = "Dis en quelques mots pourquoi."; msg.className = "msg ko"; return; }
+                const x = await envoyer({ action: "salon-rendre", id: f.id, motif: motif.value.trim() });
+                if (!x.ok) return alerte(x);
+                noterProprio(null); fermerTout(); delete $("v-salons").dataset.pret;
+                if (vue === "v-salons") dessinerSalons();
+              }),
+            ]);
+          }, 250);
+        }));
+      } else {
+        suivi.appendChild(el("span", null, nomDe(f.suivi_par)));
+      }
       infos.insertBefore(suivi, infos.firstChild);
       if (f.odoo_id) {
         const res = el("div", "ressources");
@@ -933,9 +1084,10 @@
         infos.appendChild(res);
         chargerRessources(f, res);
       }
-      infos.appendChild(bouton("Modifier la fiche", "secondaire", () => { fermerTout(); setTimeout(() => modifierSalon(f), 250); }));
-      /* Retirer de la liste, pour tout salon (1er décembre 2026). */
+      infos.appendChild(bouton("Modifier la fiche", "secondaire", () => { fermerTout(); setTimeout(() => modifierSalon(f, peut), 250); }));
+      /* Retirer de la liste : le propriétaire, un salon libre, ou la direction. */
       const zoneRetrait = el("div", "retrait");
+      if (!peut) zoneRetrait.classList.add("cache");
       const bRetirer = bouton("Retirer de la liste…", "secondaire", () => {
         if (zoneRetrait.querySelector(".motifs")) return;
         zoneRetrait.appendChild(el("div", "sous-titre", "Pourquoi ? (on peut toujours le remettre)"));
@@ -952,7 +1104,12 @@
       if (!d.historique.length) { h.appendChild(el("p", null, "Aucun passage noté pour l'instant.")); }
       for (const l of d.historique.slice(0, 20)) {
         const p = el("div", "h-l");
-        const lib = l.action === "visite" ? (LIB[l.statut] || "Note") : l.action === "ajout" ? "Ajouté à la base" : l.action === "archiver" ? "Retiré de la liste" : l.action === "remettre" ? "Remis dans la liste" : l.action === "garder" ? "Gardé au tri" : l.action;
+        const LIB_ACTIONS = { ajout: "Ajouté à la base", archiver: "Retiré de la liste", remettre: "Remis dans la liste", garder: "Gardé au tri",
+          prise: "Pris en main", rendu: "Rendu", transfert: "Transféré", attribution: "Attribué", suivi: "Confié",
+          fusion: "Fusionné avec un doublon", exclure: "Exclu de la prospection", inclure: "Remis en prospection", modif: "Fiche modifiée" };
+        const qui = l.apres && "suivi_par" in l.apres ? (l.apres.suivi_par ? " → " + nomDe(l.apres.suivi_par) : " → libre") : "";
+        const lib = (l.action === "visite" ? (LIB[l.statut] || "Note") : (LIB_ACTIONS[l.action] || l.action)) + qui +
+          (l.action === "rendu" && l.apres && l.apres.motif ? " (" + l.apres.motif + ")" : "");
         p.appendChild(document.createTextNode(lib + (l.note ? " — " + l.note : "")));
         p.appendChild(el("small", null, nomDe(l.par) + " · " + jolieDate(l.le)));
         h.appendChild(p);
@@ -991,14 +1148,15 @@
     } catch (e) { zone.textContent = ""; zone.appendChild(el("div", "sous-titre", "Odoo se lit avec du réseau.")); }
   }
 
-  function modifierSalon(f) {
+  function modifierSalon(f, peut) {
+    if (peut === undefined) peut = true;
     const champs = {};
     const ajouter = (k, lib, type, val) => { champs[k] = entree(type, val == null ? "" : val); return champ(lib, champs[k]); };
     const etape = liste([["", "—"]].concat(ETAPES.map((e) => [e, e])), f.etape || "");
     const interet = liste([["", "—"]].concat(Array.from({ length: 11 }, (_, i) => [String(i), i + "/10"])), f.interet != null ? String(Math.round(f.interet)) : "");
     const msg = el("div", "msg");
     const ok = bouton("Enregistrer", "valider", async () => {
-      const corps = { action: "salon-modif", id: f.id, etape: etape.value, interet: interet.value };
+      const corps = peut ? { action: "salon-modif", id: f.id, etape: etape.value, interet: interet.value } : { action: "salon-modif", id: f.id };
       for (const k in champs) corps[k] = champs[k].value;
       const r = await envoyer(corps);
       if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas enregistré."; msg.className = "msg ko"; return; }
@@ -1006,8 +1164,9 @@
       if (noms[f.id]) { noms[f.id].n = corps.nom || noms[f.id].n; noms[f.id].t = corps.tel; }
       delete $("v-salons").dataset.pret; if (vue === "v-salons") dessinerSalons();
     });
-    feuille("Modifier : " + f.nom, "Chaque changement est signé à ton nom dans le journal.", [
-      champ("Où on en est", etape), champ("Intérêt", interet),
+    feuille("Modifier : " + f.nom, peut ? "Chaque changement est signé à ton nom dans le journal."
+      : "Tu peux corriger les coordonnées. Le suivi reste à " + nomDe(f.suivi_par) + ".", [
+      peut ? champ("Où on en est", etape) : null, peut ? champ("Intérêt", interet) : null,
       ajouter("contact", "Contact (qui décide)", "text", f.contact),
       ajouter("tel", "Téléphone", "tel", f.tel), ajouter("email", "E-mail", "email", f.email),
       ajouter("nom", "Nom du salon", "text", f.nom), ajouter("adresse", "Adresse", "text", f.adresse),
