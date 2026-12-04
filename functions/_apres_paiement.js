@@ -26,7 +26,7 @@
 
 import { appel } from "./_odoo.js";
 import { noterEtape } from "./_paiements.js";
-import { configureSendcloud, pointRelais } from "./_sendcloud.js";
+import { configureSendcloud, pointRelais, decouperRue } from "./_sendcloud.js";
 import { poidsCommande, creerEtiquetteRelais, creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
 import { envoyerConfirmation } from "./_confirmation.js";
 import { ajouterImpression } from "./_impressions.js";
@@ -352,12 +352,7 @@ async function expedierDomicile(env, p, journal) {
   if (!pays) throw new Error("adresse de livraison sans pays dans Odoo");
   if (!c.zip || !c.city || !c.street) throw new Error("adresse de livraison incomplète dans Odoo");
 
-  const rue = String(c.street || "").trim();
-  const m = rue.match(/^(.*?)[\s,]+(\d+[A-Za-z]?(?:[\/-]\d+)?)$/)
-         || rue.match(/^(\d+[A-Za-z]?)[\s,]+(.*)$/);
-  let adresse = rue, numero = "n/a";
-  if (m && /^\d/.test(m[1])) { numero = m[1]; adresse = m[2]; }
-  else if (m) { adresse = m[1]; numero = m[2]; }
+  const { adresse, numero } = decouperRue(c.street);
   const societe = c.commercial_company_name || (c.parent_id && c.parent_id[1]) || "";
 
   const poids = await poidsCommande(env, p.odoo_order_id);
@@ -465,17 +460,14 @@ async function expedier(env, p, journal) {
     c = (fiches && fiches[0]) || {};
   }
 
-  const rue = String(c.street || "").trim();
-  // Numéro en fin (« Rue X 12 ») ou en tête (« 12, rue X », habitude française).
-  const fin = rue.match(/^(.*?)[\s,]+(\d+[A-Za-z]?(?:[\/-]\d+)?)$/);
-  const tete = !fin && rue.match(/^(\d+[A-Za-z]?(?:[\/-]\d+)?)[\s,]+(.+)$/);
-  const m = fin || (tete ? [rue, tete[2], tete[1]] : null);
+  // Numéro en fin (« Rue X 12 ») ou en tête (« 12, rue X ») : decouperRue.
+  const dr = decouperRue(c.street);
 
   const etiquette = await creerEtiquetteRelais(env, {
     destinataire: {
       nom: c.name || "",
-      adresse: m ? m[1] : rue,
-      numero: m ? m[2] : "n/a",
+      adresse: dr.adresse,
+      numero: dr.numero,
       code_postal: c.zip || "",
       ville: c.city || "",
       email: c.email || "",

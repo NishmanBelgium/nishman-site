@@ -27,7 +27,7 @@
 
 import { appel } from "./_odoo.js";
 import { creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
-import { configureSendcloud } from "./_sendcloud.js";
+import { configureSendcloud, decouperRue } from "./_sendcloud.js";
 import { ajouterImpression } from "./_impressions.js";
 import { reexpedier } from "./_apres_paiement.js";
 
@@ -58,13 +58,6 @@ async function poidsBon(env, pickingId) {
   return { kg: Math.round((kg + EMBALLAGE_KG) * 1000) / 1000, articles: n, estimes };
 }
 
-function decouperRue(rue) {
-  const r = String(rue || "").trim();
-  const m = r.match(/^(.*?)[\s,]+(\d+[A-Za-z]?(?:[\/-]\d+)?)$/) || r.match(/^(\d+[A-Za-z]?)[\s,]+(.*)$/);
-  if (m && /^\d/.test(m[1])) return { adresse: m[2], numero: m[1] };
-  if (m) return { adresse: m[1], numero: m[2] };
-  return { adresse: r, numero: "n/a" };
-}
 
 /**
  * Crée les étiquettes d'un bon de sortie validé.

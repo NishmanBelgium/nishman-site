@@ -334,12 +334,46 @@ function couperRue(rue, numero) {
   return { l1: l1.slice(0, coupe).trim(), l2: l1.slice(coupe).trim().slice(0, 75) };
 }
 
+/* Une seule façon de séparer la rue et le numéro, pour les trois chemins
+   (paiement domicile, paiement relais, bon validé dans Odoo).
+   S00599, 03/12 : « 35 rue du moulin, 35 » — la rue commence ET finit par
+   un nombre ; l'ancien découpage prenait « 35 rue du moulin » pour le
+   numéro, SendCloud le refusait (« at most 8 characters ») et l'étiquette
+   n'est jamais sortie. Règle : un nombre en tête l'emporte ; le même
+   nombre répété en fin est retiré. */
+const NUM = "\\d+[A-Za-z]?(?:[\\/-]\\d+[A-Za-z]?)?";
+export function decouperRue(rue) {
+  const r = String(rue || "").replace(/\s+/g, " ").trim();
+  const tete = r.match(new RegExp(`^(${NUM}(?:\\s?(?:bis|ter))?)[\\s,]+(.+)$`, "i"));
+  if (tete) {
+    let reste = tete[2].trim();
+    const fin = reste.match(new RegExp(`^(.*?)[\\s,]+(${NUM})$`));
+    if (fin && fin[2] === tete[1]) reste = fin[1].trim();
+    return { adresse: reste, numero: tete[1] };
+  }
+  const fin = r.match(new RegExp(`^(.*?)[\\s,]+(${NUM})$`));
+  if (fin && fin[1]) return { adresse: fin[1].trim(), numero: fin[2] };
+  return { adresse: r, numero: "n/a" };
+}
+
+/* SendCloud refuse un numéro de plus de 8 caractères : plutôt que de
+   perdre l'étiquette, le numéro trop long repart dans la ligne de rue. */
+const NUMERO_MAX = 8;
+
 function adresseV3(d) {
-  const r = couperRue(d.adresse, d.numero);
+  let numero = String(d.numero || "").trim();
+  let rue = d.adresse;
+  if (numero.length > NUMERO_MAX) {
+    rue = `${numero} ${rue || ""}`.trim();
+    const court = numero.match(/^\d{1,6}[A-Za-z]?/);
+    numero = court ? court[0] : "n/a";
+    if (court) rue = rue.slice(court[0].length).trim();
+  }
+  const r = couperRue(rue, numero);
   const a = {
     name: String(d.nom || "").slice(0, 75),
     address_line_1: r.l1,
-    house_number: String(d.numero || "").slice(0, 20),
+    house_number: numero.slice(0, NUMERO_MAX),
     postal_code: String(d.code_postal || "").slice(0, 20),
     city: String(d.ville || "").slice(0, 75),
     country_code: String(d.pays || "BE").toUpperCase(),
