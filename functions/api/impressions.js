@@ -41,6 +41,31 @@ async function lireGet({ request, env, waitUntil }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  if (u.searchParams.get("clients")) {
+    // Un salon a-t-il déjà acheté chez NBD, sous un autre nom ou une autre
+    // fiche ? Recherche par TVA, e-mail, téléphone et nom → devis, commandes,
+    // factures. Lecture seule.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    let liste = [];
+    try { liste = JSON.parse(u.searchParams.get("clients")); } catch (e) { return erreur("liste illisible", 400, "liste"); }
+    const sortie = [];
+    for (const x of liste.slice(0, 40)) {
+      const chiffres = String(x.tel || "").replace(/\D/g, "").slice(-9);
+      const dom = ["|", "|", "|", ["vat", "ilike", String(x.tva || "").replace(/\s/g, "") || "§§"],
+        ["email", "=ilike", x.email || "§§"], ["phone", "ilike", chiffres.length >= 8 ? chiffres.slice(-8) : "§§"],
+        ["name", "ilike", x.nom || "§§"]];
+      const p = await appel(env, "res.partner", "search_read", [dom, ["id", "name", "vat", "email", "phone", "commercial_partner_id", "create_date"]], { limit: 10, context: { active_test: false } });
+      const ids = [...new Set((p || []).map((q) => (q.commercial_partner_id && q.commercial_partner_id[0]) || q.id))];
+      let cmd = [], fac = [];
+      if (ids.length) {
+        cmd = await appel(env, "sale.order", "search_read", [[["partner_id", "child_of", ids]], ["name", "state", "amount_untaxed", "date_order"]], { limit: 20 });
+        fac = await appel(env, "account.move", "search_read", [[["partner_id", "child_of", ids], ["move_type", "=", "out_invoice"], ["state", "=", "posted"]], ["name", "amount_untaxed", "invoice_date"]], { limit: 20 });
+      }
+      sortie.push({ salon: x.nom, fiches: (p || []).map((q) => q.id + " " + q.name + " (" + (q.vat || "-") + ")"), commandes: cmd, factures: fac });
+    }
+    return json({ resultats: sortie });
+  }
   if (u.searchParams.get("produits")) {
     // Références internes, codes-barres et noms des articles stockés : sert à
     // comparer avec la feuille « Nishman » (ordre de préparation, 02/12).
