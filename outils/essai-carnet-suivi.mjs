@@ -41,7 +41,8 @@ async function base() {
       "('e5','Cinq','prospect','5 - Intéressé',NULL,?1,'2026-11-01','2026-11-01'), " +
       "('e6','Six','client','6 - 1re commande',?2,?1,'2026-11-01','2026-11-01'), " +
       "('e7','Sept','client','7 - Client récurrent',?3,?1,'2026-11-01','2026-11-01'), " +
-      "('e8','Huit','prospect','X - Perdu',NULL,NULL,'2026-11-01','2026-11-01')").bind(A, ilYa(20), ilYa(250)),
+      "('e8','Huit','prospect','X - Perdu',NULL,NULL,'2026-11-01','2026-11-01'), " +
+      "('e9','Neuf','client','3 - Visité',?2,NULL,'2026-11-01','2026-11-01')").bind(A, ilYa(20), ilYa(250)),
     db.prepare("UPDATE carnet_version SET valeur = 9 WHERE cle = 'schema'"),
   ]);
   carnet.oublierTables();
@@ -74,6 +75,7 @@ const essais = {
     assert.deepEqual(r, {
       e1: [null, "a_prospecter"], e2: [null, "rdv_confirme"], e3: [null, "visite_relance"], e4: [null, "visite_relance"],
       e5: [null, "interesse"], e6: [null, null], e7: [null, null], e8: ["non_interesse", null],
+      e9: [null, null], // client : son ancienne étape de prospection est périmée
     });
   },
 

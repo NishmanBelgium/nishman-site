@@ -63,7 +63,9 @@ export function sqlTraduction() {
     "WHEN etape LIKE '3 %' OR etape LIKE '4 %' THEN 'visite_relance' WHEN etape LIKE '5 %' THEN 'interesse' " +
     "ELSE avancement END, " +
     "situation = CASE WHEN etape LIKE 'X %' THEN 'non_interesse' ELSE situation END " +
-    "WHERE etape IS NOT NULL AND avancement IS NULL";
+    /* Un client garde parfois une étape de prospection d'avant sa commande :
+     * elle est périmée, on ne la traduit pas (15 fiches sur la vraie base). */
+    "WHERE etape IS NOT NULL AND avancement IS NULL AND statut <> 'client'";
 }
 
 /**
