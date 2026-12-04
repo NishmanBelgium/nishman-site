@@ -44,6 +44,14 @@
   ];
   const ETAPES = ["1 - À contacter", "2 - RDV pris", "3 - Visité", "4 - Échantillon laissé",
     "5 - Intéressé", "6 - 1re commande", "7 - Client récurrent", "X - Perdu"];
+  /* Situation et avancement : deux informations séparées (4/12/2026). */
+  const SITUATIONS = { prospect: "Prospect", client: "Client", ancien_client: "Ancien client",
+    non_interesse: "Non intéressé", ferme: "Fermé", a_verifier: "À vérifier" };
+  const AVANCEMENTS = { a_prospecter: "À prospecter", visite_relance: "Visité, relance à faire",
+    relance_attente: "Relancé, en attente", interesse: "Intéressé", rdv_a_organiser: "RDV showroom à organiser",
+    rdv_confirme: "RDV showroom confirmé", a_recontacter: "À recontacter plus tard" };
+  const RESULTATS_SHOWROOM = [["commande", "Commande réalisée"], ["a_venir", "Intéressé, commande à venir"],
+    ["a_recontacter", "À recontacter"], ["pas_de_suite", "Pas de suite"]];
   const ORIGINES = {
     "crm-2026": "CRM interne d'août 2026", "leads-meta": "Formulaire Meta (agence Advertise)",
     "odoo-dormant": "Client Odoo sans réassort", "terrain": "Ajouté sur le terrain",
@@ -54,6 +62,8 @@
   let lundi = lundiDe(localISO());
   let jourChoisi = jourSemaine(localISO());
   let plan = null;                 // { du, au, statuts, cases, rdv }
+  let modePlan = "equipe";         // « equipe » ou « showroom » (4/12/2026)
+  let showroom = null;             // { du, rdv }
   let equipeDirection = null;
 
   /* ---------- les dates : des chaînes AAAA-MM-JJ, jamais des instants ---------- */
@@ -333,11 +343,15 @@
    * Une ligne de rappel porte son bouton. Le résultat de l'appel s'écrit comme
    * un passage (journal, fiche) ; la relance est effacée, ou reportée à la
    * date choisie : dans les deux cas le salon quitte la liste du jour. */
+  /* Les 6 résultats d'une relance (cahier des charges du 4/12/2026) :
+   * [code, libellé, jours avant de rappeler (0 = pas de rappel)]. */
   const ISSUES = [
-    ["cmd", "Va commander", "vu", 0],
-    ["plus", "Rappeler plus tard", "rl", 7],
-    ["rep", "Pas répondu", "rl", 2],
-    ["no", "Pas intéressé", "no", 0],
+    ["pas_reponse", "Pas de réponse", 3],
+    ["interesse", "Intéressé", 0],
+    ["commande_envisagee", "Commande envisagée", 3],
+    ["rdv_showroom", "Veut venir au showroom", 0],
+    ["pas_interesse", "Pas intéressé", 0],
+    ["nouvelle_relance", "Rappeler plus tard", 7],
   ];
   /* ---------- Le tri : retirer d'un geste, avec un motif, et pouvoir annuler ---------- */
   const MOTIFS = { ferme: "Fermé", pas_interesse: "Pas intéressé", doublon: "Doublon",
@@ -422,9 +436,9 @@
     const libDate = el("label", "ch", "Rappeler le");
     const note = entree("textarea", "", { placeholder: "Ce qu'il a dit, ce qu'il va commander…" });
     const majDate = () => {
-      const montrer = issue[3] > 0;
+      const montrer = issue[2] > 0;
       date.classList.toggle("cache", !montrer); libDate.classList.toggle("cache", !montrer);
-      if (montrer && !date.value) date.value = plus(localISO(), issue[3]);
+      if (montrer && !date.value) date.value = plus(localISO(), issue[2]);
       if (!montrer) date.value = "";
     };
     for (const x of ISSUES) {
@@ -439,17 +453,18 @@
     }
     majDate();
     const msg = el("div", "msg");
-    const ok = bouton("Enregistrer et retirer de la liste", "valider", async () => {
-      const texteNote = ["Appel : " + issue[1].toLowerCase(), note.value.trim()].filter(Boolean).join(". ");
-      const x = await envoyer({ action: "visite", salon: salon.id, statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "", canal: "appel" });
-      if (!x.ok) { msg.textContent = "Pas enregistré."; msg.className = "msg ko"; return; }
+    const ok = bouton("Enregistrer", "valider", async () => {
+      const x = await envoyer({ action: "relance-resultat", salon: salon.id, resultat: issue[0], note: note.value.trim(), relance: issue[2] > 0 ? date.value : "" });
+      if (!x.ok) { if (x.statut === 403) return alerte(x); msg.textContent = "Pas enregistré."; msg.className = "msg ko"; return; }
+      const relance = (x.d && x.d.relance) || "";
       etat.relances = (etat.relances || []).filter((r) => r.salon !== salon.id);
-      if (etat.visites) etat.visites[salon.id] = { statut: issue[2], note: texteNote, relance: issue[3] > 0 ? date.value : "", par: moi().id, le: new Date().toISOString() };
+      if (relance) etat.relances.push({ salon: salon.id, relance, par: moi().id });
       fermerTout(); dessinerVue();
       delete $("v-salons").dataset.pret;
       if (apres) apres();
+      if (issue[0] === "rdv_showroom") setTimeout(() => ouvrirShowroom({ salon }), 250);
     });
-    feuille("Rappelé : " + salon.nom, "Il sort de la liste des rappels" + " ; tout reste dans son historique.",
+    feuille("Rappelé : " + salon.nom, "Tout reste dans son historique.",
       [el("label", "ch", "Résultat de l'appel"), grille, libDate, date, champ("Note", note), msg, ok]);
   }
 
@@ -514,6 +529,15 @@
     }
     nav.appendChild(bouton("›", "fleche", () => { lundi = plus(lundi, 7); rafraichirPlan(); dessinerPlanning(); }));
     v.appendChild(nav);
+    const bascule = el("div", "puces bascule-plan");
+    for (const [code, lib] of [["equipe", "Équipe"], ["showroom", "Showroom"]]) {
+      const b = el("button", null, lib);
+      b.setAttribute("aria-current", code === modePlan ? "true" : "false");
+      b.addEventListener("click", () => { modePlan = code; dessinerPlanning(); });
+      bascule.appendChild(b);
+    }
+    v.appendChild(bascule);
+    if (modePlan === "showroom") return dessinerShowroom(v);
 
     const jours = Array.from({ length: 7 }, (_, i) => plus(lundi, i));
     const pret = plan && plan.du === lundi;
@@ -723,6 +747,183 @@
     ]);
   }
 
+  /* =================================================================
+     SHOWROOM (cahier des charges du 4/12/2026, version simple)
+     Toute l'équipe pose un rendez-vous ; qui reçoit reste « à définir »
+     tant que personne ne s'en charge. Le salon garde son propriétaire.
+     ================================================================= */
+  async function chargerShowroom() {
+    const du = lundi, au = plus(lundi, 6);
+    try {
+      const d = await (await fetch(API + "?partie=showroom&du=" + du + "&au=" + au)).json();
+      if (d.ok) { showroom = { du, rdv: d.rdv }; if (vue === "v-plan" && modePlan === "showroom") dessinerPlanning(); }
+    } catch (e) {}
+  }
+  function dessinerShowroom(v) {
+    if (!showroom || showroom.du !== lundi) {
+      v.appendChild(el("div", "vide", "Chargement du showroom…"));
+      chargerShowroom();
+      return;
+    }
+    const jours = Array.from({ length: 7 }, (_, i) => plus(lundi, i));
+    let rien = true;
+    const zone = el("div", "resultats");
+    v.appendChild(zone);
+    for (const j of jours) {
+      const du_jour = showroom.rdv.filter((r) => r.jour === j);
+      if (!du_jour.length) continue;
+      rien = false;
+      zone.appendChild(el("div", "sous-titre jour-showroom", libJour(j, true)));
+      for (const r of du_jour) {
+        const l = el("button", "ligne");
+        const pt = el("span", "point");
+        pt.style.background = r.venu === 0 ? "#3a3a3a" : r.resultat ? "var(--orange)" : "#555";
+        l.appendChild(pt);
+        const g = el("div", "g");
+        g.appendChild(el("div", "t", r.debut + " · " + nomSalonRdv(r)));
+        g.appendChild(el("div", "d", [
+          r.proprietaire ? "salon de " + nomDe(r.proprietaire) : r.salon_id ? "salon sans propriétaire" : "",
+          "accueil : " + (r.accueil_id ? nomDe(r.accueil_id) : "à définir"),
+          r.venu === 0 ? "pas venu" : r.resultat ? (RESULTATS_SHOWROOM.find((x) => x[0] === r.resultat) || [, r.resultat])[1] : "",
+        ].filter(Boolean).join(" · ")));
+        l.appendChild(g);
+        l.addEventListener("click", () => ficheShowroom(r));
+        zone.appendChild(l);
+      }
+    }
+    if (rien) zone.appendChild(el("div", "vide", "Aucun rendez-vous au showroom cette semaine."));
+    const actions = el("div", "bloc");
+    actions.appendChild(bouton("+ Rendez-vous showroom", "bouton", () => ouvrirShowroom({ jour: jours[jourChoisi] || localISO() })));
+    v.appendChild(actions);
+  }
+  function listeAccueil(valeur) {
+    return liste([["", "À définir"]].concat(membresActifs().map((id) => [id, nomDe(id)])), valeur || "");
+  }
+  function ouvrirShowroom(pref) {
+    pref = pref || {};
+    let salon = pref.salon || null;
+    const jour = entree("date", pref.jour || localISO());
+    const debut = entree("time", "14:00", { step: "300" });
+    const recherche = entree("text", salon ? salon.nom : "", { placeholder: "Nom, ville ou code postal", autocomplete: "off" });
+    const choix = el("div", "resultats");
+    const accueil = listeAccueil("");
+    const note = entree("textarea", "", { placeholder: "Ce qu'il veut voir, qui vient…" });
+    const msg = el("div", "msg");
+    let minuterie = null;
+    recherche.addEventListener("input", () => {
+      salon = null;
+      clearTimeout(minuterie);
+      minuterie = setTimeout(async () => {
+        choix.textContent = "";
+        const q = recherche.value.trim();
+        if (q.length < 2) return;
+        const res = await chercherSalons(q, "");
+        for (const s of res.slice(0, 8)) {
+          const l = el("button", "ligne");
+          const g = el("div", "g");
+          g.appendChild(el("div", "t", s.nom));
+          g.appendChild(el("div", "d", [adr(s.adresse, s.cp, s.ville), s.suivi_par ? "salon de " + nomDe(s.suivi_par) : ""].filter(Boolean).join(" · ")));
+          l.appendChild(g);
+          l.addEventListener("click", () => { salon = s; recherche.value = s.nom; choix.textContent = ""; });
+          choix.appendChild(l);
+        }
+        if (!res.length) choix.appendChild(el("div", "sous-titre", "Pas dans la base : le nom tapé sera gardé tel quel."));
+      }, 300);
+    });
+    const ok = bouton("Poser le rendez-vous", "valider", async () => {
+      const action = { action: "showroom-ajout", jour: jour.value, debut: debut.value, accueil_id: accueil.value, note: note.value,
+        salon_id: salon ? salon.id : "", salon_libre: salon ? "" : recherche.value.trim() };
+      if (!action.salon_id && !action.salon_libre) { msg.textContent = "Quel salon vient ?"; msg.className = "msg ko"; return; }
+      ok.disabled = true;
+      const r = await envoyer(action);
+      ok.disabled = false;
+      if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas enregistré."; msg.className = "msg ko"; return; }
+      showroom = null; modePlan = "showroom";
+      fermerTout();
+      if (vue === "v-plan") dessinerPlanning();
+    });
+    feuille("Rendez-vous au showroom", "Visible par toute l'équipe. Qui reçoit peut rester à définir.", [
+      champ("Salon", recherche), choix, champ("Jour", jour), champ("Heure", debut),
+      champ("Qui reçoit", accueil), champ("Note", note), msg, ok,
+    ]);
+  }
+  function ficheShowroom(r) {
+    const contenu = [];
+    const rapide = el("div", "rapide");
+    if (r.salon_tel) { const a = el("a", null, "Appeler"); a.href = "tel:" + r.salon_tel.replace(/\s/g, ""); rapide.appendChild(a); }
+    if (r.salon_id) rapide.appendChild(bouton("Fiche du salon", "bouton leger", () => {
+      fermerTout();
+      setTimeout(() => ouvrirFiche({ i: r.salon_id, n: r.salon_nom, a: r.salon_adresse, cp: r.salon_cp, v: r.salon_ville, t: r.salon_tel || "",
+        q: adr(r.salon_adresse, r.salon_cp, r.salon_ville) }), 250);
+    }));
+    contenu.push(rapide);
+    if (r.note) contenu.push(el("div", "note", r.note));
+    const accueil = listeAccueil(r.accueil_id);
+    accueil.addEventListener("change", async () => {
+      const x = await envoyer({ action: "showroom-modif", id: r.id, accueil_id: accueil.value });
+      if (!x.ok) return alerte(x);
+      r.accueil_id = accueil.value || null;
+    });
+    contenu.push(champ("Qui reçoit", accueil));
+    /* Venu ou pas, puis le résultat. */
+    let venu = r.venu == null ? null : r.venu === 1, res = r.resultat || "";
+    const grilleVenu = el("div", "statuts");
+    const grilleRes = el("div", "statuts");
+    const majRes = () => grilleRes.classList.toggle("cache", venu !== true);
+    for (const [val, lib] of [[true, "Venu"], [false, "Pas venu"]]) {
+      const b = el("button", null, lib);
+      b.setAttribute("aria-pressed", venu === val ? "true" : "false");
+      b.addEventListener("click", () => {
+        venu = val;
+        for (const o of grilleVenu.children) o.setAttribute("aria-pressed", "false");
+        b.setAttribute("aria-pressed", "true"); majRes();
+      });
+      grilleVenu.appendChild(b);
+    }
+    for (const [code, lib] of RESULTATS_SHOWROOM) {
+      const b = el("button", null, lib);
+      b.setAttribute("aria-pressed", code === res ? "true" : "false");
+      b.addEventListener("click", () => {
+        res = code;
+        for (const o of grilleRes.children) o.setAttribute("aria-pressed", "false");
+        b.setAttribute("aria-pressed", "true");
+      });
+      grilleRes.appendChild(b);
+    }
+    majRes();
+    const note = entree("textarea", "", { placeholder: "Ce qu'il a pris, ce qu'il veut…" });
+    const msg = el("div", "msg");
+    contenu.push(el("label", "ch", "Comment ça s'est passé"), grilleVenu, grilleRes, champ("Note", note), msg);
+    contenu.push(bouton("Enregistrer", "valider", async () => {
+      if (venu === null) { msg.textContent = "Venu ou pas venu ?"; msg.className = "msg ko"; return; }
+      if (venu && !res) { msg.textContent = "Choisis un résultat."; msg.className = "msg ko"; return; }
+      const x = await envoyer({ action: "showroom-resultat", id: r.id, venu, resultat: venu ? res : "", note: note.value });
+      if (!x.ok) return alerte(x);
+      showroom = null; fermerTout(); if (vue === "v-plan") dessinerPlanning();
+    }));
+    /* Déplacer, annuler. */
+    const jour = entree("date", r.jour), heure = entree("time", r.debut, { step: "300" });
+    const rang = el("div", "rang");
+    const d1 = el("div"); d1.appendChild(champ("Jour", jour));
+    const d2 = el("div"); d2.appendChild(champ("Heure", heure));
+    rang.appendChild(d1); rang.appendChild(d2);
+    contenu.push(el("label", "ch", "Déplacer"), rang, bouton("Déplacer", "bouton leger", async () => {
+      const x = await envoyer({ action: "showroom-modif", id: r.id, jour: jour.value, debut: heure.value });
+      if (!x.ok) return alerte(x);
+      showroom = null; fermerTout(); if (vue === "v-plan") dessinerPlanning();
+    }));
+    let confirmer = false;
+    const annuler = bouton("Annuler ce rendez-vous", "secondaire", async () => {
+      if (!confirmer) { confirmer = true; annuler.textContent = "Confirmer l'annulation"; return; }
+      const x = await envoyer({ action: "showroom-annuler", id: r.id });
+      if (!x.ok) return alerte(x);
+      showroom = null; fermerTout(); if (vue === "v-plan") dessinerPlanning();
+    });
+    contenu.push(annuler);
+    feuille(r.debut + " · " + nomSalonRdv(r), "Showroom · " + libJour(r.jour, true) +
+      (r.proprietaire ? " · salon de " + nomDe(r.proprietaire) : ""), contenu);
+  }
+
   function ficheRdv(r) {
     const modifiable = r.membre_id === moi().id || estDirection();
     const contenu = [];
@@ -780,11 +981,12 @@
 
   const VUES_SALONS = ["arappeler", "interesses", "leads", "miens", "atrier", "retires", "aattribuer"];
   const MANQUES = [["", "À compléter…"], ["tel", "Sans téléphone"], ["position", "Pas sur la carte"],
-                   ["proprietaire", "Sans propriétaire"], ["etape", "Sans étape"]];
-  let manqueSalons = "";
+                   ["proprietaire", "Sans propriétaire"], ["etape", "Sans avancement"]];
+  let manqueSalons = "", situationSalons = "", avancementSalons = "";
   async function chercherSalons(q, filtre) {
     const param = (!filtre ? "" : VUES_SALONS.indexOf(filtre) >= 0 ? "&vue=" + filtre : "&statut=" + filtre) +
-      (manqueSalons ? "&manque=" + manqueSalons : "");
+      (manqueSalons ? "&manque=" + manqueSalons : "") +
+      (situationSalons ? "&situation=" + situationSalons : "") + (avancementSalons ? "&avancement=" + avancementSalons : "");
     try {
       const r = await fetch(API + "?partie=salons&limite=200&q=" + encodeURIComponent(q || "") + param);
       const d = await r.json();
@@ -832,6 +1034,11 @@
     const manque = liste(MANQUES, manqueSalons);
     manque.addEventListener("change", () => { manqueSalons = manque.value; lancer(); });
     outils.appendChild(manque);
+    const sit = liste([["", "Situation…"]].concat(Object.entries(SITUATIONS)), situationSalons);
+    sit.addEventListener("change", () => { situationSalons = sit.value; lancer(); });
+    const ava = liste([["", "Avancement…"]].concat(Object.entries(AVANCEMENTS)), avancementSalons);
+    ava.addEventListener("change", () => { avancementSalons = ava.value; lancer(); });
+    outils.appendChild(sit); outils.appendChild(ava);
     let selection = null;            // null : pas en mode sélection ; sinon Set d'identifiants
     if (estDirection()) {
       outils.appendChild(bouton("Sélectionner", "bouton leger", () => {
@@ -906,7 +1113,8 @@
           s.suivi_par && filtreSalons !== "miens" ? "à " + nomDe(s.suivi_par) : "",
           adr(s.adresse, s.cp, s.ville),
           s.statut === "client" ? (s.ca12 ? "Client · " + Math.round(s.ca12) + " €" : "Client") : "",
-          s.etape && s.statut !== "client" ? s.etape.replace(/^\S+ - /, "") : "",
+          s.situation && s.situation !== "client" && s.situation !== "prospect" ? SITUATIONS[s.situation] : "",
+          s.avancement ? AVANCEMENTS[s.avancement] : "",
           s.interet != null && s.statut !== "client" ? "intérêt " + s.interet + "/10" : "",
           s.contact || "",
           filtreSalons === "retires" ? "retiré" + (s.archive_motif ? " — " + (MOTIFS[s.archive_motif] || s.archive_motif) : "") +
@@ -999,10 +1207,19 @@
       fermerTout();
       setTimeout(() => ouvrirRdv({ salon: { id: s.i, nom: s.n, adresse: s.a, cp: s.cp, ville: s.v, tel: s.t } }), 250);
     };
+    let sr = $("fi-showroom");
+    if (!sr) {
+      sr = el("button", "secondaire", "Rendez-vous au showroom"); sr.id = "fi-showroom";
+      $("fi-rdv").insertAdjacentElement("afterend", sr);
+    }
+    sr.onclick = () => {
+      fermerTout();
+      setTimeout(() => ouvrirShowroom({ salon: { id: s.i, nom: s.n, adresse: s.a, cp: s.cp, ville: s.v, tel: s.t } }), 250);
+    };
     let infos = $("fi-infos");
     if (!infos) {
       infos = el("div", "histo"); infos.id = "fi-infos";
-      $("fi-rdv").insertAdjacentElement("afterend", infos);
+      sr.insertAdjacentElement("afterend", infos);
     }
     infos.textContent = "";
     if (!s.i || String(s.i).startsWith("tmp")) return;
@@ -1013,7 +1230,8 @@
       const f = d.salon;
       const lignes = [
         ["Contact", f.contact], ["Téléphone", f.tel], ["E-mail", f.email],
-        ["Suivi", f.etape], ["Intérêt", f.interet != null ? f.interet + "/10" : ""],
+        ["Situation", SITUATIONS[f.situation_vue]], ["Avancement", AVANCEMENTS[f.avancement]],
+        ["Intérêt", f.interet != null ? f.interet + "/10" : ""],
         ["Marques utilisées", f.marques], ["Dernière commande", f.dernier_achat ? f.dernier_achat.split("-").reverse().join("/") + (f.nb_commandes ? " (" + f.nb_commandes + " commande" + (f.nb_commandes > 1 ? "s" : "") + ")" : "") : ""],
         ["Chiffre déjà fait", f.ca12 ? Math.round(f.ca12) + " € HT" : ""],
         ["Connu par", ORIGINES[f.origine] || f.origine], ["Suivi à l'époque par", f.commercial],
@@ -1152,11 +1370,13 @@
     if (peut === undefined) peut = true;
     const champs = {};
     const ajouter = (k, lib, type, val) => { champs[k] = entree(type, val == null ? "" : val); return champ(lib, champs[k]); };
-    const etape = liste([["", "—"]].concat(ETAPES.map((e) => [e, e])), f.etape || "");
+    const situation = liste([["", "Automatique (d'après Odoo)"], ["a_verifier", "À vérifier"], ["non_interesse", "Non intéressé"], ["ferme", "Fermé"]],
+      ["a_verifier", "non_interesse", "ferme"].includes(f.situation) ? f.situation : "");
+    const avancement = liste([["", "—"]].concat(Object.entries(AVANCEMENTS)), f.avancement || "");
     const interet = liste([["", "—"]].concat(Array.from({ length: 11 }, (_, i) => [String(i), i + "/10"])), f.interet != null ? String(Math.round(f.interet)) : "");
     const msg = el("div", "msg");
     const ok = bouton("Enregistrer", "valider", async () => {
-      const corps = peut ? { action: "salon-modif", id: f.id, etape: etape.value, interet: interet.value } : { action: "salon-modif", id: f.id };
+      const corps = peut ? { action: "salon-modif", id: f.id, situation: situation.value, avancement: avancement.value, interet: interet.value } : { action: "salon-modif", id: f.id };
       for (const k in champs) corps[k] = champs[k].value;
       const r = await envoyer(corps);
       if (!r.ok) { msg.textContent = (r.d && (r.d.erreur || r.d.message)) || "Pas enregistré."; msg.className = "msg ko"; return; }
@@ -1166,7 +1386,7 @@
     });
     feuille("Modifier : " + f.nom, peut ? "Chaque changement est signé à ton nom dans le journal."
       : "Tu peux corriger les coordonnées. Le suivi reste à " + nomDe(f.suivi_par) + ".", [
-      peut ? champ("Où on en est", etape) : null, peut ? champ("Intérêt", interet) : null,
+      peut ? champ("Situation", situation) : null, peut ? champ("Avancement", avancement) : null, peut ? champ("Intérêt", interet) : null,
       ajouter("contact", "Contact (qui décide)", "text", f.contact),
       ajouter("tel", "Téléphone", "tel", f.tel), ajouter("email", "E-mail", "email", f.email),
       ajouter("nom", "Nom du salon", "text", f.nom), ajouter("adresse", "Adresse", "text", f.adresse),

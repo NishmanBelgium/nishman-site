@@ -352,7 +352,7 @@ export async function onRequestPost({ request, env }) {
     /* Le suivi d'un salon appartient à son propriétaire (et à la direction).
      * Un commercial qui note la première visite d'un salon libre le prend. */
     const direction = await estDirection(membre, request, env);
-    const fiche = await env.DB.prepare("SELECT id, suivi_par FROM carnet_salons WHERE id = ?1").bind(salon).first();
+    const fiche = await env.DB.prepare("SELECT id, suivi_par, avancement FROM carnet_salons WHERE id = ?1").bind(salon).first();
     if (fiche && !salons.peutSuivre(fiche, membre.id, direction)) return rendre(await salons.refusProprietaire(env.DB, fiche));
     if (fiche && !fiche.suivi_par && !direction) await salons.prendre(env.DB, salon, membre.id, "première visite");
     const statut = STATUTS.indexOf(String(corps.statut || "")) >= 0 ? String(corps.statut || "") : "";
@@ -362,7 +362,7 @@ export async function onRequestPost({ request, env }) {
     /* La fiche terrain (4/12/2026) : échantillons laissés, intérêt, showroom
      * proposé ; la visite fait avancer le salon. */
     const terrain = { echantillon: !!corps.echantillon, interesse: !!corps.interesse, showroom: !!corps.showroom };
-    const avance = fiche ? suivi.apresVisite(statut, terrain, relance) : {};
+    const avance = fiche ? suivi.apresVisite(statut, terrain, relance, fiche.avancement) : {};
     const cles = Object.keys(avance);
     const lot = [
       env.DB.prepare(

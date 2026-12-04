@@ -22,7 +22,7 @@ import { noter } from "./_carnet_journal.js";
 import { texte } from "./_carnet.js";
 import { regionDe, lieuDuCp, ecarter } from "./_carnet_regions.js";
 import { prevenir } from "./_carnet_notifs.js";
-import { sqlSituation, SITUATIONS, SITUATIONS_MANUELLES, AVANCEMENTS } from "./_carnet_suivi.js";
+import { sqlSituation, situationDe, SITUATIONS, SITUATIONS_MANUELLES, AVANCEMENTS } from "./_carnet_suivi.js";
 
 export const STATUTS_SALON = ["client", "prospect", "ne_plus", "ferme"];
 
@@ -382,7 +382,7 @@ export async function chercher(db, f = {}) {
     tel: "(s.tel IS NULL OR s.tel = '')",
     position: "s.lat IS NULL",
     proprietaire: "s.suivi_par IS NULL",
-    etape: "(s.etape IS NULL OR s.etape = '') AND s.statut <> 'client'",
+    etape: "s.avancement IS NULL AND s.statut <> 'client' AND (s.situation IS NULL OR s.situation = 'a_verifier')",
   };
   if (f.manque && MANQUES[f.manque]) cond.push(MANQUES[f.manque]);
   /* Situation et avancement se combinent (un client peut être en relance). */
@@ -505,7 +505,7 @@ export async function fiche(db, id) {
     db.prepare("SELECT statut, note, relance, par, le FROM carnet_visites WHERE salon = ?1").bind(s.id).first(),
   ]);
   return {
-    salon: { ...s, sources: s.sources ? JSON.parse(s.sources) : {} },
+    salon: { ...s, situation_vue: situationDe(s), sources: s.sources ? JSON.parse(s.sources) : {} },
     visite: etat || null,
     historique: ((h && h.results) || []).map((l) => ({ ...l, apres: l.apres ? JSON.parse(l.apres) : null })),
   };

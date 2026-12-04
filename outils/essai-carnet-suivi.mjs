@@ -107,6 +107,10 @@ const essais = {
     assert.equal((await ligne(db, "e1")).avancement, "interesse");
     await post(env, { action: "visite", salon: "e1", statut: "vu", showroom: true }, ca);
     assert.equal((await ligne(db, "e1")).avancement, "rdv_a_organiser");
+    await post(env, { action: "visite", salon: "e1", statut: "vu" }, ca);
+    assert.equal((await ligne(db, "e1")).avancement, "rdv_a_organiser", "une simple visite ne fait pas reculer");
+    const f = (await get(env, "/api/carnet?partie=salon&id=e7", ca)).d.salon;
+    assert.equal(f.situation_vue, "ancien_client", "la fiche montre la situation calculée");
     await post(env, { action: "visite", salon: "e3", statut: "no" }, ca);
     assert.deepEqual(await ligne(db, "e3"), { situation: "non_interesse", avancement: null });
     await post(env, { action: "visite", salon: "e4", statut: "fe" }, ca);

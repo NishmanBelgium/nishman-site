@@ -70,14 +70,17 @@ export function sqlTraduction() {
  * Ce qu'une visite change au suivi : appelé par l'action « visite ».
  * Rend les colonnes à mettre à jour (rien si rien ne change).
  */
-export function apresVisite(statut, corps, relance) {
+const RANG = { a_prospecter: 0, visite_relance: 1, relance_attente: 1, a_recontacter: 1, interesse: 2, rdv_a_organiser: 3, rdv_confirme: 4 };
+export function apresVisite(statut, corps, relance, actuel) {
   if (statut === "no") return { situation: "non_interesse", avancement: null };
   if (statut === "fe") return { situation: "ferme", avancement: null };
   if (statut === "cm") return { avancement: null };
-  if (corps.showroom) return { avancement: "rdv_a_organiser" };
-  if (corps.interesse) return { avancement: "interesse" };
-  if (statut === "vu" || statut === "rl" || corps.echantillon || relance) return { avancement: "visite_relance" };
-  return {};
+  /* Une visite fait avancer, jamais reculer : passer voir un salon déjà
+   * « intéressé » ne le renvoie pas en « relance à faire ». */
+  const vise = corps.showroom ? "rdv_a_organiser" : corps.interesse ? "interesse"
+    : (statut === "vu" || statut === "rl" || corps.echantillon || relance) ? "visite_relance" : null;
+  if (!vise) return {};
+  return (RANG[actuel] ?? -1) < RANG[vise] ? { avancement: vise } : {};
 }
 
 /* Les 6 résultats d'une relance (cahier des charges) :
