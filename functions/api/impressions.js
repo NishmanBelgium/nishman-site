@@ -41,6 +41,21 @@ async function lireGet({ request, env, waitUntil }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  if (u.searchParams.get("zone")) {
+    // Clients d'une localité (code postal ou nom de ville) : fiches, achats.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const z = String(u.searchParams.get("zone")).trim();
+    const dom = /^\d{4,5}$/.test(z) ? [["zip", "=", z]] : [["city", "ilike", z]];
+    const p = await appel(env, "res.partner", "search_read", [dom, ["id", "name", "street", "zip", "city", "country_id", "phone", "email", "vat", "parent_id", "is_company"]], { limit: 200 });
+    const sortie = [];
+    for (const q of p || []) {
+      const cmd = await appel(env, "sale.order", "search_read", [[["partner_id", "child_of", [q.id]], ["state", "in", ["sale", "done"]]], ["name", "amount_untaxed", "date_order"]], { limit: 100, order: "date_order desc" });
+      sortie.push(Object.assign({}, q, { commandes: cmd.length, total_ht: Math.round(cmd.reduce((a, c) => a + (c.amount_untaxed || 0), 0) * 100) / 100,
+        derniere: cmd[0] ? String(cmd[0].date_order).slice(0, 10) : null, numeros: cmd.slice(0, 5).map((c) => c.name) }));
+    }
+    return json({ zone: z, clients: sortie });
+  }
   if (u.searchParams.get("clients")) {
     // Un salon a-t-il déjà acheté chez NBD, sous un autre nom ou une autre
     // fiche ? Recherche par TVA, e-mail, téléphone et nom → devis, commandes,
