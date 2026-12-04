@@ -22,6 +22,7 @@ import { noter } from "./_carnet_journal.js";
 import { texte } from "./_carnet.js";
 import { regionDe, lieuDuCp, ecarter } from "./_carnet_regions.js";
 import { prevenir } from "./_carnet_notifs.js";
+import { sqlSituation, SITUATIONS, SITUATIONS_MANUELLES, AVANCEMENTS } from "./_carnet_suivi.js";
 
 export const STATUTS_SALON = ["client", "prospect", "ne_plus", "ferme"];
 
@@ -351,7 +352,8 @@ export async function ajoutsTerrain(db) {
 
 const COLONNES_LISTE =
   "s.id, s.nom, s.adresse, s.cp, s.ville, s.pays, s.tel, s.statut, s.secteur, s.type, s.ca12, s.lat, s.lng, " +
-  "s.etape, s.interet, s.origine, s.contact, s.dernier_achat, s.nb_commandes, s.suivi_par, s.zone";
+  "s.etape, s.interet, s.origine, s.contact, s.dernier_achat, s.nb_commandes, s.suivi_par, s.zone, s.avancement, " +
+  sqlSituation() + " AS situation";
 
 /**
  * Recherche : q (nom, ville, code postal ou téléphone), statut, secteur.
@@ -383,6 +385,9 @@ export async function chercher(db, f = {}) {
     etape: "(s.etape IS NULL OR s.etape = '') AND s.statut <> 'client'",
   };
   if (f.manque && MANQUES[f.manque]) cond.push(MANQUES[f.manque]);
+  /* Situation et avancement se combinent (un client peut être en relance). */
+  if (f.situation && SITUATIONS[f.situation]) cond.push(sqlSituation() + " = " + v(f.situation));
+  if (f.avancement && AVANCEMENTS[f.avancement]) cond.push("s.avancement = " + v(f.avancement));
   /* Les vues de rappel. */
   if (f.vue === "arappeler") {
     /* Les rappels dus, puis les clients sans commande depuis longtemps. */
@@ -398,7 +403,7 @@ export async function chercher(db, f = {}) {
     extra = ", CASE WHEN " + due + " THEN 'relance' ELSE 'dormant' END AS motif";
     ordre = "CASE WHEN " + due + " THEN 0 ELSE 1 END, rv.relance, s.dernier_achat";
   } else if (f.vue === "interesses") {
-    cond.push("s.statut = 'prospect' AND (s.interet >= 7 OR s.etape IN ('4 - Échantillon laissé', '5 - Intéressé', '2 - RDV pris'))");
+    cond.push("s.statut = 'prospect' AND (s.avancement IN ('interesse', 'rdv_a_organiser', 'rdv_confirme') OR s.interet >= 7)");
     ordre = "s.interet DESC, s.nom";
   } else if (f.vue === "miens") {
     /* Les salons qu'on m'a confiés : d'abord ceux à rappeler, puis les
@@ -444,7 +449,7 @@ export async function modifier(db, corps, par, direction) {
   const avant = await db.prepare("SELECT * FROM carnet_salons WHERE id = ?1").bind(String(corps.id || "")).first();
   if (!avant) return { erreur: "Salon inconnu.", statut: 404 };
   /* Les coordonnées se corrigent par tous ; le suivi, par son propriétaire. */
-  const suivi = ["etape", "interet", "statut"].some((k) => k in corps && corps[k] !== undefined &&
+  const suivi = ["etape", "interet", "statut", "situation", "avancement"].some((k) => k in corps && corps[k] !== undefined &&
     String(corps[k] == null ? "" : corps[k]) !== String(avant[k] == null ? "" : (k === "interet" ? Math.round(avant[k]) : avant[k])));
   if (suivi && !peutSuivre(avant, par, direction)) return refusProprietaire(db, avant);
   const c = {};
@@ -464,6 +469,17 @@ export async function modifier(db, corps, par, direction) {
     c.interet = n;
   }
   if ("statut" in corps && STATUTS_SALON.indexOf(String(corps.statut)) >= 0) c.statut = String(corps.statut);
+  /* Situation posée à la main (vide = calcul automatique) et avancement. */
+  if ("situation" in corps) {
+    const x = corps.situation ? String(corps.situation) : "";
+    if (x && !SITUATIONS_MANUELLES.includes(x)) return { erreur: "Situation inconnue.", statut: 400 };
+    c.situation = x || null;
+  }
+  if ("avancement" in corps) {
+    const x = corps.avancement ? String(corps.avancement) : "";
+    if (x && !AVANCEMENTS[x]) return { erreur: "Avancement inconnu.", statut: 400 };
+    c.avancement = x || null;
+  }
   const cles = Object.keys(c);
   if (!cles.length) return { ok: true };
   const maintenant = new Date().toISOString();

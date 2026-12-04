@@ -53,7 +53,7 @@ export async function carte(db, f = {}) {
     ? " AND (s.secteur IN (" + regions.map((_, i) => "?" + (i + 2)).join(", ") + ") OR s.suivi_par = ?1)" : "";
   const req = db.prepare(
     "SELECT s.id, s.nom, s.lat, s.lng, s.zone, s.bassin, s.ville, s.statut, s.etape, s.interet, " +
-    "s.dernier_achat, s.ca12, s.origine, s.suivi_par, v.relance, v.statut AS passage, v.le AS passe_le " +
+    "s.dernier_achat, s.ca12, s.origine, s.suivi_par, s.avancement, s.situation, v.relance, v.statut AS passage, v.le AS passe_le " +
     "FROM carnet_salons s LEFT JOIN carnet_visites v ON v.salon = s.id " +
     "WHERE s.archive_le IS NULL AND s.exclu_le IS NULL AND s.lat IS NOT NULL AND s.lng IS NOT NULL " +
     "AND s.statut NOT IN ('ne_plus', 'ferme')" + filtre
@@ -62,6 +62,7 @@ export async function carte(db, f = {}) {
   return ((r && r.results) || []).map((s) => {
     const o = { i: s.id, n: s.nom, y: s.lat, x: s.lng, z: s.zone || "", b: s.bassin || "", v: s.ville || "", s: s.statut };
     if (s.etape) o.e = s.etape;
+    if (s.avancement) o.av = s.avancement;
     if (s.interet != null) o.t = s.interet;
     if (s.relance) o.r = s.relance;
     if (s.passage) { o.p = s.passage; o.pl = String(s.passe_le || "").slice(0, 10); }

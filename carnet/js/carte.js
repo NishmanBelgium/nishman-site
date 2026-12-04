@@ -108,7 +108,7 @@
     if (s.r && s.r <= jour) return "rappel";
     if (s.s === "client") return "client";
     if (s.o === "leads-meta" && (!s.e || /^1 /.test(s.e))) return "lead";
-    if ((s.t != null && s.t >= 7) || /^(2|4|5) /.test(s.e || "")) return "interesse";
+    if ((s.t != null && s.t >= 7) || ["interesse", "rdv_a_organiser", "rdv_confirme"].includes(s.av)) return "interesse";
     return "prospect";
   }
   function indexer() {

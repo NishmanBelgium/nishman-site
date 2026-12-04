@@ -25,6 +25,8 @@ import * as tournees from "../_carnet_tournees.js";
 import * as notifs from "../_carnet_notifs.js";
 import * as odoo from "../_carnet_odoo.js";
 import * as nettoyage from "../_carnet_nettoyage.js";
+import * as suivi from "../_carnet_suivi.js";
+import * as showroom from "../_carnet_showroom.js";
 import { regionsDuMembre } from "../_carnet_regions.js";
 
 /** La table des codes postaux (servie avec le carnet), lue une fois par
@@ -126,6 +128,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   if (partie === "notifs") return json({ ok: true, notifs: await notifs.lire(env.DB, membre.id) });
 
+  /* Le showroom : toute l'équipe le voit (4/12/2026). */
+  if (partie === "showroom") return rendre(await showroom.lire(env.DB, url.searchParams.get("du"), url.searchParams.get("au")));
+
   /* Les doublons probables : la direction tranche, rien n'est fusionné seul. */
   if (partie === "doublons") {
     if (!(await estDirection(membre, request, env))) return interdit();
@@ -157,6 +162,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
       libresOuMiens: url.searchParams.get("vue") === "atrier" && !(await estDirection(membre, request, env)),
       region: url.searchParams.get("region") || undefined,
       manque: url.searchParams.get("manque") || undefined,
+      situation: url.searchParams.get("situation") || undefined,
+      avancement: url.searchParams.get("avancement") || undefined,
     }) });
   }
 
@@ -352,7 +359,12 @@ export async function onRequestPost({ request, env }) {
     const note = texte(corps.note, 2000);
     /* Après une visite sans date choisie : rappel RELANCE_JOURS plus tard. */
     const relance = salons.relanceApresPassage(statut, texte(corps.relance, 10), String(corps.canal || ""));
-    await env.DB.batch([
+    /* La fiche terrain (4/12/2026) : échantillons laissés, intérêt, showroom
+     * proposé ; la visite fait avancer le salon. */
+    const terrain = { echantillon: !!corps.echantillon, interesse: !!corps.interesse, showroom: !!corps.showroom };
+    const avance = fiche ? suivi.apresVisite(statut, terrain, relance) : {};
+    const cles = Object.keys(avance);
+    const lot = [
       env.DB.prepare(
         "INSERT INTO carnet_visites (salon, statut, note, relance, par, le) " +
         "VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(salon) DO UPDATE SET " +
@@ -361,8 +373,13 @@ export async function onRequestPost({ request, env }) {
       ).bind(salon, statut, note, relance, membre.id, maintenant),
       /* L'historique garde tout, même quand l'état courant est écrasé. */
       journal.noter(env.DB, membre.id, "salon", salon, "visite", null,
-        { statut, note, relance }, { statut, note, le: maintenant }),
-    ]);
+        { statut, note, relance, ...terrain, ...avance }, { statut, note, le: maintenant }),
+    ];
+    if (cles.length) {
+      lot.push(env.DB.prepare("UPDATE carnet_salons SET " + cles.map((k, i) => k + " = ?" + (i + 2)).join(", ") +
+        ", maj = ?" + (cles.length + 2) + " WHERE id = ?1").bind(salon, ...cles.map((k) => avance[k]), maintenant));
+    }
+    await env.DB.batch(lot);
     return json({ ok: true, le: maintenant });
   }
 
@@ -378,6 +395,16 @@ export async function onRequestPost({ request, env }) {
   if (action === "salon-rendre") {
     return rendre(await salons.rendreSalon(env.DB, corps, membre.id, await estDirection(membre, request, env)));
   }
+  /* Le showroom : toute l'équipe pose, déplace, reçoit (4/12/2026). */
+  if (action === "showroom-ajout") return rendre(await showroom.ajouter(env.DB, corps, membre));
+  if (action === "showroom-modif") return rendre(await showroom.modifier(env.DB, corps, membre));
+  if (action === "showroom-resultat") return rendre(await showroom.resultat(env.DB, corps, membre));
+  if (action === "showroom-annuler") return rendre(await showroom.annuler(env.DB, corps, membre));
+  /* Le résultat d'une relance : le propriétaire ou la direction. */
+  if (action === "relance-resultat") {
+    return rendre(await suivi.resultatRelance(env.DB, corps, membre, await estDirection(membre, request, env)));
+  }
+
   /* Le nettoyage (4/12/2026) : direction seulement. */
   if (action === "salon-fusion" || action === "pas-doublon" || action === "salons-lot") {
     if (!(await estDirection(membre, request, env))) return interdit();

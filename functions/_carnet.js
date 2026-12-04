@@ -29,6 +29,8 @@
 import { nouveauJeton, empreinteJeton } from "./_commun.js";
 import * as salons from "./_carnet_salons.js";
 import * as nettoyage from "./_carnet_nettoyage.js";
+import * as suivi from "./_carnet_suivi.js";
+import * as showroom from "./_carnet_showroom.js";
 import * as planning from "./_carnet_planning.js";
 import * as tournees from "./_carnet_tournees.js";
 import * as notifs from "./_carnet_notifs.js";
@@ -44,7 +46,7 @@ let tablesFaites = false;
  *  Elle est lue une fois par démarrage : les migrations, elles, ne tournent
  *  qu'une seule fois dans la vie de la base, pas à chaque démarrage — sans
  *  ce garde, chaque réveil du serveur relirait tout le journal. */
-const VERSION = 9;
+const VERSION = 10;
 
 /** Ajoute une colonne si elle manque. SQLite n'a pas de « IF NOT EXISTS »
  *  pour les colonnes : l'erreur « duplicate column » veut dire « déjà fait ». */
@@ -249,6 +251,22 @@ async function migrer(db, depuis) {
       db.prepare(
         "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 9) " +
         "ON CONFLICT(cle) DO UPDATE SET valeur = 9"
+      ),
+    ]);
+  }
+  if (depuis < 10) {
+    /* PALIER 10 — 4 décembre 2026 (cahier des charges, priorités 3 et 4) :
+     * la situation et l'avancement commercial deviennent deux colonnes ; les
+     * étapes de l'ancien CRM sont traduites (elles restent dans `etape`) ;
+     * le showroom a sa table. */
+    for (const def of ["situation TEXT", "avancement TEXT"]) await colonne(db, "carnet_salons", def);
+    await db.batch([
+      db.prepare(suivi.sqlTraduction()),
+      ...showroom.schema(db),
+      db.prepare("CREATE INDEX IF NOT EXISTS carnet_salons_avancement ON carnet_salons (avancement)"),
+      db.prepare(
+        "INSERT INTO carnet_version (cle, valeur) VALUES ('schema', 10) " +
+        "ON CONFLICT(cle) DO UPDATE SET valeur = 10"
       ),
     ]);
   }
