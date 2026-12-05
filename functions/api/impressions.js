@@ -219,6 +219,46 @@ export async function onRequestPost({ request, env }) {
       if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
       return json(await rattraper(env));
     }
+    case "recreer-devis": {
+      // Refaire en brouillon un devis effacé d'Odoo (5/12 : S00615 de Dzz
+      // barber), à partir des lignes que le portier a notées dans la feuille
+      // « Devis nishman ». Copie le client, la position fiscale et la liste
+      // de prix d'une commande modèle du même client. N'ENVOIE RIEN.
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel, produitsParEan } = await import("../_odoo.js");
+      const lignes = Array.isArray(c.lignes) ? c.lignes.slice(0, 200) : [];
+      if (!lignes.length || !c.modele) return erreur("modele et lignes requis.", 400, "parametres");
+      const mod = await appel(env, "sale.order", "search_read", [[["name", "=", String(c.modele)]],
+        ["partner_id", "partner_invoice_id", "partner_shipping_id", "fiscal_position_id", "pricelist_id"]], { limit: 1 });
+      if (!mod || !mod[0]) return erreur("Commande modèle introuvable.", 404, "introuvable");
+      const pr = await produitsParEan(env, lignes.map((l) => l.ean));
+      const manquants = lignes.filter((l) => !pr[l.ean]).map((l) => l.ean);
+      if (manquants.length) return json({ ok: false, manquants });
+      const rang = (l) => String((pr[l.ean] || {}).ref || "~");
+      const triees = lignes.slice().sort((a, b) => rang(a).localeCompare(rang(b), "fr", { numeric: true }));
+      const m = mod[0];
+      const valeurs = {
+        partner_id: m.partner_id[0], partner_invoice_id: m.partner_invoice_id[0],
+        partner_shipping_id: m.partner_shipping_id[0],
+        client_order_ref: String(c.ref || "").slice(0, 60) || false,
+        note: String(c.note || "").slice(0, 1500) || false,
+        order_line: triees.map((l) => [0, 0, { product_id: pr[l.ean].id,
+          product_uom_qty: Number(l.q), price_unit: Number(l.pu), discount: Number(c.remise || 0) }]),
+      };
+      if (m.fiscal_position_id) valeurs.fiscal_position_id = m.fiscal_position_id[0];
+      if (m.pricelist_id) valeurs.pricelist_id = m.pricelist_id[0];
+      if (c.essai) return json({ ok: true, essai: true, lignes: triees.length });
+      const nouv = await appel(env, "sale.order", "create", [valeurs], {});
+      const id = Array.isArray(nouv) ? nouv[0] : nouv;
+      // Les prix saisis priment : on les réécrit si la liste de prix les a recalculés.
+      const ecrites = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", id]], ["id", "product_id", "price_unit"]], {});
+      const voulu = {}; for (const l of triees) voulu[pr[l.ean].id] = Number(l.pu);
+      for (const l of ecrites) if (voulu[l.product_id[0]] !== undefined && Math.abs(l.price_unit - voulu[l.product_id[0]]) > 0.001)
+        await appel(env, "sale.order.line", "write", [[l.id], { price_unit: voulu[l.product_id[0]] }], {});
+      if (c.message) await appel(env, "sale.order", "message_post", [[id]], { body: String(c.message).slice(0, 1500) });
+      const so = await appel(env, "sale.order", "read", [[id], ["name", "state", "amount_untaxed", "amount_tax", "amount_total"]], {});
+      return json({ ok: true, commande: so && so[0] });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
