@@ -125,6 +125,17 @@ async function lireGet({ request, env, waitUntil }) {
     const t = await lireImpression(env.DB, doc);
     if (!t) return erreur("Travail introuvable.", 404, "introuvable");
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    if (u.searchParams.get("diag")) {
+      // Diagnostic : chaque étape à part, pour savoir laquelle casse.
+      const etapes = {};
+      const essai = async (nom, f) => { const t0 = Date.now(); try { const r = await f(); etapes[nom] = { ok: true, ms: Date.now() - t0, r: String(JSON.stringify(r) || "").slice(0, 200) }; return r; } catch (e) { etapes[nom] = { ok: false, ms: Date.now() - t0, e: String((e && e.stack) || e).slice(0, 600) }; return null; } };
+      const { appel } = await import("../_odoo.js");
+      const { etiquettesPng } = await import("../_sendcloud.js");
+      await essai("odoo", () => appel(env, "stock.picking", "read", [[Number(t.bon_id)], ["name"]], {}));
+      if (t.envoi_id) await essai("sendcloud", async () => (await etiquettesPng(env, t.envoi_id)).map((x) => x.png.length));
+      await essai("document", async () => (await documentImpression(env, t)).length);
+      return json({ travail: t.id, etapes });
+    }
     try {
       const html = await documentImpression(env, t);
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
