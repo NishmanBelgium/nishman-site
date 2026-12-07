@@ -313,7 +313,16 @@ async function livraisonAssureeParNBD(env, destId) {
 
 async function expedierDomicile(env, p, journal) {
   const cmd = await appel(env, "sale.order", "read",
-    [[p.odoo_order_id], ["partner_shipping_id", "name"]], {});
+    [[p.odoo_order_id], ["partner_shipping_id", "name", "note"]], {});
+  // RETRAIT SUR PLACE choisi au panier (7/12/2026, S00648 Arnow : étiquette
+  // DPD créée pour un client qui venait chercher sa commande à Binche).
+  // Le choix du client vit dans la note de la commande (_commande_odoo.js,
+  // « Retrait sur place. ») : il prime sur tout le reste.
+  const noteCmd = String((cmd && cmd[0] && cmd[0].note) || "").replace(/<[^>]+>/g, " ");
+  if (/retrait sur place/i.test(noteCmd)) {
+    ligne(journal, "expédition", true, "retrait sur place choisi par le client : aucune étiquette");
+    return null;
+  }
   const destId = cmd && cmd[0] && cmd[0].partner_shipping_id
     ? cmd[0].partner_shipping_id[0] : null;
   if (!destId) throw new Error("commande sans adresse de livraison");
