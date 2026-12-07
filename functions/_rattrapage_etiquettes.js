@@ -94,6 +94,8 @@ async function traiterEchec(env, cle, nom, bonId, motif) {
   if (essais === MAX_ESSAIS) await alerter(env, nom, bonId, motif);
 }
 
+const GRACE_MIN = 10;
+
 export async function rattraper(env) {
   const db = env.DB;
   const bilan = { faits: [], ignores: [], echecs: [] };
@@ -109,6 +111,14 @@ export async function rattraper(env) {
     const cle = "cmd:" + p.odoo_order_id;
     const etat = await lire(db, cle);
     if (etat && /fait|ignore|alerte/.test(etat.statut)) continue;
+    // DÉLAI DE GRÂCE (S00623, 5/12) : payée à 19 h 05, la commande avait son
+    // étiquette en route par le paiement quand le rattrapage est passé trois
+    // secondes plus tard. Le bon n'avait pas encore de suivi, SendCloud pas
+    // encore d'envoi : le rattrapage en a acheté un second. 6 étiquettes au
+    // lieu de 3. On ne rattrape donc qu'une commande dont le paiement est
+    // calme depuis GRACE_MIN minutes : le chemin normal a fini, ou a échoué.
+    const dernier = Math.max(Date.parse(p.cree_le || 0) || 0, Date.parse(p.vu_le || 0) || 0);
+    if (Date.now() - dernier < GRACE_MIN * 60000) continue;
     try {
       const bons = await appel(env, "stock.picking", "search_read",
         [[["sale_id", "=", Number(p.odoo_order_id)], ["picking_type_code", "=", "outgoing"], ["state", "!=", "cancel"]],
@@ -138,9 +148,12 @@ export async function rattraper(env) {
   const bons = await appel(env, "stock.picking", "search_read",
     [[["picking_type_code", "=", "outgoing"], ["state", "=", "done"], ["carrier_tracking_ref", "=", false],
       ["date_done", ">=", DEPUIS_LANCEMENT.replace("T", " ").replace("Z", "")]],
-     ["id", "name", "origin", "sale_id"]], { limit: 40 });
+     ["id", "name", "origin", "sale_id", "date_done"]], { limit: 40 });
   for (const b of bons || []) {
     if (b.sale_id && commandesDuSite.has(b.sale_id[0])) continue; // traité en A
+    // Même délai de grâce : la règle Odoo de validation est peut-être en train
+    // de créer l'étiquette de ce bon.
+    if (b.date_done && Date.now() - Date.parse(String(b.date_done).replace(" ", "T") + "Z") < GRACE_MIN * 60000) continue;
     const cle = "bon:" + b.id;
     const etat = await lire(db, cle);
     if (etat && /fait|ignore|alerte/.test(etat.statut)) continue;
