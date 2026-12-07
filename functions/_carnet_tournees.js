@@ -53,6 +53,7 @@ export async function carte(db, f = {}) {
     ? " AND (s.secteur IN (" + regions.map((_, i) => "?" + (i + 2)).join(", ") + ") OR s.suivi_par = ?1)" : "";
   const req = db.prepare(
     "SELECT s.id, s.nom, s.lat, s.lng, s.zone, s.bassin, s.ville, s.statut, s.etape, s.interet, " +
+    "s.adresse, s.cp, s.pays, s.precision, " +
     "s.dernier_achat, s.ca12, s.origine, s.suivi_par, v.relance, v.statut AS passage, v.le AS passe_le " +
     "FROM carnet_salons s LEFT JOIN carnet_visites v ON v.salon = s.id " +
     "WHERE s.archive_le IS NULL AND s.exclu_le IS NULL AND s.lat IS NOT NULL AND s.lng IS NOT NULL " +
@@ -61,6 +62,15 @@ export async function carte(db, f = {}) {
   const r = await (regions.length ? req.bind(f.membre || "-", ...regions) : req).all();
   return ((r && r.results) || []).map((s) => {
     const o = { i: s.id, n: s.nom, y: s.lat, x: s.lng, z: s.zone || "", b: s.bassin || "", v: s.ville || "", s: s.statut };
+    /* Les coordonnées du carnet sont celles du code postal ou de la ville
+       (precision « cp » ou « ville »), pas celles du salon : Waze et Maps
+       menaient au centre de la commune (signalé le 6/12/2026). Tant que la
+       position n'est pas vérifiée, la navigation part de l'adresse écrite. */
+    if (s.adresse && String(s.adresse).trim()) {
+      const pays = { BE: "Belgique", FR: "France", LU: "Luxembourg" }[s.pays] || s.pays || "";
+      o.a = [String(s.adresse).trim(), [s.cp, s.ville].filter(Boolean).join(" "), pays].filter(Boolean).join(", ");
+      if (!s.precision || s.precision === "cp" || s.precision === "ville") o.q = 1;
+    }
     if (s.etape) o.e = s.etape;
     if (s.interet != null) o.t = s.interet;
     if (s.relance) o.r = s.relance;

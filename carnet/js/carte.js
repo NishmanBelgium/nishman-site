@@ -120,10 +120,16 @@
     const f = document.createDocumentFragment();
     f.appendChild(el("label", "ch", libelle)); f.appendChild(input); return f;
   }
+  /* p.a : l'adresse écrite ; p.q : les coordonnées ne sont que celles du
+     code postal ou de la ville. Dans ce cas on navigue vers l'adresse. */
+  function etape(p) { return p.a && p.q ? encodeURIComponent(p.a) : p.y.toFixed(5) + "," + p.x.toFixed(5); }
   function lienMaps(points) {
-    return "https://www.google.com/maps/dir/" + points.map((p) => p.y.toFixed(5) + "," + p.x.toFixed(5)).join("/");
+    return "https://www.google.com/maps/dir/" + points.map(etape).join("/");
   }
-  function lienWaze(p) { return "https://waze.com/ul?ll=" + p.y.toFixed(5) + "," + p.x.toFixed(5) + "&navigate=yes"; }
+  function lienWaze(p) {
+    if (p.a && p.q) return "https://waze.com/ul?q=" + encodeURIComponent(p.a) + "&navigate=yes";
+    return "https://waze.com/ul?ll=" + p.y.toFixed(5) + "," + p.x.toFixed(5) + "&navigate=yes";
+  }
 
   /* ---------- les données ---------- */
   /* Chacun choisit la région à regarder, ou tout (4/12/2026). */
