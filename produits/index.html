@@ -33,7 +33,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png" />
   <link rel="apple-touch-icon" href="/assets/img/favicon-192.png" />
-  <link rel="stylesheet" href="/assets/css/site.css?v=425" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=437" />
   <link rel="stylesheet" href="/assets/css/bf-pro.css?v=424" />
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 </head>
@@ -160,6 +160,11 @@
          30 novembre à minuit. -->
     <div data-bf-pro="catalogue"></div>
 
+    <div class="verrou-bandeau" id="verrou-bandeau" hidden>
+      <p></p>
+      <button type="button"></button>
+    </div>
+
     <p class="result-count" id="result-count"></p>
     <p class="prix-indispo" id="prix-indispo" role="status" hidden></p>
 
@@ -268,6 +273,15 @@
 
       <div id="access-step-code">
         <p class="access-desc" id="access-desc"></p>
+        <!-- Verrou du 8/12/2026 : le numéro de TVA ou le SIRET ouvre les prix
+             90 jours sur cet appareil, sans compte. -->
+        <form class="access-form" id="access-tva" hidden novalidate>
+          <input id="access-tva-num" name="numero" type="text" autocomplete="off"
+                 autocapitalize="characters" spellcheck="false" maxlength="24" />
+          <button class="access-submit" id="access-tva-ok" type="submit"></button>
+        </form>
+        <p class="access-error" id="access-tva-err" role="alert" hidden></p>
+        <p class="access-nocode" id="access-tva-or" hidden></p>
         <a class="access-submit" id="access-login" href="/pro/connexion/"></a>
         <a class="access-link" id="access-create" href="/pro/connexion/?creer"></a>
         <button class="access-passer" id="access-continue" type="button" hidden></button>
@@ -284,7 +298,7 @@
 
   <script src="/assets/js/config.js?v=303"></script>
   <script src="/assets/js/offre-p1.js?v=425"></script>
-  <script src="/assets/js/catalog.js?v=435"></script>
+  <script src="/assets/js/catalog.js?v=437"></script>
   <script src="/assets/js/offre.js?v=205"></script>
   <script src="/assets/js/ruban-pro.js?v=303" defer></script>
   <script src="/assets/js/bandeau.js?v=333" defer></script>
