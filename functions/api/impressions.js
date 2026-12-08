@@ -308,6 +308,30 @@ export async function onRequestPost({ request, env }) {
       const so = await appel(env, "sale.order", "read", [[id], ["name", "state", "amount_untaxed", "amount_tax", "amount_total"]], {});
       return json({ ok: true, commande: so && so[0] });
     }
+    case "peppol-fiche": {
+      // Prépare une fiche client belge pour Peppol (coffre : regles/facturation-peppol.md).
+      // Pays BE si absent, adresse Peppol 0208:<n° BCE> tirée du n° de TVA,
+      // méthode d'envoi Peppol, format UBL BIS 3, puis vérification Odoo.
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const pid = Number(c.partnerId || 0);
+      if (!(pid > 0)) return erreur("partnerId requis.", 400, "parametres");
+      const f = (await appel(env, "res.partner", "read", [[pid], ["name", "vat", "country_id"]], {}))[0];
+      const bce = String((f && f.vat) || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!/^BE[01]\d{9}$/.test(bce)) return erreur("Pas de n° de TVA belge sur la fiche.", 400, "tva");
+      const vals = { peppol_eas: "0208", peppol_endpoint: bce.slice(2), invoice_sending_method: "peppol", invoice_edi_format: "ubl_bis3" };
+      if (!f.country_id) {
+        const be = await appel(env, "res.country", "search_read", [[["code", "=", "BE"]], ["id"]], { limit: 1 });
+        vals.country_id = be[0].id;
+      }
+      if (c.essai) return json({ ok: true, essai: true, fiche: f, vals });
+      await appel(env, "res.partner", "write", [[pid], vals], {});
+      let verif = null;
+      try { await appel(env, "res.partner", "button_account_peppol_check_partner_endpoint", [[pid]], {}); }
+      catch (e) { verif = String(e.message || e).slice(0, 300); }
+      const apres = (await appel(env, "res.partner", "read", [[pid], ["country_id", "peppol_eas", "peppol_endpoint", "invoice_sending_method", "invoice_edi_format", "peppol_verification_state"]], {}))[0];
+      return json({ ok: true, avant: f, apres, verif });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
