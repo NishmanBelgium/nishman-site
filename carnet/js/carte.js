@@ -47,6 +47,39 @@
   const LIBELLES = {
     rappel: "À rappeler", client: "Clients", interesse: "Intéressés", lead: "Leads", prospect: "Prospects",
   };
+  /* LA COULEUR DE CHAQUE COMMERCIAL (8/12/2026, demande de Dilhan) : un salon
+   * qui a un propriétaire prend sa couleur sur la carte, et la bulle dit
+   * « Client de … ». La couleur vient de l'équipe (Plus › Équipe) ; si deux
+   * personnes ont la même, ou aucune, on en prend une libre dans la palette,
+   * pour que chacun reste reconnaissable. Le halo garde la couleur de la
+   * situation : un rappel dû continue de clignoter en rouge. */
+  const PALETTE_EQUIPE = ["#4E8BD6", "#2FAE6A", "#C86BFA", "#FF7A59", "#F06292", "#9CCC65", "#B39DDB", "#A1887F", "#E0E0E0", "#26A69A"];
+  /* Trop sombre sur le fond nuit : on ne la verrait pas. */
+  function tropSombre(c) { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 90; }
+  let couleursCache = null;
+  function couleursEquipe() {
+    if (couleursCache) return couleursCache;
+    const prises = new Set(Object.values(COULEURS).map((c) => c.toLowerCase()));
+    const res = {};
+    const ids = Object.keys(etat.membres || {}).filter((id) => etat.membres[id].actif && etat.membres[id].poste !== "depot").sort();
+    for (const id of ids) {
+      const c = String(etat.membres[id].couleur || "").toLowerCase();
+      if (/^#[0-9a-f]{6}$/.test(c) && !prises.has(c) && !tropSombre(c)) { res[id] = c; prises.add(c); }
+    }
+    let k = 0;
+    for (const id of ids) {
+      if (res[id]) continue;
+      while (k < PALETTE_EQUIPE.length && prises.has(PALETTE_EQUIPE[k].toLowerCase())) k++;
+      res[id] = PALETTE_EQUIPE[k % PALETTE_EQUIPE.length]; prises.add(res[id].toLowerCase()); k++;
+    }
+    couleursCache = res;
+    return res;
+  }
+  function proprioDe(s) {
+    if (!s || !s.sp) return null;
+    const m = (etat.membres || {})[s.sp];
+    return m ? { id: s.sp, nom: m.nom, couleur: couleursEquipe()[s.sp] || "#8C96A3" } : null;
+  }
   const RAISONS = {
     rdv: "Rendez-vous", rappel: "Relance due", reassort: "Client sans réassort", interesse: "Intéressé",
     lead: "Lead à rappeler", neuf: "Jamais visité", client: "Client", prospect: "Prospect",
@@ -369,9 +402,10 @@
     if (!carte.getLayer("points-halo")) carte.addLayer({ id: "points-halo", type: "circle", source: "salons",
       paint: { "circle-color": couleur, "circle-blur": 1, "circle-opacity": ["case", ["get", "sel"], 0.55, 0.25],
                "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 6, 12, 14] } });
+    const coeur = ["case", ["has", "pc"], ["get", "pc"], couleur];
     if (!carte.getLayer("points-coeur")) carte.addLayer({ id: "points-coeur", type: "circle", source: "salons",
-      paint: { "circle-color": couleur, "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.2, 12, 5.5],
-               "circle-stroke-color": "#05080c", "circle-stroke-width": 1, "circle-opacity": ["case", ["get", "sel"], 1, 0.75] } });
+      paint: { "circle-color": coeur, "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.2, 12, 5.5],
+               "circle-stroke-color": ["case", ["has", "pc"], "#ffffff", "#05080c"], "circle-stroke-width": ["case", ["has", "pc"], 1.4, 1], "circle-opacity": ["case", ["get", "sel"], 1, 0.75] } });
   }
 
   function dessinerPoints() {
@@ -383,8 +417,10 @@
       const c = categorie(s, jour);
       if (!filtres[c]) continue;
       if (!passeProprio(s)) continue;
-      f.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.x, s.y] },
-               properties: { i: s.i, c, sel: !sel || dansLaSelection(s) } });
+      const pr = proprioDe(s);
+      const props = { i: s.i, c, sel: !sel || dansLaSelection(s) };
+      if (pr) props.pc = pr.couleur;
+      f.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.x, s.y] }, properties: props });
     }
     carte.getSource("salons").setData({ type: "FeatureCollection", features: f });
   }
@@ -444,6 +480,11 @@
     if (!s || !carte) return;
     const d = el2("div", "bulle");
     d.appendChild(el2("b", null, s.n));
+    const pr = proprioDe(s);
+    const qui = el2("div", "qui", pr ? (s.s === "client" ? "Client de " : "Suivi par ") + pr.nom
+                                     : (s.s === "client" ? "Client sans commercial attitré" : "Libre — personne ne le suit"));
+    if (pr) qui.style.setProperty("--c", pr.couleur);
+    d.appendChild(qui);
     d.appendChild(el2("div", "d", [s.v, RAISONS[(priorite(s, choix.jour || jourLocal(), new Set()) || {}).raison] || "", s.c ? s.c + " € HT" : ""].filter(Boolean).join(" · ")));
     const rang = el2("div", "rang");
     const f = el2("button", null, "Fiche");
@@ -519,6 +560,25 @@
       l.appendChild(b);
     }
     p.appendChild(l);
+    const cs = couleursEquipe();
+    const ids = Object.keys(cs);
+    if (ids.length) {
+      const e = el2("div", "legende-carte equipe");
+      for (const id of ids) {
+        const b = el2("button", filtreProprio === id ? "on" : "", etat.membres[id].nom);
+        b.style.setProperty("--c", cs[id]);
+        b.title = "Ne montrer que les salons de " + etat.membres[id].nom;
+        b.addEventListener("click", () => {
+          filtreProprio = filtreProprio === id ? "" : id;
+          ecrire("carnet.carte.proprio", filtreProprio);
+          for (const x of e.children) x.className = "";
+          if (filtreProprio) b.className = "on";
+          dessinerPoints();
+        });
+        e.appendChild(b);
+      }
+      p.appendChild(e);
+    }
   }
 
   function panneauZones(p) {
