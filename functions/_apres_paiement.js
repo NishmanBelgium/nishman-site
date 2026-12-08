@@ -210,9 +210,29 @@ async function envoyerFacture(env, factureIds, journal) {
   if (!modele) throw new Error("aucun modèle d'e-mail de facture dans Odoo");
 
   for (const id of aEnvoyer) {
-    // force_send : l'e-mail part tout de suite, au lieu d'attendre le
-    // passage de la file d'Odoo. Un client qui vient de payer ne doit pas
-    // attendre un quart d'heure sa facture.
+    // LA FACTURE PART AVEC SON PDF, COMME PAR LE BOUTON « ENVOYER ».
+    //
+    // Depuis Odoo 17, le modèle « Invoice: Sending » n'a plus de rapport
+    // attaché : c'est l'assistant d'envoi qui fabrique le PDF. Envoyer le
+    // modèle seul (send_mail) partait donc SANS la facture. Constaté le
+    // 7/12/2026 : 135 factures parties ainsi depuis le 5/11, et deux
+    // clientes qui ne pouvaient ni ouvrir ni imprimer leur facture.
+    // On passe donc par le même assistant que le bouton, et on ne garde
+    // l'ancienne voie qu'en secours, pour qu'un client ne reste jamais
+    // sans rien.
+    const ctx = { active_model: "account.move", active_ids: [id] };
+    let parAssistant = false;
+    try {
+      const wid = await appel(env, "account.move.send.wizard", "create",
+        [{ move_id: id }], { context: ctx });
+      await appel(env, "account.move.send.wizard", "action_send_and_print",
+        [[wid]], { context: ctx });
+      parAssistant = true;
+    } catch (e) { /* assistant indisponible : envoi sans PDF ci-dessous */ }
+    if (parAssistant) continue; // l'assistant note lui-même l'envoi dans la facture
+
+    // Secours. force_send : l'e-mail part tout de suite, au lieu
+    // d'attendre le passage de la file d'Odoo.
     await appel(env, "mail.template", "send_mail", [modele, id], { force_send: true });
     // On note l'envoi dans Odoo aussi : c'est ce drapeau qui empêchera un
     // second envoi si notre registre se perd.
@@ -244,7 +264,7 @@ async function envoyerFacture(env, factureIds, journal) {
       await appel(env, "account.move", "message_post", [[id]], {
         body: "Facture envoyée automatiquement par le site"
             + (a ? " à " + a : "") + "."
-            + " (Envoi direct, sans passage par le bouton « Envoyer ».)",
+            + " (Envoi de secours, SANS le PDF : l'assistant d'envoi a échoué. Renvoyer avec le bouton « Envoyer ».)",
         message_type: "comment",
       });
     } catch (e) { /* la note a échoué : l'envoi, lui, a eu lieu */ }
@@ -313,7 +333,16 @@ async function livraisonAssureeParNBD(env, destId) {
 
 async function expedierDomicile(env, p, journal) {
   const cmd = await appel(env, "sale.order", "read",
-    [[p.odoo_order_id], ["partner_shipping_id", "name"]], {});
+    [[p.odoo_order_id], ["partner_shipping_id", "name", "note"]], {});
+  // RETRAIT SUR PLACE choisi au panier (7/12/2026, S00648 Arnow : étiquette
+  // DPD créée pour un client qui venait chercher sa commande à Binche).
+  // Le choix du client vit dans la note de la commande (_commande_odoo.js,
+  // « Retrait sur place. ») : il prime sur tout le reste.
+  const noteCmd = String((cmd && cmd[0] && cmd[0].note) || "").replace(/<[^>]+>/g, " ");
+  if (/retrait sur place/i.test(noteCmd)) {
+    ligne(journal, "expédition", true, "retrait sur place choisi par le client : aucune étiquette");
+    return null;
+  }
   const destId = cmd && cmd[0] && cmd[0].partner_shipping_id
     ? cmd[0].partner_shipping_id[0] : null;
   if (!destId) throw new Error("commande sans adresse de livraison");

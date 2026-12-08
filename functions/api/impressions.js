@@ -173,8 +173,9 @@ export async function onRequestPost({ request, env }) {
       const { appel } = await import("../_odoo.js");
       const bonId = Number(c.bonId || 0);
       const suivi = String(c.suivi || "").slice(0, 900);
-      if (!(bonId > 0) || !suivi) return erreur("bonId et suivi requis.", 400, "parametres");
-      await appel(env, "stock.picking", "write", [[bonId], { carrier_tracking_ref: suivi, carrier_id: false }], {});
+      // effacer=true : retire le suivi d'un envoi annulé (S00648, 7/12).
+      if (!(bonId > 0) || (!suivi && !c.effacer)) return erreur("bonId et suivi requis.", 400, "parametres");
+      await appel(env, "stock.picking", "write", [[bonId], { carrier_tracking_ref: c.effacer ? false : suivi, carrier_id: false }], {});
       if (c.detail) await appel(env, "stock.picking", "message_post", [[bonId]], { body: String(c.detail).slice(0, 1500) });
       return json({ ok: true });
     }

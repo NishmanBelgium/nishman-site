@@ -308,6 +308,7 @@
     code_postal_format: "Ce code postal ne correspond pas au pays choisi. "
       + "Quatre chiffres en Belgique et au Luxembourg, cinq en France.",
     ville: "Indiquez votre ville.",
+    telephone: "Indiquez un numéro de téléphone complet : le transporteur vous envoie le code du casier ou du point relais par SMS.",
     pays: "Nous livrons en Belgique, en France et au Luxembourg.",
     cgv: "Acceptez les conditions de vente pour continuer.",
     relais: "Choisissez votre point relais.",
