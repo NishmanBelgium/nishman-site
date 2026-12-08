@@ -89,6 +89,13 @@ const GESTES = [
   "pro-compte-echec",   // une création de compte a été refusée
   "pro-panier",         // une première ligne entre dans le panier pro
   "pro-devis",          // une demande de devis part
+
+  /* ── LE VERROU DES PRIX, POSÉ LE 8 DÉCEMBRE 2026 ───────────────────────
+   * Combien de visiteurs tombent sur le verrou, et combien l'ouvrent avec
+   * un numéro. Si le second reste très bas devant le premier, le verrou
+   * fait fuir des professionnels et il faut le revoir. */
+  "pro-prix-verrou",    // un visiteur sans accès voit le catalogue verrouillé
+  "pro-prix-numero",    // il a ouvert les prix avec un numéro de TVA / SIRET
 ];
 
 export function gesteValide(brut) {
