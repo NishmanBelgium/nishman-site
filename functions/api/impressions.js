@@ -41,6 +41,20 @@ async function lireGet({ request, env, waitUntil }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  if (u.searchParams.get("factures")) {
+    // Total facturé depuis une date (factures et avoirs clients comptabilisés).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const depuis = String(u.searchParams.get("factures")).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(depuis)) return erreur("Date AAAA-MM-JJ.", 400, "parametres");
+    const lignes = await appel(env, "account.move", "search_read",
+      [[["move_type", "in", ["out_invoice", "out_refund"]], ["state", "=", "posted"], ["invoice_date", ">=", depuis]],
+       ["name", "move_type", "invoice_date", "partner_id", "amount_untaxed_signed", "amount_tax_signed", "amount_total_signed", "amount_residual_signed", "payment_state", "currency_id"]],
+      { limit: 2000, order: "invoice_date asc, name asc" });
+    const brouillons = await appel(env, "account.move", "search_count",
+      [[["move_type", "in", ["out_invoice", "out_refund"]], ["state", "=", "draft"], ["invoice_date", ">=", depuis]]], {});
+    return json({ depuis, brouillons, factures: lignes });
+  }
   if (u.searchParams.get("zone")) {
     // Clients d'une localité (code postal ou nom de ville) : fiches, achats.
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
