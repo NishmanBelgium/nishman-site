@@ -41,6 +41,29 @@ async function lireGet({ request, env, waitUntil }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  if (u.searchParams.get("peppol")) {
+    // Diagnostic Peppol d'un client (voir coffre : regles/facturation-peppol.md).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("peppol")).slice(0, 80);
+    const champsP = ["name", "is_company", "parent_id", "vat", "country_id", "company_registry",
+      "invoice_sending_method", "invoice_edi_format", "peppol_eas", "peppol_endpoint", "peppol_verification_state"];
+    let fiches = [];
+    try { fiches = await appel(env, "res.partner", "search_read", [[["name", "ilike", nom]], champsP], { limit: 10 }); }
+    catch (e) { fiches = await appel(env, "res.partner", "search_read", [[["name", "ilike", nom]], ["name", "vat", "country_id", "parent_id", "is_company"]], { limit: 10 }); }
+    const ids = fiches.map((f) => f.id);
+    let factures = [];
+    if (ids.length) {
+      try { factures = await appel(env, "account.move", "search_read",
+        [[["partner_id", "child_of", ids], ["move_type", "in", ["out_invoice", "out_refund"]]],
+         ["name", "state", "invoice_date", "amount_total", "is_move_sent", "peppol_move_state", "peppol_message_uuid", "ubl_cii_xml_id"]],
+        { limit: 10, order: "id desc" }); }
+      catch (e) { factures = [{ erreur: String(e.message || e).slice(0, 300) }]; }
+    }
+    let societe = null;
+    try { const c = await appel(env, "res.company", "search_read", [[], ["name", "account_peppol_proxy_state"]], { limit: 1 }); societe = c && c[0]; } catch (e) { societe = String(e.message || e).slice(0, 200); }
+    return json({ fiches, factures, societe });
+  }
   if (u.searchParams.get("factures")) {
     // Total facturé depuis une date (factures et avoirs clients comptabilisés).
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
