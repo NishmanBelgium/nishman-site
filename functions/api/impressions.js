@@ -336,6 +336,29 @@ export async function onRequestPost({ request, env }) {
       const apres = (await appel(env, "res.partner", "read", [[pid], ["country_id", "peppol_eas", "peppol_endpoint", "invoice_sending_method", "invoice_edi_format", "peppol_verification_state"]], {}))[0];
       return json({ ok: true, avant: f, apres, verif });
     }
+    case "prix-lignes": {
+      // Réécrit le prix unitaire des lignes d'un DEVIS (brouillon ou envoyé),
+      // par code-barres : { commande: "S00707", prix: { "<ean>": 1.5, ... } }.
+      // Sert à appliquer le tarif distributeur (Odoo n'a aucune liste de prix).
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const so = await appel(env, "sale.order", "search_read", [[["name", "=", String(c.commande || "")]], ["id", "state"]], { limit: 1 });
+      if (!so || !so[0]) return erreur("Commande introuvable.", 404, "introuvable");
+      if (!/^(draft|sent)$/.test(so[0].state)) return erreur("Seul un devis se modifie ici (état " + so[0].state + ").", 409, "etat");
+      const lignes = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", so[0].id], ["display_type", "=", false]], ["id", "product_id", "price_unit"]], {});
+      const prods = await appel(env, "product.product", "read", [lignes.map((l) => l.product_id[0]), ["barcode"]], {});
+      const ean = {}; for (const p of prods) ean[p.id] = p.barcode;
+      const prix = c.prix || {}; const faits = []; const sans = [];
+      for (const l of lignes) {
+        const v = prix[ean[l.product_id[0]]];
+        if (v == null) { sans.push(l.product_id[1]); continue; }
+        if (!c.essai) await appel(env, "sale.order.line", "write", [[l.id], { price_unit: Number(v), discount: 0 }], {});
+        faits.push(l.product_id[1] + " : " + l.price_unit + " → " + v);
+      }
+      if (c.message && !c.essai) await appel(env, "sale.order", "message_post", [[so[0].id]], { body: String(c.message).slice(0, 1500) });
+      const t = (await appel(env, "sale.order", "read", [[so[0].id], ["amount_untaxed", "amount_total"]], {}))[0];
+      return json({ ok: true, essai: !!c.essai, faits, sans, total: t });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
