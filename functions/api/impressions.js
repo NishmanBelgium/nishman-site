@@ -291,8 +291,11 @@ export async function onRequestPost({ request, env }) {
         partner_shipping_id: m.partner_shipping_id[0],
         client_order_ref: String(c.ref || "").slice(0, 60) || false,
         note: String(c.note || "").slice(0, 1500) || false,
-        order_line: triees.map((l) => [0, 0, { product_id: pr[l.ean].id,
-          product_uom_qty: Number(l.q), price_unit: Number(l.pu), discount: Number(c.remise || 0) }]),
+        // Sans pu : Odoo applique la liste de prix du client (devis neuf, 9/12).
+        order_line: triees.map((l) => [0, 0, Object.assign({ product_id: pr[l.ean].id,
+          product_uom_qty: Number(l.q) },
+          l.pu != null ? { price_unit: Number(l.pu) } : {},
+          c.remise ? { discount: Number(c.remise) } : {})]),
       };
       if (m.fiscal_position_id) valeurs.fiscal_position_id = m.fiscal_position_id[0];
       if (m.pricelist_id) valeurs.pricelist_id = m.pricelist_id[0];
@@ -301,12 +304,13 @@ export async function onRequestPost({ request, env }) {
       const id = Array.isArray(nouv) ? nouv[0] : nouv;
       // Les prix saisis priment : on les réécrit si la liste de prix les a recalculés.
       const ecrites = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", id]], ["id", "product_id", "price_unit"]], {});
-      const voulu = {}; for (const l of triees) voulu[pr[l.ean].id] = Number(l.pu);
+      const voulu = {}; for (const l of triees) if (l.pu != null) voulu[pr[l.ean].id] = Number(l.pu);
       for (const l of ecrites) if (voulu[l.product_id[0]] !== undefined && Math.abs(l.price_unit - voulu[l.product_id[0]]) > 0.001)
         await appel(env, "sale.order.line", "write", [[l.id], { price_unit: voulu[l.product_id[0]] }], {});
       if (c.message) await appel(env, "sale.order", "message_post", [[id]], { body: String(c.message).slice(0, 1500) });
-      const so = await appel(env, "sale.order", "read", [[id], ["name", "state", "amount_untaxed", "amount_tax", "amount_total"]], {});
-      return json({ ok: true, commande: so && so[0] });
+      const so = await appel(env, "sale.order", "read", [[id], ["name", "state", "amount_untaxed", "amount_tax", "amount_total", "pricelist_id"]], {});
+      const lg = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", id]], ["product_id", "product_uom_qty", "price_unit", "discount", "price_subtotal"]], {});
+      return json({ ok: true, commande: so && so[0], lignes: lg });
     }
     case "peppol-fiche": {
       // Prépare une fiche client belge pour Peppol (coffre : regles/facturation-peppol.md).
