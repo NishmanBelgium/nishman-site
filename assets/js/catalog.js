@@ -101,6 +101,22 @@
       offreDec: "Et jusqu'au 31 décembre : −15 % sur votre commande, nouveau compte ou client de longue date. Une fois par salon.",
       accountNeeded: "Pour envoyer une demande de devis, il faut un compte professionnel. La création est immédiate et gratuite.",
       accountLogin: "Se connecter",
+      priceLocked: "Prix pro",
+      lockTitle: "Tarifs réservés aux professionnels",
+      lockText: "Entrez votre numéro de TVA ou votre SIRET : les prix professionnels s'affichent aussitôt, sans créer de compte.",
+      lockPlaceholder: "N° de TVA ou SIRET",
+      lockSubmit: "Voir les prix",
+      lockWait: "Vérification…",
+      lockOr: "Déjà client, ou prêt à commander ?",
+      lockSkip: "Continuer sans les prix",
+      lockBanner: "Les tarifs de ce catalogue sont réservés aux salons et aux barbiers.",
+      lockBannerBtn: "Voir les prix pro",
+      lockSheet: "Ce prix est réservé aux salons et aux barbiers.",
+      lockDone: "Prix professionnels affichés.",
+      lockBad: "Ce numéro ne semble pas valide. Indiquez votre numéro de TVA (BE…, FR…, LU…) ou votre SIRET (14 chiffres).",
+      lockUnknown: "Ce numéro est inconnu du registre des entreprises. Vérifiez-le, ou créez un compte professionnel.",
+      lockClosed: "Le registre indique que cette entreprise est fermée. Si c'est une erreur, écrivez-nous à contact@nishman.be.",
+      lockDown: "Vérification impossible pour le moment. Réessayez dans un instant.",
       accountCreate: "Créer un compte professionnel",
       signupTitle: "Accès réservé aux professionnels",
       lockedNote: "Prix réservés aux professionnels",
@@ -174,6 +190,22 @@
       offreDec: "And until 31 December: −15% on your order, whether the account is new or long-standing. Once per salon.",
       accountNeeded: "To send a quote request you need a trade account. Creating one is free and takes a minute.",
       accountLogin: "Log in",
+      priceLocked: "Trade price",
+      lockTitle: "Prices for professionals only",
+      lockText: "Enter your VAT number or SIRET: trade prices appear straight away, no account needed.",
+      lockPlaceholder: "VAT number or SIRET",
+      lockSubmit: "Show prices",
+      lockWait: "Checking…",
+      lockOr: "Already a customer, or ready to order?",
+      lockSkip: "Continue without prices",
+      lockBanner: "Prices in this catalogue are for salons and barbers only.",
+      lockBannerBtn: "Show trade prices",
+      lockSheet: "This price is for salons and barbers only.",
+      lockDone: "Trade prices shown.",
+      lockBad: "This number does not look valid. Enter your VAT number (BE…, FR…, LU…) or your SIRET (14 digits).",
+      lockUnknown: "This number is not in the company register. Please check it, or create a trade account.",
+      lockClosed: "The register says this company is closed. If that is a mistake, email contact@nishman.be.",
+      lockDown: "We cannot check right now. Please try again in a moment.",
       accountCreate: "Create a trade account",
       signupTitle: "Access reserved for professionals",
       lockedNote: "Prices reserved for professionals",
@@ -247,6 +279,22 @@
       offreDec: "En tot 31 december: −15% op uw bestelling, nieuw account of vaste klant. Eén keer per salon.",
       accountNeeded: "Om een offerteaanvraag te versturen hebt u een zakelijk account nodig. Aanmaken is gratis en onmiddellijk.",
       accountLogin: "Aanmelden",
+      priceLocked: "Vakprijs",
+      lockTitle: "Prijzen enkel voor professionals",
+      lockText: "Vul uw btw-nummer of SIRET in: de vakprijzen verschijnen meteen, zonder account.",
+      lockPlaceholder: "Btw-nummer of SIRET",
+      lockSubmit: "Prijzen tonen",
+      lockWait: "Controle…",
+      lockOr: "Al klant, of klaar om te bestellen?",
+      lockSkip: "Verder zonder prijzen",
+      lockBanner: "De prijzen in deze catalogus zijn voorbehouden aan salons en barbiers.",
+      lockBannerBtn: "Vakprijzen tonen",
+      lockSheet: "Deze prijs is voorbehouden aan salons en barbiers.",
+      lockDone: "Vakprijzen getoond.",
+      lockBad: "Dit nummer lijkt niet geldig. Vul uw btw-nummer (BE…, FR…, LU…) of uw SIRET (14 cijfers) in.",
+      lockUnknown: "Dit nummer staat niet in het ondernemingsregister. Controleer het, of maak een vakaccount aan.",
+      lockClosed: "Volgens het register is deze onderneming gesloten. Is dat een vergissing, mail dan naar contact@nishman.be.",
+      lockDown: "Controle momenteel niet mogelijk. Probeer het zo meteen opnieuw.",
       accountCreate: "Een professioneel account aanmaken",
       signupTitle: "Toegang voorbehouden aan professionals",
       lockedNote: "Prijzen voorbehouden aan professionals",
@@ -320,6 +368,22 @@
       offreDec: "Und bis zum 31. Dezember: −15 % auf Ihre Bestellung, ob neues Konto oder langjähriger Kunde. Einmal pro Salon.",
       accountNeeded: "Für eine Angebotsanfrage benötigen Sie ein Händlerkonto. Die Anmeldung ist kostenlos und sofort möglich.",
       accountLogin: "Anmelden",
+      priceLocked: "Profi-Preis",
+      lockTitle: "Preise nur für Profis",
+      lockText: "Geben Sie Ihre USt-IdNr. oder SIRET ein: Die Profipreise erscheinen sofort, ohne Konto.",
+      lockPlaceholder: "USt-IdNr. oder SIRET",
+      lockSubmit: "Preise zeigen",
+      lockWait: "Prüfung…",
+      lockOr: "Schon Kunde oder bereit zu bestellen?",
+      lockSkip: "Ohne Preise weiter",
+      lockBanner: "Die Preise dieses Katalogs gelten nur für Salons und Barbiere.",
+      lockBannerBtn: "Profipreise zeigen",
+      lockSheet: "Dieser Preis gilt nur für Salons und Barbiere.",
+      lockDone: "Profipreise werden angezeigt.",
+      lockBad: "Diese Nummer scheint ungültig. Geben Sie Ihre USt-IdNr. (BE…, FR…, LU…) oder SIRET (14 Ziffern) ein.",
+      lockUnknown: "Diese Nummer ist im Unternehmensregister unbekannt. Bitte prüfen oder ein Profikonto anlegen.",
+      lockClosed: "Laut Register ist dieses Unternehmen geschlossen. Falls das ein Irrtum ist: contact@nishman.be.",
+      lockDown: "Prüfung gerade nicht möglich. Bitte gleich noch einmal versuchen.",
       accountCreate: "Händlerkonto erstellen",
       signupTitle: "Zugang nur für Fachkunden",
       lockedNote: "Preise Fachkunden vorbehalten",
@@ -393,6 +457,22 @@
       offreDec: "Ve 31 Aralık'a kadar: siparişinizde −%15, hesabınız yeni de olsa eski de olsa. Salon başına bir kez.",
       accountNeeded: "Teklif talebi göndermek için profesyonel bir hesap gerekir. Hesap açmak ücretsiz ve anındadır.",
       accountLogin: "Giriş yap",
+      priceLocked: "Profesyonel fiyat",
+      lockTitle: "Fiyatlar yalnızca profesyoneller için",
+      lockText: "KDV numaranızı veya SIRET numaranızı girin: profesyonel fiyatlar hesap açmadan hemen görünür.",
+      lockPlaceholder: "KDV no. veya SIRET",
+      lockSubmit: "Fiyatları göster",
+      lockWait: "Kontrol ediliyor…",
+      lockOr: "Zaten müşteri misiniz, ya da sipariş vermeye hazır mısınız?",
+      lockSkip: "Fiyatsız devam et",
+      lockBanner: "Bu katalogdaki fiyatlar yalnızca kuaför ve berberler içindir.",
+      lockBannerBtn: "Profesyonel fiyatları göster",
+      lockSheet: "Bu fiyat yalnızca kuaför ve berberler içindir.",
+      lockDone: "Profesyonel fiyatlar gösteriliyor.",
+      lockBad: "Bu numara geçerli görünmüyor. KDV numaranızı (BE…, FR…, LU…) veya SIRET numaranızı (14 hane) girin.",
+      lockUnknown: "Bu numara şirket sicilinde bulunamadı. Kontrol edin ya da profesyonel hesap açın.",
+      lockClosed: "Sicile göre bu şirket kapalı. Bir hata ise contact@nishman.be adresine yazın.",
+      lockDown: "Şu anda kontrol edilemiyor. Birazdan tekrar deneyin.",
       accountCreate: "Profesyonel hesap oluştur",
       signupTitle: "Erişim yalnızca profesyonellere açıktır",
       lockedNote: "Fiyatlar profesyonellere özeldir",
@@ -754,6 +834,9 @@
       const v = priceOf(p);
       return `<span class="product-price ${cls || ""}">${formatPrice(v)}<span class="vat-note">${T.unitNote}</span></span>`;
     }
+    if (VERROU) {
+      return `<button class="price-locked ${cls || ""}" data-action="access" type="button">${T.priceLocked}</button>`;
+    }
     // Les prix arrivent une seconde après le catalogue. Pendant ce court
     // instant on laisse un gabarit muet : afficher « Prix sur demande »
     // pour le démentir aussitôt donnait l'impression d'un site qui se
@@ -888,7 +971,7 @@
     grid.querySelectorAll("[data-action='access']").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        openAccessModal();
+        openAccessModal(VERROU ? "verrou" : undefined);
       });
     });
     grid.querySelectorAll("[data-action='add']").forEach((btn) => {
@@ -1066,7 +1149,9 @@
     // Les prix ne sont pas encore arrivés : on le dit sobrement plutôt que
     // de proposer un accès dont plus personne n'a besoin.
     if (!unlocked()) {
-      zone.innerHTML = `<p class="sheet-locked">${PRIX_INDISPO ? T.priceDown : T.priceLoading}</p>`;
+      zone.innerHTML = VERROU
+        ? `<p class="sheet-locked">${T.lockSheet}</p><button class="access-submit sheet-unlock" data-action="access" type="button">${T.lockBannerBtn}</button>`
+        : `<p class="sheet-locked">${PRIX_INDISPO ? T.priceDown : T.priceLoading}</p>`;
       return;
     }
     const p = PRODUCTS.find((x) => x.ean === ean);
@@ -1198,7 +1283,7 @@
     draw();
 
     document.querySelectorAll("#product-sheet [data-action='access']").forEach((btn) => {
-      btn.addEventListener("click", () => { closeProductSheet(); openAccessModal(); });
+      btn.addEventListener("click", () => { closeProductSheet(); openAccessModal(VERROU ? "verrou" : undefined); });
     });
   }
 
@@ -1651,6 +1736,20 @@
   // s'affichaient du même mot : « Chargement des tarifs… », indéfiniment.
   // C'est ce qui a rendu la panne du 26 octobre illisible depuis la page.
   let PRIX_INDISPO = false;
+  // Le verrou du 8 décembre 2026 : sans compte, sans lien « salons » et sans
+  // numéro de TVA montré, le serveur répond { verrou: true } et aucun prix.
+  // Ce n'est PAS une panne : la page invite à montrer patte blanche.
+  let VERROU = false;
+
+  // L'étiquette de campagne de la visite. mesure.js la retient dans l'onglet
+  // et nettoie l'adresse ; selon l'ordre de chargement, elle peut encore
+  // être dans l'adresse. Le serveur décide seul si elle ouvre les prix.
+  function etiquetteVisite() {
+    let c = null;
+    try { c = new URLSearchParams(window.location.search).get("c"); } catch (e) {}
+    if (!c) { try { c = sessionStorage.getItem("nishman-c"); } catch (e) {} }
+    return c && /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/.test(c) ? c.toLowerCase() : null;
+  }
 
   // Le navigateur ne connaît aucun code : il demande les prix à son propre
   // serveur. Depuis l'étape 201 ils sont servis à tout le monde ; la réponse
@@ -1658,11 +1757,19 @@
   // dans la barre — « Accès professionnel » ou « Mon compte ».
   async function chargerPrix() {
     try {
-      const r = await fetch("/api/prix", {
+      const c = etiquetteVisite();
+      const r = await fetch("/api/prix" + (c ? "?c=" + encodeURIComponent(c) : ""), {
         headers: { accept: "application/json" },
         credentials: "same-origin",
       });
       const d = await r.json();
+      if (d && d.ok && d.verrou) {
+        VERROU = true;
+        PRICES = null;
+        CONNECTE = false;
+        return true;
+      }
+      VERROU = false;
       if (!d || !d.ok || !d.prices) return false;
       PRICES = d.prices;
       LIMITS = d.limits || null;
@@ -1709,7 +1816,72 @@
 
   async function initPriceLock() {
     PRIX_INDISPO = !(await chargerPrix());
-    if (PRIX_INDISPO) renderGrid();
+    if (PRIX_INDISPO || VERROU) renderGrid();
+    renderVerrou();
+    if (VERROU) {
+      // Une fois par onglet : on compte des visiteurs, pas des rafraîchissements.
+      try {
+        if (!sessionStorage.getItem("nishman-verrou-vu")) {
+          sessionStorage.setItem("nishman-verrou-vu", "1");
+          if (window.nishmanGeste) window.nishmanGeste("pro-prix-verrou");
+        }
+      } catch (e) {}
+    }
+  }
+
+  function renderVerrou() {
+    const b = document.getElementById("verrou-bandeau");
+    if (!b) return;
+    b.hidden = !VERROU;
+    if (!VERROU) return;
+    const t = b.querySelector("p");
+    const btn = b.querySelector("button");
+    if (t) t.textContent = T.lockBanner;
+    if (btn) {
+      btn.textContent = T.lockBannerBtn;
+      if (!btn.dataset.pret) {
+        btn.dataset.pret = "1";
+        btn.addEventListener("click", () => openAccessModal("verrou"));
+      }
+    }
+  }
+
+  // Le numéro de TVA ou le SIRET part au serveur, qui pose le cookie de 90
+  // jours ; on recharge alors les prix comme à l'arrivée.
+  async function deverrouiller(numero) {
+    const err = document.getElementById("access-tva-err");
+    const ok = document.getElementById("access-tva-ok");
+    if (err) err.hidden = true;
+    if (ok) { ok.disabled = true; ok.textContent = T.lockWait; }
+    let d = null;
+    try {
+      const r = await fetch("/api/acces-prix", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ numero: numero }),
+      });
+      d = await r.json();
+    } catch (e) { d = null; }
+    if (ok) { ok.disabled = false; ok.textContent = T.lockSubmit; }
+
+    if (!d || !d.ok) {
+      const msg = !d ? T.lockDown
+        : d.code === "inconnu" ? T.lockUnknown
+        : d.code === "ferme" ? T.lockClosed
+        : T.lockBad;
+      if (err) { err.textContent = msg; err.hidden = false; }
+      return;
+    }
+    try { if (window.nishmanGeste) window.nishmanGeste("pro-prix-numero"); } catch (e) {}
+    PRIX_INDISPO = !(await chargerPrix());
+    closeAccessModal();
+    renderVerrou();
+    if (unlocked()) clampSelection();
+    renderGrid();
+    renderFloatBar();
+    renderProAccessBtn();
+    if (unlocked()) showToast(T.lockDone);
   }
 
   // ---------- Fenêtre d'accès : saisie du code OU inscription ----------
@@ -1749,14 +1921,33 @@
        Compteur du jour, sans identifiant — comme les portes. */
     try { if (window.nishmanGeste) window.nishmanGeste("pro-mur-prix"); } catch (e) {}
 
+    // Catalogue verrouillé : quelle que soit la porte d'entrée (arrivée,
+    // bouton de la barre, prix d'une carte), la fenêtre propose d'abord le
+    // numéro de TVA, puis le compte.
+    const verrou = VERROU;
+    const etape = document.getElementById("access-step-code");
+    if (etape) etape.classList.toggle("mode-verrou", verrou);
+    const form = document.getElementById("access-tva");
+    if (form) form.hidden = !verrou;
+    const ou = document.getElementById("access-tva-or");
+    if (ou) { ou.hidden = !verrou; ou.textContent = T.lockOr; }
+    const err = document.getElementById("access-tva-err");
+    if (err) err.hidden = true;
+    const champ = document.getElementById("access-tva-num");
+    if (champ) champ.placeholder = T.lockPlaceholder;
+    const okb = document.getElementById("access-tva-ok");
+    if (okb) { okb.textContent = T.lockSubmit; okb.disabled = false; }
+
     // Même fenêtre, deux propos : à l'arrivée on explique à qui s'adresse
     // ce catalogue ; depuis le bouton, on explique pourquoi un compte est
     // nécessaire pour commander.
     const arrivee = propos === "arrivee";
     const titre = document.getElementById("access-title");
     const desc = document.getElementById("access-desc");
-    if (titre) titre.textContent = arrivee ? T.welcomeTitle : T.proAccess;
-    if (desc) {
+    if (titre) titre.textContent = verrou ? T.lockTitle : arrivee ? T.welcomeTitle : T.proAccess;
+    if (desc && verrou) {
+      desc.textContent = T.lockText;
+    } else if (desc) {
       // L'offre vient APRÈS l'explication, pas à la place : un visiteur qui
       // ne sait pas encore à qui s'adresse ce catalogue n'a que faire d'une
       // remise. Et elle n'est ajoutée que pendant l'opération — le reste de
@@ -1768,13 +1959,18 @@
 
     const passer = document.getElementById("access-continue");
     if (passer) {
-      passer.hidden = !arrivee;
-      passer.textContent = T.welcomeSkip;
+      passer.hidden = !(arrivee || verrou);
+      passer.textContent = verrou ? T.lockSkip : T.welcomeSkip;
     }
 
     showAccessStep("access-step-code");
     ov.hidden = false;
     syncScrollLock();
+    // Sur ordinateur, on peut taper tout de suite. Pas sur téléphone : le
+    // clavier recouvrirait l'explication avant qu'on l'ait lue.
+    if (verrou && champ && window.matchMedia("(pointer: fine)").matches) {
+      try { champ.focus(); } catch (e) {}
+    }
   }
 
   // ── accueil du visiteur ────────────────────────────────────────────
@@ -1871,6 +2067,13 @@
     if (close) close.addEventListener("click", closeAccessModal);
     const passer = document.getElementById("access-continue");
     if (passer) passer.addEventListener("click", closeAccessModal);
+    const formTva = document.getElementById("access-tva");
+    if (formTva) formTva.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const champ = document.getElementById("access-tva-num");
+      const v = champ ? champ.value.trim() : "";
+      if (v) deverrouiller(v);
+    });
     const ov = document.getElementById("access-overlay");
     if (ov) {
       // Sur iOS, l'appui long pour coller déclenche un « clic » sur le fond

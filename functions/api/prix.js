@@ -14,6 +14,7 @@
 import { json, compteConnecte, prolongerSiBesoin } from "../_commun.js";
 import { donneesPortier, catalogue, catalogueEnMemoire, secoursAffichage } from "../_tarifs.js";
 import { stockVendable } from "../_stock.js";
+import { accesAccorde, campagneOuvre, cookieAcces } from "../_acces_prix.js";
 
 /* ==========================================================================
    RIEN NE SORT D'ICI SANS ÊTRE DIT.
@@ -69,7 +70,29 @@ async function servir(ctx) {
 
   // Le catalogue appelle cette page à chaque visite : c'est le meilleur
   // endroit pour repousser l'échéance de la session.
-  const cookie = compte ? await prolongerSiBesoin(env.DB, compte) : null;
+  let cookie = compte ? await prolongerSiBesoin(env.DB, compte) : null;
+
+  /* LE VERROU DU 8 DÉCEMBRE 2026 — voir functions/_acces_prix.js.
+     Sans compte, les prix ne partent qu'à un appareil qui a déjà montré
+     patte blanche (cookie signé), ou qui arrive par un lien destiné aux
+     salons — l'étiquette ?c= que le catalogue relaie. Sinon on répond
+     « verrou » AVANT d'interroger le portier : un visiteur qui ne verra
+     pas les prix ne coûte ni le portier, ni le relevé de stock. */
+  if (!compte) {
+    let ouvert = await accesAccorde(request, env);
+    if (!ouvert) {
+      let c = null;
+      try { c = new URL(request.url).searchParams.get("c"); } catch (e) { /* adresse illisible */ }
+      if (campagneOuvre(c)) {
+        ouvert = true;
+        cookie = await cookieAcces(env);
+      }
+    }
+    if (!ouvert) {
+      return json({ ok: true, verrou: true, connecte: false, prices: null, limits: null,
+                    societe: null, email: null, pays: null });
+    }
+  }
 
   // « portier » = le script n'a pas répondu ; « code » = il a répondu et a
   // refusé le code interne. Les deux donnaient le même mot avant le 214,

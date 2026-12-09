@@ -41,6 +41,43 @@ async function lireGet({ request, env, waitUntil }) {
   if (!autorise(request, env)) return erreur("Refusé.", 403, "refuse");
   if (!env.DB) return erreur("Base indisponible.", 503, "base");
   const u = new URL(request.url);
+  if (u.searchParams.get("peppol")) {
+    // Diagnostic Peppol d'un client (voir coffre : regles/facturation-peppol.md).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("peppol")).slice(0, 80);
+    const champsP = ["name", "is_company", "parent_id", "vat", "country_id", "company_registry",
+      "invoice_sending_method", "invoice_edi_format", "peppol_eas", "peppol_endpoint", "peppol_verification_state"];
+    let fiches = [];
+    try { fiches = await appel(env, "res.partner", "search_read", [[["name", "ilike", nom]], champsP], { limit: 10 }); }
+    catch (e) { fiches = await appel(env, "res.partner", "search_read", [[["name", "ilike", nom]], ["name", "vat", "country_id", "parent_id", "is_company"]], { limit: 10 }); }
+    const ids = fiches.map((f) => f.id);
+    let factures = [];
+    if (ids.length) {
+      try { factures = await appel(env, "account.move", "search_read",
+        [[["partner_id", "child_of", ids], ["move_type", "in", ["out_invoice", "out_refund"]]],
+         ["name", "state", "invoice_date", "amount_total", "is_move_sent", "peppol_move_state", "peppol_message_uuid", "ubl_cii_xml_id"]],
+        { limit: 10, order: "id desc" }); }
+      catch (e) { factures = [{ erreur: String(e.message || e).slice(0, 300) }]; }
+    }
+    let societe = null;
+    try { const c = await appel(env, "res.company", "search_read", [[], ["name", "account_peppol_proxy_state"]], { limit: 1 }); societe = c && c[0]; } catch (e) { societe = String(e.message || e).slice(0, 200); }
+    return json({ fiches, factures, societe });
+  }
+  if (u.searchParams.get("factures")) {
+    // Total facturé depuis une date (factures et avoirs clients comptabilisés).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const depuis = String(u.searchParams.get("factures")).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(depuis)) return erreur("Date AAAA-MM-JJ.", 400, "parametres");
+    const lignes = await appel(env, "account.move", "search_read",
+      [[["move_type", "in", ["out_invoice", "out_refund"]], ["state", "=", "posted"], ["invoice_date", ">=", depuis]],
+       ["name", "move_type", "invoice_date", "partner_id", "amount_untaxed_signed", "amount_tax_signed", "amount_total_signed", "amount_residual_signed", "payment_state", "currency_id"]],
+      { limit: 2000, order: "invoice_date asc, name asc" });
+    const brouillons = await appel(env, "account.move", "search_count",
+      [[["move_type", "in", ["out_invoice", "out_refund"]], ["state", "=", "draft"], ["invoice_date", ">=", depuis]]], {});
+    return json({ depuis, brouillons, factures: lignes });
+  }
   if (u.searchParams.get("zone")) {
     // Clients d'une localité (code postal ou nom de ville) : fiches, achats.
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
@@ -270,6 +307,30 @@ export async function onRequestPost({ request, env }) {
       if (c.message) await appel(env, "sale.order", "message_post", [[id]], { body: String(c.message).slice(0, 1500) });
       const so = await appel(env, "sale.order", "read", [[id], ["name", "state", "amount_untaxed", "amount_tax", "amount_total"]], {});
       return json({ ok: true, commande: so && so[0] });
+    }
+    case "peppol-fiche": {
+      // Prépare une fiche client belge pour Peppol (coffre : regles/facturation-peppol.md).
+      // Pays BE si absent, adresse Peppol 0208:<n° BCE> tirée du n° de TVA,
+      // méthode d'envoi Peppol, format UBL BIS 3, puis vérification Odoo.
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const pid = Number(c.partnerId || 0);
+      if (!(pid > 0)) return erreur("partnerId requis.", 400, "parametres");
+      const f = (await appel(env, "res.partner", "read", [[pid], ["name", "vat", "country_id"]], {}))[0];
+      const bce = String((f && f.vat) || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!/^BE[01]\d{9}$/.test(bce)) return erreur("Pas de n° de TVA belge sur la fiche.", 400, "tva");
+      const vals = { peppol_eas: "0208", peppol_endpoint: bce.slice(2), invoice_sending_method: "peppol", invoice_edi_format: "ubl_bis3" };
+      if (!f.country_id) {
+        const be = await appel(env, "res.country", "search_read", [[["code", "=", "BE"]], ["id"]], { limit: 1 });
+        vals.country_id = be[0].id;
+      }
+      if (c.essai) return json({ ok: true, essai: true, fiche: f, vals });
+      await appel(env, "res.partner", "write", [[pid], vals], {});
+      let verif = null;
+      try { await appel(env, "res.partner", "button_account_peppol_check_partner_endpoint", [[pid]], {}); }
+      catch (e) { verif = String(e.message || e).slice(0, 300); }
+      const apres = (await appel(env, "res.partner", "read", [[pid], ["country_id", "peppol_eas", "peppol_endpoint", "invoice_sending_method", "invoice_edi_format", "peppol_verification_state"]], {}))[0];
+      return json({ ok: true, avant: f, apres, verif });
     }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.

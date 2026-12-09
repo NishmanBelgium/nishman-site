@@ -3811,3 +3811,50 @@ body.catalog-body { background: #0E0E0E; }
 }
 .preuves span a:hover,
 .preuves span a:focus-visible { color: var(--blanc, #FFFFFF); }
+
+/* ── Verrou des prix professionnels (8 décembre 2026) ─────────────────────
+   Sans compte ni lien « salons », le catalogue s'affiche sans prix. Le
+   bandeau dit pourquoi, la fenêtre propose d'abord le numéro de TVA. */
+.verrou-bandeau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--gold);
+  border-radius: 14px;
+  background: var(--bg-soft);
+}
+.verrou-bandeau[hidden] { display: none; }
+.verrou-bandeau p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.verrou-bandeau button {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 18px;
+  background: var(--gradient);
+  color: #0a0a0a;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 620px) {
+  .verrou-bandeau { flex-direction: column; align-items: stretch; text-align: left; }
+  .verrou-bandeau button { width: 100%; }
+}
+#access-tva { margin-bottom: 4px; }
+#access-tva input { text-transform: uppercase; }
+#access-tva input::placeholder { text-transform: none; font-weight: 500; }
+#access-step-code.mode-verrou .access-nocode { margin: 18px 0 10px; }
+/* En mode verrou, l'action principale est le numéro : la connexion passe
+   au second plan, en lien sobre comme « créer un compte ». */
+#access-step-code.mode-verrou a.access-submit {
+  background: none;
+  box-shadow: none;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.product-price + .price-locked, .price-locked.sheet { margin: 0; }
