@@ -42,10 +42,13 @@
   const STYLE = "https://tiles.openfreemap.org/styles/dark";
   const DEPOT = { nom: "Dépôt", y: 50.4044, x: 4.1772 };
   const COULEURS = {
-    rappel: "#FF3B3B", client: "#ED9B24", interesse: "#F5D547", lead: "#3FD0E0", prospect: "#8C96A3", tournee: "#ED9B24",
+    rappel: "#FF3B3B", client: "#ED9B24", interesse: "#F5D547", lead: "#3FD0E0", visite: "#F2F5F8", prospect: "#8C96A3", tournee: "#ED9B24",
   };
+  /* « Visités » (9/12/2026, signalé par Dilhan) : un salon où quelqu'un est
+   * passé sans suite restait gris, comme un salon jamais vu — les visites du
+   * samedi semblaient perdues alors qu'elles étaient bien enregistrées. */
   const LIBELLES = {
-    rappel: "À rappeler", client: "Clients", interesse: "Intéressés", lead: "Leads", prospect: "Prospects",
+    rappel: "À rappeler", client: "Clients", interesse: "Intéressés", lead: "Leads", visite: "Visités", prospect: "Jamais visités",
   };
   /* LA COULEUR DE CHAQUE COMMERCIAL (8/12/2026, demande de Dilhan) : un salon
    * qui a un propriétaire prend sa couleur sur la carte, et la bulle dit
@@ -80,6 +83,16 @@
     const m = (etat.membres || {})[s.sp];
     return m ? { id: s.sp, nom: m.nom, couleur: couleursEquipe()[s.sp] || "#8C96A3" } : null;
   }
+  /* Qui a vu ce salon en dernier (les imports ne comptent pas : le serveur
+   * ne les envoie pas). */
+  function visiteurDe(s) {
+    if (!s || !s.pp) return null;
+    const m = (etat.membres || {})[s.pp];
+    return m ? { id: s.pp, nom: m.nom, couleur: couleursEquipe()[s.pp] || "#C9D1DA" } : null;
+  }
+  /* Le nom écrit sous le point : le propriétaire s'il y en a un, sinon celui
+   * qui est passé. */
+  function personneDe(s) { return proprioDe(s) || visiteurDe(s); }
   const RAISONS = {
     rdv: "Rendez-vous", rappel: "Relance due", reassort: "Client sans réassort", interesse: "Intéressé",
     lead: "Lead à rappeler", neuf: "Jamais visité", client: "Client", prospect: "Prospect",
@@ -89,7 +102,7 @@
   let carte = null;             // la carte MapLibre
   let salons = lire(CLE_CARTE, null);   // { heure, salons: [...] }
   let parId = {};
-  let filtres = { rappel: true, client: true, interesse: true, lead: true, prospect: true };
+  let filtres = { rappel: true, client: true, interesse: true, lead: true, visite: true, prospect: true };
   let choix = lire(CLE_CHOIX, { zones: [], jour: "", depart: "depot", arrets: 10 });
   let proposition = null;       // { arrets: [...], km, minutes }
   let tourneesDuJour = [];      // les tournées enregistrées du jour affiché
@@ -142,6 +155,7 @@
     if (s.s === "client") return "client";
     if (s.o === "leads-meta" && (!s.e || /^1 /.test(s.e))) return "lead";
     if ((s.t != null && s.t >= 7) || /^(2|4|5) /.test(s.e || "")) return "interesse";
+    if (s.p) return "visite";
     return "prospect";
   }
   function indexer() {
@@ -394,7 +408,7 @@
     if (!carte.getSource("salons")) carte.addSource("salons", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     if (!carte.getSource("route")) carte.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     const couleur = ["match", ["get", "c"], "rappel", COULEURS.rappel, "client", COULEURS.client, "interesse", COULEURS.interesse,
-      "lead", COULEURS.lead, COULEURS.prospect];
+      "lead", COULEURS.lead, "visite", COULEURS.visite, COULEURS.prospect];
     if (!carte.getLayer("route-halo")) carte.addLayer({ id: "route-halo", type: "line", source: "route",
       paint: { "line-color": COULEURS.tournee, "line-width": 10, "line-blur": 8, "line-opacity": 0.45 }, layout: { "line-cap": "round", "line-join": "round" } });
     if (!carte.getLayer("route-trait")) carte.addLayer({ id: "route-trait", type: "line", source: "route",
@@ -406,6 +420,16 @@
     if (!carte.getLayer("points-coeur")) carte.addLayer({ id: "points-coeur", type: "circle", source: "salons",
       paint: { "circle-color": coeur, "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.2, 12, 5.5],
                "circle-stroke-color": ["case", ["has", "pc"], "#ffffff", "#05080c"], "circle-stroke-width": ["case", ["has", "pc"], 1.4, 1], "circle-opacity": ["case", ["get", "sel"], 1, 0.75] } });
+    /* Le prénom du commercial sous le point, dès qu'on zoome sur une ville.
+     * Seulement si le fond de carte sait écrire (sans réseau, le fond uni
+     * n'a pas de polices : on garde alors les points seuls). */
+    let polices = false;
+    try { polices = !!(carte.getStyle() && carte.getStyle().glyphs); } catch (e) {}
+    if (polices && !carte.getLayer("points-nom")) carte.addLayer({ id: "points-nom", type: "symbol", source: "salons", minzoom: 10.5,
+      filter: ["has", "nm"],
+      layout: { "text-field": ["get", "nm"], "text-font": ["Noto Sans Regular"], "text-size": 10.5,
+                "text-offset": [0, 0.95], "text-anchor": "top", "text-optional": true, "text-padding": 1 },
+      paint: { "text-color": ["case", ["has", "pc"], ["get", "pc"], "#C9D1DA"], "text-halo-color": "#05080c", "text-halo-width": 1.4 } });
   }
 
   function dessinerPoints() {
@@ -417,9 +441,9 @@
       const c = categorie(s, jour);
       if (!filtres[c]) continue;
       if (!passeProprio(s)) continue;
-      const pr = proprioDe(s);
+      const pr = personneDe(s);
       const props = { i: s.i, c, sel: !sel || dansLaSelection(s) };
-      if (pr) props.pc = pr.couleur;
+      if (pr) { props.pc = pr.couleur; props.nm = pr.nom; }
       f.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.x, s.y] }, properties: props });
     }
     carte.getSource("salons").setData({ type: "FeatureCollection", features: f });
@@ -485,6 +509,11 @@
                                      : (s.s === "client" ? "Client sans commercial attitré" : "Libre — personne ne le suit"));
     if (pr) qui.style.setProperty("--c", pr.couleur);
     d.appendChild(qui);
+    if (s.pl) {
+      const vi = visiteurDe(s);
+      const [a, m, j] = s.pl.split("-");
+      d.appendChild(el2("div", "d", "Dernier passage le " + j + "/" + m + (vi ? " par " + vi.nom : "") + (s.p ? " · " + (LIB[s.p] || s.p) : "")));
+    }
     d.appendChild(el2("div", "d", [s.v, RAISONS[(priorite(s, choix.jour || jourLocal(), new Set()) || {}).raison] || "", s.c ? s.c + " € HT" : ""].filter(Boolean).join(" · ")));
     const rang = el2("div", "rang");
     const f = el2("button", null, "Fiche");

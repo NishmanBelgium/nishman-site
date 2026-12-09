@@ -65,6 +65,8 @@ await db.batch([
   db.prepare("INSERT INTO carnet_salons (id, nom, cp, ville, tel, lat, lng, zone, bassin, statut, origine) VALUES " +
     "('se09','Salon Essai 1','7000','Mons','0470/00.00.01',50.4547,3.9522,'BE · Hainaut','Mons','prospect','crm-2026')"),
 ]);
+/* « Visités » (9/12/2026) : se05 a été vu par le commercial d'essai, sans suite. */
+await db.prepare("INSERT INTO carnet_visites (salon, statut, note, relance, par, le) VALUES ('se05','vu','','', 'm000000000002','2026-12-05T10:00:00Z')").run();
 const { readFile } = await import("node:fs/promises");
 const env = { DB: db, ASSETS: { fetch: async (r) => new Response(await readFile(new URL("../carnet/donnees/cp.json", import.meta.url))) } };
 
