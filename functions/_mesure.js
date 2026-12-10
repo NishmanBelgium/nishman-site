@@ -126,6 +126,30 @@ export async function noterGeste(db, geste) {
   ).bind(jour, g).run();
 }
 
+/* LA RAISON D'UN REFUS D'INSCRIPTION — ajouté le 10/12/2026.
+   « pro-compte-echec » disait combien, jamais pourquoi : le 9/12, 16 refus
+   pour 8 comptes ouverts, et impossible de savoir si c'était un numéro de
+   TVA rejeté (le formulaire ferme la porte à un vrai salon) ou un champ
+   oublié (le visiteur corrige et passe). Le serveur note donc le code du
+   refus, sous « refus-<code> ». Ces noms ne passent PAS par /api/mesure :
+   seul le serveur les écrit, et seulement depuis cette liste fermée. */
+const REFUS_INSCRIPTION = [
+  "pays_requis", "prenom_requis", "nom_requis", "societe_requise",
+  "adresse_requise", "cp_requis", "ville_requise", "email_invalide",
+  "mdp_court", "email_pris", "compte_existe", "trop_tentatives",
+  "illisible", "tva_longueur", "identifiant_fr_forme",
+];
+
+export async function noterRefusInscription(db, code) {
+  const c = REFUS_INSCRIPTION.includes(String(code || "")) ? code : "autre";
+  await preparerEvenements(db);
+  const jour = new Date().toISOString().slice(0, 10);
+  await db.prepare(
+    "INSERT INTO evenements (jour, geste, n) VALUES (?, ?, 1) " +
+    "ON CONFLICT (jour, geste) DO UPDATE SET n = n + 1"
+  ).bind(jour, "refus-" + c).run();
+}
+
 export async function lireGestes(db, depuis, jusqua) {
   await preparerEvenements(db);
   const r = await db.prepare(

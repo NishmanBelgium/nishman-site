@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { controlerEtEnregistrer, ouvreDroitAExoneration } from "../_tva.js";
-import { campagnePropre } from "../_mesure.js";
+import { campagnePropre, noterRefusInscription } from "../_mesure.js";
 import { resoudreFrance, motifFiscal } from "../_registre_fr.js";
 import { freinerIp, estAdresseAdmin,
   json, erreur, hacher, ouvrirSession, cookieSession,
@@ -16,6 +16,20 @@ import { freinerIp, estAdresseAdmin,
 } from "../_commun.js";
 
 export async function onRequestPost(ctx) {
+  const rep = await inscrire(ctx);
+  /* Un refus (4xx) laisse sa raison au compteur du jour — voir
+     noterRefusInscription. Jamais bloquant : la réponse part de toute façon. */
+  if (rep.status >= 400 && rep.status < 500 && ctx.env && ctx.env.DB) {
+    try {
+      const corps = await rep.clone().json();
+      const p = noterRefusInscription(ctx.env.DB, corps && corps.code);
+      try { ctx.waitUntil(p.catch(() => {})); } catch (e) { await p.catch(() => {}); }
+    } catch (e) { /* réponse illisible : pas de raison à noter */ }
+  }
+  return rep;
+}
+
+async function inscrire(ctx) {
   const { request, env } = ctx;
   /* Lié à son contexte : waitUntil déstructuré perd son destinataire.
      Il sert à la vérification par le relais, qui prend quinze secondes et
