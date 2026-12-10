@@ -31,7 +31,10 @@ import { identifiantFrancais, sirenCoherent } from "./_registre_fr.js";
    ig-bio, ig-story) ne les ouvre pas : elle mène à /boutique/, et si son
    visiteur clique jusqu'aux prix pro, c'est justement lui qu'on veut
    arrêter. */
-export const PREFIXES_OUVERTS = ["ads-comptoir", "mail-", "ig-story-pro", "pro-"];
+/* « recherche-grossiste » : la campagne Recherche de Google Ads destinée aux
+   salons (utm_campaign=recherche-grossiste-pro), ajoutée le 10/12/2026 —
+   elle avait été oubliée le 8/12, ses visiteurs tombaient sur le verrou. */
+export const PREFIXES_OUVERTS = ["ads-comptoir", "mail-", "ig-story-pro", "pro-", "recherche-grossiste"];
 
 export function campagneOuvre(c) {
   const t = String(c || "").toLowerCase().trim();

@@ -50,10 +50,10 @@ for (const saisie of [
 }
 
 console.log("Étiquettes de campagne");
-for (const c of ["ads-comptoir-fr", "ads-comptoir-retarget", "ADS-COMPTOIR-NL", "mail-decembre", "ig-story-pro", "pro-salon-mcb"]) {
+for (const c of ["ads-comptoir-fr", "ads-comptoir-retarget", "ADS-COMPTOIR-NL", "mail-decembre", "ig-story-pro", "pro-salon-mcb", "recherche-grossiste-pro"]) {
   verifier(c + " ouvre", campagneOuvre(c));
 }
-for (const c of ["ads-boutique-fr", "ig-bio", "ig-story", "fb-bio", "", null, "ads-comptoir<script>", "x".repeat(40)]) {
+for (const c of ["ads-boutique-fr", "ig-bio", "ig-story", "fb-bio", "shopping-catalogue", "", null, "ads-comptoir<script>", "x".repeat(40)]) {
   verifier(JSON.stringify(c) + " n'ouvre pas", !campagneOuvre(c));
 }
 

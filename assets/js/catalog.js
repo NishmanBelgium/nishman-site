@@ -1744,11 +1744,31 @@
   // L'étiquette de campagne de la visite. mesure.js la retient dans l'onglet
   // et nettoie l'adresse ; selon l'ordre de chargement, elle peut encore
   // être dans l'adresse. Le serveur décide seul si elle ouvre les prix.
+  //
+  // Les annonces Google ne portent pas de ?c= : elles portent un
+  // utm_campaign (suffixe d'URL finale réglé dans Google Ads). Sans ce
+  // repli, le coiffeur qui tape « nishman » dans Google — la première
+  // source de nouveaux salons en novembre — arrivait sur l'accueil, cliquait
+  // vers les prix et trouvait le verrou (constaté le 10/12/2026). On lit
+  // donc aussi l'origine publicitaire que mesure.js retient pour la visite.
   function etiquetteVisite() {
+    const ok = (x) => x && /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/.test(x) ? x.toLowerCase() : null;
     let c = null;
     try { c = new URLSearchParams(window.location.search).get("c"); } catch (e) {}
     if (!c) { try { c = sessionStorage.getItem("nishman-c"); } catch (e) {} }
-    return c && /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/.test(c) ? c.toLowerCase() : null;
+    if (ok(c)) return ok(c);
+    let u = null;
+    try {
+      const q = new URLSearchParams(window.location.search);
+      u = q.get("utm_campaign") || q.get("amp;utm_campaign");
+    } catch (e) {}
+    if (!u) {
+      try {
+        const o = JSON.parse(sessionStorage.getItem("nishman-origine") || "null");
+        u = o && o.campagne;
+      } catch (e) {}
+    }
+    return ok(u);
   }
 
   // Le navigateur ne connaît aucun code : il demande les prix à son propre
