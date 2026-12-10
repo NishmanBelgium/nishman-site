@@ -29,7 +29,7 @@
 import { configure as configureOdoo, appel } from "./_odoo.js";
 import { configureSendcloud, appelSendcloud3 } from "./_sendcloud.js";
 
-export const ESSAI = true;
+export const ESSAI = false; // essai à blanc du 10/12 21 h 58 : 27 bons vus, 20 partis, 7 pas encore, 0 erreur — vérifié sur deux suivis
 const MINUTES = 30;
 
 async function tables(db) {
