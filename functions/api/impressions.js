@@ -374,6 +374,23 @@ export async function onRequestPost({ request, env }) {
       const t = (await appel(env, "sale.order", "read", [[so[0].id], ["amount_untaxed", "amount_total"]], {}))[0];
       return json({ ok: true, essai: !!c.essai, faits, sans, total: t });
     }
+    case "prix-produit": {
+      // Change le prix pro catalogue d'un article dans Odoo (list_price), par
+      // EAN : { ean, prix, avant?, essai? }. `avant` = le prix qu'on croit
+      // en place ; s'il ne correspond pas, on n'écrit rien (10/12 : spray 05).
+      // Le site relit les prix Odoo toutes les 10 min (_tarifs.js).
+      if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+      const { appel } = await import("../_odoo.js");
+      const p = await appel(env, "product.product", "search_read", [[["barcode", "=", String(c.ean || "")]], ["id", "name", "list_price", "product_tmpl_id"]], { limit: 2 });
+      if (!p || p.length !== 1) return erreur("Article introuvable ou ambigu.", 404, "introuvable");
+      const nv = Number(c.prix);
+      if (!(nv > 0)) return erreur("Prix invalide.", 400, "parametres");
+      if (c.avant != null && Math.abs(p[0].list_price - Number(c.avant)) > 0.005)
+        return json({ ok: false, motif: "prix actuel différent", actuel: p[0].list_price, article: p[0].name });
+      if (!c.essai) await appel(env, "product.template", "write", [[p[0].product_tmpl_id[0]], { list_price: nv }], {});
+      const ap = (await appel(env, "product.product", "read", [[p[0].id], ["list_price"]], {}))[0];
+      return json({ ok: true, essai: !!c.essai, article: p[0].name, avant: p[0].list_price, apres: ap.list_price });
+    }
     case "ajouter": {
       // Réimpression ou impression d'un bon précis, par sa référence Odoo.
       const nouvel = await ajouterImpression(env.DB, { ref: c.ref, bonId: Number(c.bonId) || null,
