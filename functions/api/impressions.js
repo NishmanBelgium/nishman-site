@@ -17,6 +17,7 @@ import { listerImpressions, prendreImpression, lireImpression, finirImpression,
   relancerImpression, ajouterImpression } from "../_impressions.js";
 import { documentImpression } from "../_bon_preparation.js";
 import { rattraperSiDu, rattraper } from "../_rattrapage_etiquettes.js";
+import { validerBonsPartisSiDu } from "../_bons_partis.js";
 
 function egal(a, b) {
   const x = String(a || ""), y = String(b || "");
@@ -200,6 +201,7 @@ async function lireGet({ request, env, waitUntil }) {
   // La page du Dell passe toutes les 20 s : c'est l'horloge du rattrapage
   // des étiquettes manquantes (au plus une passe toutes les 3 minutes).
   if (typeof waitUntil === "function") { try { waitUntil(rattraperSiDu(env)); } catch (e) { /* tant pis */ } }
+  if (typeof waitUntil === "function") { try { waitUntil(validerBonsPartisSiDu(env)); } catch (e) { /* tant pis */ } }
   const l = await listerImpressions(env.DB, u.searchParams.get("poste") || "");
   // Version du déploiement : la page du Dell se recharge seule quand elle change.
   l.version = String((env && env.CF_PAGES_COMMIT_SHA) || "").slice(0, 12);
