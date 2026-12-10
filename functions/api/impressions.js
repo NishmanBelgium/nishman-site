@@ -142,6 +142,21 @@ async function lireGet({ request, env, waitUntil }) {
       ["name", "state", "picking_type_code", "carrier_tracking_ref", "carrier_id", "x_colis"]], {}) : [];
     return json({ commande: so[0], adresse: adr && adr[0], bons });
   }
+  const lignesDe = u.searchParams.get("lignes");
+  if (lignesDe) {
+    // Lignes d'une commande avec EAN, quantité, prix et remise : sert à
+    // refaire un devis à l'identique (10/12 : Pietro, S00357 + 3 brosses).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", String(lignesDe)]], ["id", "name", "amount_untaxed", "pricelist_id"]], { limit: 1 });
+    if (!so || !so[0]) return erreur("Commande introuvable.", 404, "introuvable");
+    const lg = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", so[0].id]],
+      ["product_id", "name", "product_uom_qty", "price_unit", "discount", "price_subtotal", "display_type", "is_delivery"]], { limit: 400 });
+    const ids = [...new Set(lg.filter((l) => l.product_id).map((l) => l.product_id[0]))];
+    const pp = ids.length ? await appel(env, "product.product", "read", [ids, ["barcode", "default_code"]], {}) : [];
+    const ean = {}; for (const p of pp) ean[p.id] = p.barcode;
+    return json({ commande: so[0], lignes: lg.map((l) => Object.assign(l, { ean: l.product_id ? ean[l.product_id[0]] : null })) });
+  }
   const controle = Number(u.searchParams.get("controle") || 0);
   if (controle > 0) {
     // Compare la commande (ce que le client a payé) et le bon (ce qu'Odoo
