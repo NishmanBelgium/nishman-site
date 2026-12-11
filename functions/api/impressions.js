@@ -143,6 +143,20 @@ async function lireGet({ request, env, waitUntil }) {
       ["name", "state", "picking_type_code", "carrier_tracking_ref", "carrier_id", "x_colis"]], {}) : [];
     return json({ commande: so[0], adresse: adr && adr[0], bons });
   }
+  const bonId = Number(u.searchParams.get("bon") || 0);
+  if (bonId > 0) {
+    // Fiche d'un bon pour comprendre pourquoi NBD ne le voit pas dans Odoo
+    // (11/12 : WH/OUT/00461-00462, La Boutique du Barber).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const b = await appel(env, "stock.picking", "read", [[bonId], ["name", "state", "picking_type_id", "company_id",
+      "location_id", "location_dest_id", "partner_id", "origin", "date_done", "scheduled_date", "create_uid", "write_uid",
+      "user_id", "sale_id", "backorder_id", "carrier_tracking_ref"]], {});
+    let msgs = [];
+    try { msgs = await appel(env, "mail.message", "search_read", [[["model", "=", "stock.picking"], ["res_id", "=", bonId]],
+      ["date", "author_id", "body", "message_type", "tracking_value_ids"]], { limit: 20, order: "id desc" }); } catch (e) { msgs = String(e); }
+    return json({ bon: b && b[0], messages: msgs });
+  }
   const lignesDe = u.searchParams.get("lignes");
   if (lignesDe) {
     // Lignes d'une commande avec EAN, quantité, prix et remise : sert à
