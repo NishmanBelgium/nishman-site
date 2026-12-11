@@ -246,17 +246,40 @@ export async function onRequestPost(ctx) {
 
   const url = adressePortier(env);
 
-  let reponse;
-  try {
-    const rep = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      // Le code voyage dans la charge utile, jamais jusqu'au navigateur.
-      body: JSON.stringify({ ...charge, code }),
-    });
-    reponse = lireReponse(await rep.text());
-  } catch (e) {
-    reponse = { ok: false, motif: "injoignable" };
+  async function poster() {
+    try {
+      const rep = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        // Le code voyage dans la charge utile, jamais jusqu'au navigateur.
+        body: JSON.stringify({ ...charge, code }),
+      });
+      return lireReponse(await rep.text());
+    } catch (e) {
+      return { ok: false, motif: "injoignable" };
+    }
+  }
+
+  let reponse = await poster();
+  /* UN DEUXIÈME ESSAI quand le script refuse ou ne répond pas (12/12/2026).
+   * Trois devis perdus de la même façon — Tiger barber (1/12), Madame
+   * Moustache (6/12), QUEEN BARBER (11/12) : « appel refusé sur doPost,
+   * sans code valide », un refus isolé entre deux devis qui passent, avec
+   * le MÊME code. La cause est chez le script Google et reste inconnue
+   * (voir le coffre, site/incident-devis-tiger-barber-2026-12-02.md). Un
+   * refus isolé se rattrape en renvoyant : on réessaie une fois, 3 s plus
+   * tard. Le script envoie quand même son alerte pour le premier refus ;
+   * si le devis existe, c'est que le second essai a réussi. Pas de
+   * deuxième essai sur une erreur Odoo : là, le script a travaillé. */
+  if (!reponse.ok && reponse.motif !== "odoo") {
+    await new Promise((ok) => setTimeout(ok, 3000));
+    const second = await poster();
+    if (second.ok) {
+      attendre(noterIncident(env.DB, { etape: "devis", cause: "serveur", compte_id: compte.id, pays,
+        detail: "portier : 1er envoi refusé (" + reponse.motif + "), 2e envoi accepté — devis " + (second.devis || "?") +
+          ". L'alerte « Appel refusé sur doPost » reçue pour " + charge.ref + " est donc sans objet." }).catch(() => {}));
+    }
+    reponse = second;
   }
 
   if (!reponse.ok) {
