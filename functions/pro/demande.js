@@ -56,7 +56,7 @@ export async function onRequestGet({ request, env }) {
   const s = u.searchParams.get("s") || "";
   if (!(id > 0) || !(await signatureValide(env, id, s))) return page("Lien invalide", "<h1>Lien invalide</h1>", 403);
   const c = await lire(env, id);
-  if (!c || !c.situation) return page("Introuvable", "<h1>Demande introuvable</h1>", 404);
+  if (!c || !c.situation) return page("Introuvable", "<h1>Cette demande n'existe plus</h1><p>Le compte a été supprimé (par exemple une demande de test). Il n'y a rien à faire.</p>", 404);
 
   const boutons = c.etat === "en_attente"
     ? "<form method=\"post\"><input type=\"hidden\" name=\"id\" value=\"" + id + "\"><input type=\"hidden\" name=\"s\" value=\"" + echapper(s) + "\">" +
@@ -78,7 +78,7 @@ export async function onRequestPost({ request, env }) {
   if (decision !== "accepter" && decision !== "refuser") return page("Erreur", "<p>Décision inconnue.</p>", 400);
 
   const c = await lire(env, id);
-  if (!c || !c.situation) return page("Introuvable", "<h1>Demande introuvable</h1>", 404);
+  if (!c || !c.situation) return page("Introuvable", "<h1>Cette demande n'existe plus</h1><p>Le compte a été supprimé (par exemple une demande de test). Il n'y a rien à faire.</p>", 404);
   if (c.etat !== "en_attente") {
     return page("Déjà traitée", "<h1>Déjà traitée</h1>" + fiche(c));
   }
