@@ -409,7 +409,8 @@ export async function onRequestPost({ request, env }) {
       for (const l of lignes) {
         const v = prix[ean[l.product_id[0]]];
         if (v == null) { sans.push(l.product_id[1]); continue; }
-        if (!c.essai) await appel(env, "sale.order.line", "write", [[l.id], { price_unit: Number(v), discount: 0 }], {});
+        // `remise` (en %) : la remise par ligne que pose le site (code promo).
+        if (!c.essai) await appel(env, "sale.order.line", "write", [[l.id], { price_unit: Number(v), discount: Number(c.remise) || 0 }], {});
         faits.push(l.product_id[1] + " : " + l.price_unit + " → " + v);
       }
       if (c.message && !c.essai) await appel(env, "sale.order", "message_post", [[so[0].id]], { body: String(c.message).slice(0, 1500) });
