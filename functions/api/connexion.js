@@ -67,6 +67,10 @@ export async function onRequestPost({ request, env }) {
     return erreur("Adresse e-mail ou mot de passe incorrect.", 401, "identifiants_faux");
   }
 
+  // Demande « sans entreprise » pas encore acceptée par NBD (11/12).
+  if (compte.etat === "en_attente") {
+    return erreur("Votre demande de compte est en cours d'examen. Vous recevrez un e-mail dès qu'elle sera acceptée.", 403, "compte_en_attente");
+  }
   if (compte.etat !== "actif") {
     return erreur("Ce compte est suspendu. Contactez-nous à contact@nishman.be.", 403, "compte_suspendu");
   }

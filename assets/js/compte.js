@@ -264,6 +264,25 @@
     selPays.addEventListener("change", majPays);
     majPays();
 
+    /* « Pas encore d'entreprise ? » (11/12/2026) : la demande part sans
+       numéro, NBD l'accepte ou non, et le compte commande ensuite avec TVA. */
+    var SANS = false;
+    var champIdentifiant = $("#i-identifiant") ? $("#i-identifiant").closest(".champ") : null;
+    var blocSans = $("#bloc-sans-entreprise");
+    var pSans = $("#p-sans-entreprise");
+    function majSans() {
+      if (!blocSans) return;
+      blocSans.hidden = !SANS;
+      if (pSans) pSans.hidden = SANS;
+      if (champIdentifiant) champIdentifiant.hidden = SANS;
+      var lSoc = document.querySelector("label[for='i-societe']");
+      if (lSoc) lSoc.textContent = SANS ? t("l_lieu_sans_entreprise") : t("l_societe");
+      var b = $("#b-inscription");
+      if (b && !b.disabled) b.textContent = SANS ? t("b_demande") : t("b_inscription");
+    }
+    if ($("#lien-sans-entreprise")) $("#lien-sans-entreprise").addEventListener("click", function (e) { e.preventDefault(); SANS = true; majSans(); });
+    if ($("#lien-avec-entreprise")) $("#lien-avec-entreprise").addEventListener("click", function (e) { e.preventDefault(); SANS = false; majSans(); });
+
     formInscription.addEventListener("submit", function (e) {
       e.preventDefault();
       taire();
@@ -276,7 +295,38 @@
 
       function rendreBouton() {
         bouton.disabled = false;
-        bouton.textContent = t("b_inscription");
+        bouton.textContent = SANS ? t("b_demande") : t("b_inscription");
+      }
+
+      if (SANS) {
+        if (!$("#i-situation").value) { dire(t("situation_dabord")); rendreBouton(); return; }
+        envoyer("/api/inscription", {
+          sans_entreprise: true,
+          pays: selPays.value,
+          situation: $("#i-situation").value,
+          message: $("#i-message").value.trim(),
+          societe: $("#i-societe").value.trim(),
+          prenom: $("#i-prenom").value.trim(),
+          nom: $("#i-nom").value.trim(),
+          telephone: $("#i-tel").value.trim(),
+          adresse: $("#i-adresse").value.trim(),
+          code_postal: $("#i-cp").value.trim(),
+          ville: $("#i-ville").value.trim(),
+          email: $("#i-email").value.trim(),
+          motdepasse: $("#i-mdp").value,
+          campagne: (function () { try { return sessionStorage.getItem("nishman-c") || ""; } catch (e) { return ""; } })(),
+        }).then(function (r) {
+          if (r.ok) {
+            try { if (window.nishmanGeste) window.nishmanGeste("pro-demande-sans-entreprise"); } catch (x) {}
+            formInscription.hidden = true;
+            dire(t("demande_envoyee"), "succes");
+            try { window.scrollTo(0, 0); } catch (x) {}
+            return;
+          }
+          dire(messageServeur(r.donnees, t("echec_inscription")));
+          rendreBouton();
+        }).catch(function () { dire(t("serveur")); rendreBouton(); });
+        return;
       }
 
       envoyer("/api/inscription", {

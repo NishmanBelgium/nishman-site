@@ -9,6 +9,7 @@
 import { controlerEtEnregistrer, ouvreDroitAExoneration } from "../_tva.js";
 import { campagnePropre, noterRefusInscription } from "../_mesure.js";
 import { resoudreFrance, motifFiscal } from "../_registre_fr.js";
+import { SITUATIONS, colonnes, prevenirNBD } from "../_demande_compte.js";
 import { freinerIp, estAdresseAdmin,
   json, erreur, hacher, ouvrirSession, cookieSession,
   emailValide, cleEmail, motDePasseValide,
@@ -56,6 +57,9 @@ async function inscrire(ctx) {
 
   const pays = String(corps.pays || "").toUpperCase();
   if (!paysValide(pays)) return erreur("Choisissez votre pays.", 400, "pays_requis");
+
+  // « Pas encore d'entreprise » : demande soumise à l'accord de NBD (11/12).
+  if (corps.sans_entreprise === true) return inscrireSansEntreprise(ctx, db, corps, pays);
 
   const prenom  = texteValide(corps.prenom, 2, 60);
   const nom     = texteValide(corps.nom, 2, 60);
@@ -294,6 +298,78 @@ function messageFiscal(pays, fiscal, verificationLancee) {
   }
 
   return bouts.length ? bouts.join(" ") : null;
+}
+
+/* ==========================================================================
+   SANS ENTREPRISE — voir _demande_compte.js pour le pourquoi.
+
+   Mêmes contrôles que l'inscription normale, sauf l'identifiant fiscal.
+   Le compte naît « en_attente » et AUCUNE session n'est ouverte : il n'y a
+   rien à voir tant que NBD n'a pas accepté.
+   ========================================================================== */
+async function inscrireSansEntreprise(ctx, db, corps, pays) {
+  const { request, env } = ctx;
+  const prenom = texteValide(corps.prenom, 2, 60);
+  const nom    = texteValide(corps.nom, 2, 60);
+  if (!prenom) return erreur("Indiquez votre prénom.", 400, "prenom_requis");
+  if (!nom)    return erreur("Indiquez votre nom.", 400, "nom_requis");
+
+  const situation = String(corps.situation || "");
+  if (!SITUATIONS[situation]) return erreur("Indiquez votre situation.", 400, "situation_requise");
+  // Le salon où l'on travaille, l'école, ou le futur salon : facultatif.
+  const lieu = texteValide(corps.societe, 2, 120);
+  const message = texteValide(corps.message, 2, 500);
+
+  const tel = texteValide(corps.telephone, 6, 30);
+  if (!tel) return erreur("Indiquez votre numéro de téléphone : nous vous appelons pour valider la demande.", 400, "tel_requis");
+
+  const adresse = texteValide(corps.adresse, 4, 160);
+  const cp      = texteValide(corps.code_postal, 3, 12);
+  const ville   = texteValide(corps.ville, 2, 80);
+  if (!adresse) return erreur("Indiquez la rue et le numéro.", 400, "adresse_requise");
+  if (!cp)      return erreur("Indiquez le code postal.", 400, "cp_requis");
+  if (!ville)   return erreur("Indiquez la ville.", 400, "ville_requise");
+
+  const email = String(corps.email || "").trim();
+  const mdp   = String(corps.motdepasse || "");
+  if (!emailValide(email)) return erreur("Cette adresse e-mail n'est pas valide.", 400, "email_invalide");
+  if (!motDePasseValide(mdp))
+    return erreur("Le mot de passe doit faire au moins 8 caractères.", 400, "mdp_court");
+  if (estAdresseAdmin(env, email)) return erreur("Un compte existe déjà avec cette adresse.", 409, "email_pris");
+
+  const cle = cleEmail(email);
+  const existe = await db.prepare("SELECT id FROM comptes WHERE email_cle = ?").bind(cle).first();
+  if (existe) return erreur("Un compte existe déjà avec cette adresse. Connectez-vous.", 409, "compte_existe");
+
+  await colonnes(db);
+  const maintenant = new Date().toISOString();
+  // La colonne « salon » est obligatoire : sans lieu, le nom de la personne.
+  const salon = lieu || (prenom + " " + nom);
+  const res = await db.prepare(`
+    INSERT INTO comptes
+      (email, email_cle, salon, prenom, nom, pays, tva, siret,
+       telephone, adresse, code_postal, ville, mot_de_passe, cree_le, vu_le,
+       etat, tva_valide, tva_statut, tva_motif, situation)
+    VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, 'en_attente', 0, 'sans_entreprise', ?, ?)
+  `).bind(email, cle, salon, prenom, nom, pays, tel, adresse, cp, ville,
+          await hacher(mdp), maintenant, maintenant,
+          "pas encore d'entreprise : TVA appliquée", situation).run();
+  const id = res.meta.last_row_id;
+
+  const campagne = campagnePropre(corps.campagne);
+  if (campagne) {
+    try { await db.exec("ALTER TABLE comptes ADD COLUMN campagne TEXT"); } catch (e) { /* déjà là */ }
+    try { await db.prepare("UPDATE comptes SET campagne = ? WHERE id = ?").bind(campagne, id).run(); } catch (e) { /* tant pis */ }
+  }
+
+  const origine = new URL(request.url).origin;
+  const envoi = prevenirNBD(env, origine, {
+    id, prenom, nom, situation, salon: lieu, adresse, code_postal: cp, ville, pays,
+    telephone: tel, email, message,
+  });
+  try { ctx.waitUntil(envoi); } catch (e) { await envoi; }
+
+  return json({ ok: true, en_attente: true }, 201);
 }
 
 export async function onRequest() {

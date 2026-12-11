@@ -15,7 +15,7 @@
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
 <link rel="stylesheet" href="/assets/css/boutique.css?v=354" />
-<link rel="stylesheet" href="/assets/css/compte.css?v=328" />
+<link rel="stylesheet" href="/assets/css/compte.css?v=329" />
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 </head>
 <body>
@@ -91,6 +91,29 @@
           <p class="aide" id="aide-identifiant"></p>
         </div>
 
+        <!-- Pas encore d'entreprise : demande soumise à l'accord de NBD
+             (11/12/2026, voir functions/_demande_compte.js). -->
+        <p class="aide" id="p-sans-entreprise"><a href="#" id="lien-sans-entreprise" data-t="lien_sans_entreprise">Pas encore d'entreprise ? Faites votre demande de compte</a></p>
+        <div id="bloc-sans-entreprise" hidden>
+          <p class="aide" data-t="aide_sans_entreprise">Pas encore de numéro d'entreprise ? Faites votre demande : nous l'examinons rapidement. Une fois votre compte accepté, vous commandez aux prix professionnels, TVA comprise.</p>
+          <div class="champ">
+            <label for="i-situation" data-t="l_situation">Votre situation</label>
+            <select id="i-situation" name="situation">
+              <option value="" data-t="opt_situation">Choisissez</option>
+              <option value="ouverture" data-t="sit_ouverture">Salon en cours d'ouverture</option>
+              <option value="salarie" data-t="sit_salarie">Salarié(e) dans un salon</option>
+              <option value="eleve" data-t="sit_eleve">Élève ou apprenti(e) en coiffure</option>
+              <option value="creation" data-t="sit_creation">Entreprise en cours de création</option>
+              <option value="autre" data-t="sit_autre">Autre</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="i-message" data-t="l_message_demande">Un mot sur votre projet (facultatif)</label>
+            <textarea id="i-message" name="message" rows="3" maxlength="500"></textarea>
+          </div>
+          <p class="aide"><a href="#" id="lien-avec-entreprise" data-t="lien_avec_entreprise">J'ai un numéro d'entreprise</a></p>
+        </div>
+
         <p class="section" data-t="sec_vous">Vous</p>
 
         <div class="duo">
@@ -149,8 +172,8 @@
   </div>
 </main>
 
-<script src="/assets/js/compte-langues.js?v=208"></script>
-<script src="/assets/js/compte.js?v=437"></script>
+<script src="/assets/js/compte-langues.js?v=209"></script>
+<script src="/assets/js/compte.js?v=438"></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>
 <script src="/assets/js/mesure.js?v=435" defer></script>
 </body>

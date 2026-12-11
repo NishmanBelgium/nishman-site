@@ -459,3 +459,12 @@
   .espace-actions { width: 100%; }
   .espace-actions .pill { flex: 1; justify-content: center; text-align: center; }
 }
+
+/* Demande « sans entreprise » (11/12/2026) : la zone de texte suit les champs. */
+.champ textarea {
+  width: 100%; box-sizing: border-box; padding: 13px 15px; resize: vertical;
+  font-family: var(--font-body); font-size: 15px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+}
+.champ textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 138, 0, 0.14); }
+#bloc-sans-entreprise { margin: 4px 0 18px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); }
