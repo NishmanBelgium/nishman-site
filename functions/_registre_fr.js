@@ -100,6 +100,19 @@ export function identifiantFrancais(saisie) {
   }
 
   const n = brut.replace(/[^0-9]/g, "");
+  /* 11/12/2026 — 4 refus sur 5 la veille étaient ce code-ci. Deux saisies
+     honnêtes tombaient dedans : un numéro accompagné de son libellé
+     (« SIRET 123 456 789 00012 », « RCS Lille B 123 456 789 ») et la TVA
+     tapée sans « FR » (11 chiffres = clé + SIREN). On les accepte : seuls
+     les chiffres comptent, les lettres d'un libellé ne changent rien. */
+  if (n.length === 11 && n === brut) {
+    return { siret: null, siren: n.slice(2), tva: null, tva_saisie: "FR" + n,
+             coherent: sirenCoherent(n.slice(2)) };
+  }
+  if (n !== brut && /^(SIRET|SIREN|SIRE|RCS|RM|N|NO|NUM|NUMERO|TVA)?[A-Z]*$/.test(brut.replace(/[0-9]/g, "")) && !/^FR/.test(brut)) {
+    if (n.length === 14) return { siret: n, siren: n.slice(0, 9), tva: null, tva_saisie: null, coherent: siretCoherentLocal(n) };
+    if (n.length === 9) return { siret: null, siren: n, tva: null, tva_saisie: null, coherent: sirenCoherent(n) };
+  }
   if (n.length === 14 && n === brut) {
     return { siret: n, siren: n.slice(0, 9), tva: null, tva_saisie: null,
              coherent: siretCoherentLocal(n) };
