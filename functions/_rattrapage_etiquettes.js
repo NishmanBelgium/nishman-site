@@ -32,7 +32,7 @@ import { ajouterImpression } from "./_impressions.js";
 import { noterIncident } from "./_incidents.js";
 
 const DEPUIS_LANCEMENT = "2026-12-03T09:00:00Z"; // avant : traité à la main
-const VOLONTAIRE = /NBD|main propre|retrait|enl[eè]vement|déjà|deja|pas un bon|pas encore validé/i;
+const VOLONTAIRE = /NBD|main propre|retrait|enl[eè]vement|déjà|deja|pas un bon|pas encore validé|saisie en devis/i;
 const MAX_ESSAIS = 3;
 
 async function tables(db) {

@@ -17,7 +17,20 @@
    si le champ « Colis » du bon (x_colis) en impose un autre nombre, DPD
    Home ou bpost @home au prix réel le plus bas, suivi écrit sur le bon.
 
+   DÉCISION DU 11/12/2026 (Dilhan) — remplace la règle du 2/12 pour les
+   devis : « toutes les commandes rentrées sous forme de devis, même une fois
+   le bon validé, je ne veux pas que tu me crées des étiquettes. » Seules les
+   commandes PAYÉES SUR LE SITE (une ligne `paiements` au statut « paye »)
+   reçoivent une étiquette automatique. Cause : S00678 (LeCoiffeur, 8/12) et
+   S00617 (Dzz Barber, 10/12) ont reçu des étiquettes DPD à la validation de
+   leur bon alors que NBD ne voulait pas les envoyer ainsi ; il a fallu les
+   annuler à la main. Une étiquette pour un devis se demande désormais à
+   Claude (création manuelle SendCloud + action « ajouter » à l'impression).
+   Si la base D1 ne répond pas, on ne crée rien : mieux vaut une étiquette
+   à faire à la main qu'une étiquette achetée pour rien.
+
    Pas d'étiquette quand :
+   - la commande n'a pas été payée sur le site (devis, bon sans commande) ;
    - le bon a déjà un numéro de suivi (commande Mollie, étiquette à la main) ;
    - le transporteur du bon ou le mode de la fiche dit NBD, main propre,
      retrait ou enlèvement ;
@@ -80,19 +93,23 @@ export async function etiqueterBon(env, pickingId) {
   // Commande payée sur le site : on reprend SES données (point relais
   // choisi, adresse saisie). Sans ça, une commande en point relais partirait
   // à domicile chez DPD (S00589, 03/12).
-  if (b.sale_id && env.DB) {
-    let p = null;
-    try {
-      p = await env.DB.prepare("SELECT * FROM paiements WHERE odoo_order_id = ? AND statut = 'paye' ORDER BY cree_le DESC LIMIT 1")
-        .bind(b.sale_id[0]).first();
-    } catch (e) { p = null; }
-    if (p) {
-      const r = await reexpedier(env, p);
-      if (r.suivi) return { fait: true, motif: "", suivi: r.suivi, colis: null, prix: null, via: "paiement" };
-      return { fait: false, motif: "commande du site : " + (r.journal.map((l) => l.detail || "").join(" ; ") || "pas d'étiquette") };
-    }
+  // Décision du 11/12 : seule une commande payée sur le site s'étiquette.
+  const DEVIS = { fait: false, motif: "commande saisie en devis : pas d'étiquette automatique (décision NBD du 11/12)" };
+  if (!b.sale_id || !env.DB) return DEVIS;
+  let p = null;
+  try {
+    p = await env.DB.prepare("SELECT * FROM paiements WHERE odoo_order_id = ? AND statut = 'paye' ORDER BY cree_le DESC LIMIT 1")
+      .bind(b.sale_id[0]).first();
+  } catch (e) { p = null; }
+  if (!p) return DEVIS;
+  {
+    const r = await reexpedier(env, p);
+    if (r.suivi) return { fait: true, motif: "", suivi: r.suivi, colis: null, prix: null, via: "paiement" };
+    return { fait: false, motif: "commande du site : " + (r.journal.map((l) => l.detail || "").join(" ; ") || "pas d'étiquette") };
   }
 
+  // ---- Inatteignable depuis le 11/12 (voir l'en-tête) : chemin des devis
+  // étiquetés à domicile, gardé tel quel si la décision s'inverse. ----
   if (b.sale_id) {
     const so = await appel(env, "sale.order", "read", [[b.sale_id[0]], ["note"]], {});
     const note = String((so && so[0] && so[0].note) || "").replace(/<[^>]+>/g, " ");
