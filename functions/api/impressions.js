@@ -307,10 +307,36 @@ export async function onRequestPost({ request, env }) {
       if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
       const { appel, produitsParEan } = await import("../_odoo.js");
       const lignes = Array.isArray(c.lignes) ? c.lignes.slice(0, 200) : [];
-      if (!lignes.length || !c.modele) return erreur("modele et lignes requis.", 400, "parametres");
-      const mod = await appel(env, "sale.order", "search_read", [[["name", "=", String(c.modele)]],
-        ["partner_id", "partner_invoice_id", "partner_shipping_id", "fiscal_position_id", "pricelist_id"]], { limit: 1 });
-      if (!mod || !mod[0]) return erreur("Commande modèle introuvable.", 404, "introuvable");
+      if (!lignes.length || !(c.modele || c.client)) return erreur("modele (ou client) et lignes requis.", 400, "parametres");
+      let mod;
+      if (c.modele) {
+        mod = await appel(env, "sale.order", "search_read", [[["name", "=", String(c.modele)]],
+          ["partner_id", "partner_invoice_id", "partner_shipping_id", "fiscal_position_id", "pricelist_id"]], { limit: 1 });
+        if (!mod || !mod[0]) return erreur("Commande modèle introuvable.", 404, "introuvable");
+      } else {
+        // Nouveau client (12/12 : QUEEN BARBER, devis CMD-20261211-H63
+        // refusé par le portier, fiche jamais créée). On cherche d'abord
+        // par numéro de TVA, puis par e-mail, avant de créer.
+        const k = c.client || {};
+        const vat = String(k.vat || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+        let pid = null;
+        if (vat) { const f = await appel(env, "res.partner", "search", [[["vat", "=", vat]]], { limit: 1 }); if (f && f[0]) pid = f[0]; }
+        if (!pid && k.email) { const f = await appel(env, "res.partner", "search", [[["email", "=ilike", String(k.email)]]], { limit: 1 }); if (f && f[0]) pid = f[0]; }
+        if (!pid) {
+          const pays = await appel(env, "res.country", "search", [[["code", "=", String(k.country || "BE").toUpperCase()]]], { limit: 1 });
+          const vals = { name: String(k.name || "").slice(0, 120), is_company: true, email: k.email || false,
+            phone: k.phone || false, street: k.street || false, zip: k.zip || false, city: k.city || false,
+            country_id: pays && pays[0] ? pays[0] : false };
+          if (!vals.name) return erreur("client.name requis.", 400, "parametres");
+          if (c.essai) return json({ ok: true, essai: true, creerait: vals, vat });
+          pid = await appel(env, "res.partner", "create", [vals], {});
+          if (Array.isArray(pid)) pid = pid[0];
+          // La TVA à part : un numéro refusé par la vérification d'Odoo ne
+          // doit pas empêcher la fiche d'exister.
+          if (vat) { try { await appel(env, "res.partner", "write", [[pid], { vat }], {}); } catch (e) { /* on garde la fiche */ } }
+        }
+        mod = [{ partner_id: [pid], partner_invoice_id: [pid], partner_shipping_id: [pid], fiscal_position_id: false, pricelist_id: false }];
+      }
       const pr = await produitsParEan(env, lignes.map((l) => l.ean));
       const manquants = lignes.filter((l) => !pr[l.ean]).map((l) => l.ean);
       if (manquants.length) return json({ ok: false, manquants });
