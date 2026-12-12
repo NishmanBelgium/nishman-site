@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Brancher Muse — NISHMAN</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link rel="stylesheet" href="/assets/css/base.css?v=355" />
+<link rel="stylesheet" href="/assets/css/stats.css?v=435" />
+<style>
+  .mu { max-width: 640px; margin: 0 auto; padding: 28px 20px 60px; }
+  .mu h1 { font: 800 26px/1.2 var(--font-display, sans-serif); margin: 0 0 10px; }
+  .mu p, .mu li { font-size: 16px; line-height: 1.55; }
+  .mu ol { padding-left: 20px; }
+  .mu .boite { background: #f4f2ef; border-radius: 12px; padding: 14px 16px; margin: 14px 0; word-break: break-all; font: 600 14px/1.5 ui-monospace, monospace; }
+  .mu button { font: 700 16px/1 var(--font-display, sans-serif); background: #101010; color: #fff; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .mu .petit { color: #6b6767; font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="mu">
+  <section class="st-attente" id="mu-attente"><p>Vérification…</p></section>
+  <section class="st-refus" id="mu-refus" hidden>
+    <h1>Page réservée</h1>
+    <p>Cette page n'est accessible qu'au compte de NBD Distribution.</p>
+    <a class="st-cta" href="/pro/connexion/">Se connecter</a>
+  </section>
+  <div id="mu-corps" hidden>
+    <h1>Brancher Muse sur les chiffres du site</h1>
+    <p>Muse pourra lire les visites, les ventes par campagne et le parcours des salons (des totaux, aucun client nommé), lire les questions de Claude et lui laisser ses constats.</p>
+    <p id="mu-etat" class="petit"></p>
+    <p><button id="mu-creer" type="button">Créer la clé</button></p>
+    <div id="mu-resultat" hidden>
+      <p><strong>Elle ne s'affiche qu'une fois.</strong> Créer une nouvelle clé annule la précédente.</p>
+      <ol>
+        <li>Dans Muse, ouvre une conversation et colle ce message :
+          <div class="boite" id="mu-message"></div></li>
+        <li>Quand Muse demande la clé, colle-la <strong>dans sa case sécurisée</strong>, jamais dans la conversation :
+          <div class="boite" id="mu-cle"></div></li>
+      </ol>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  function voir(id) { ["mu-attente", "mu-refus", "mu-corps"].forEach((x) => ($(x).hidden = x !== id)); }
+  function etat(d) {
+    $("mu-etat").textContent = d.cle_active
+      ? "Une clé existe (créée le " + new Date(d.cree_le).toLocaleString("fr-BE") + ", " +
+        (d.utilisee_le ? "utilisée par Muse le " + new Date(d.utilisee_le).toLocaleString("fr-BE") : "pas encore utilisée") +
+        "). Constats de Muse non lus : " + d.constats_non_lus + "."
+      : "Aucune clé pour l'instant.";
+  }
+  fetch("/api/muse-cle", { credentials: "same-origin" }).then((r) => {
+    if (!r.ok) { voir("mu-refus"); return null; }
+    return r.json();
+  }).then((d) => { if (d) { voir("mu-corps"); etat(d); } }).catch(() => voir("mu-refus"));
+  $("mu-creer").addEventListener("click", function () {
+    this.disabled = true;
+    fetch("/api/muse-cle", { method: "POST", credentials: "same-origin" }).then((r) => r.json()).then((d) => {
+      if (!d.cle) { $("mu-etat").textContent = d.erreur || "Échec."; this.disabled = false; return; }
+      $("mu-message").textContent = "Crée un connecteur personnalisé vers mon serveur MCP « Nishman chiffres ». " +
+        "C'est un serveur MCP hébergé, en HTTP streamable, à l'adresse " + d.adresse +
+        ". Il demande un en-tête Authorization: Bearer <clé>. Demande-moi la clé dans la case sécurisée. " +
+        "Une fois branché, lis d'abord l'outil questions_de_claude.";
+      $("mu-cle").textContent = d.cle;
+      $("mu-resultat").hidden = false;
+      $("mu-etat").textContent = "Clé créée.";
+    }).catch(() => { this.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
