@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Nouveau code du carnet — NISHMAN</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link rel="stylesheet" href="/assets/css/base.css?v=355" />
+<link rel="stylesheet" href="/assets/css/stats.css?v=435" />
+<style>
+  .cc { max-width: 560px; margin: 0 auto; padding: 28px 20px 60px; }
+  .cc h1 { font: 800 26px/1.2 var(--font-display, sans-serif); margin: 0 0 10px; }
+  .cc p { font-size: 16px; line-height: 1.55; }
+  .cc button { font: 700 16px/1 var(--font-display, sans-serif); background: #101010; color: #fff; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .cc .code { font: 800 44px/1 ui-monospace, monospace; letter-spacing: .12em; background: #f4f2ef; border-radius: 14px; padding: 20px; text-align: center; margin: 16px 0; }
+</style>
+</head>
+<body>
+<main class="cc">
+  <section class="st-attente" id="cc-attente"><p>Vérification…</p></section>
+  <section class="st-refus" id="cc-refus" hidden>
+    <h1>Page réservée</h1>
+    <p>Connecte-toi d'abord avec le compte de NBD Distribution.</p>
+    <a class="st-cta" href="/pro/connexion/">Se connecter</a>
+  </section>
+  <div id="cc-corps" hidden>
+    <h1>Nouveau code du carnet (direction)</h1>
+    <p>Le bouton crée un nouveau code à 6 chiffres pour ton accès « Dilhan » au carnet. L'ancien code ne marchera plus. Le nouveau ne s'affiche qu'une fois : note-le tout de suite.</p>
+    <p><button id="cc-btn" type="button">Créer mon nouveau code</button></p>
+    <div id="cc-res" hidden>
+      <div class="code" id="cc-code"></div>
+      <p><a class="st-cta" href="/carnet/">Ouvrir le carnet</a></p>
+    </div>
+    <p id="cc-msg"></p>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const voir = (id) => ["cc-attente", "cc-refus", "cc-corps"].forEach((x) => ($(x).hidden = x !== id));
+  fetch("/api/carnet-code", { credentials: "same-origin" })
+    .then((r) => voir(r.ok ? "cc-corps" : "cc-refus")).catch(() => voir("cc-refus"));
+  $("cc-btn").addEventListener("click", function () {
+    if (!confirm("Créer un nouveau code ? L'ancien ne marchera plus.")) return;
+    this.disabled = true;
+    fetch("/api/carnet-code", { method: "POST", credentials: "same-origin" }).then((r) => r.json()).then((d) => {
+      if (!d.code) { $("cc-msg").textContent = d.erreur || "Échec."; this.disabled = false; return; }
+      $("cc-code").textContent = d.code; $("cc-res").hidden = false; this.hidden = true;
+    }).catch(() => { $("cc-msg").textContent = "Le réseau n'a pas répondu, réessaie."; this.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
