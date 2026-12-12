@@ -65,8 +65,55 @@
     }
 
     if (deja) return deja;
-    if (vue) { try { sessionStorage.setItem(CLE_C, vue); } catch (e) {} }
-    return vue;
+    if (vue) {
+      try { sessionStorage.setItem(CLE_C, vue); } catch (e) {}
+      retenirLongtemps(vue);
+      return vue;
+    }
+    /* Visite sans étiquette : un salon revenu après avoir cliqué une pub
+       les jours précédents. Voir retenirLongtemps(). */
+    var retour = lireLongtemps();
+    if (retour) { try { sessionStorage.setItem(CLE_C, retour); } catch (e) {} }
+    return retour;
+  }
+
+  /* L'ÉTIQUETTE QUI SURVIT À L'ONGLET — seulement avec le « oui ».
+   *
+   * Ajouté le 12/12/2026. Meta attribuait 9 inscriptions à la campagne
+   * Salons France du 9 au 11/12, le site 2 : 22 comptes sur 25 n'avaient
+   * aucune étiquette. Cause : l'étiquette vivait dans l'onglet. Le barbier
+   * clique la pub dans l'appli Instagram lundi, revient mercredi dans un
+   * autre onglet pour créer son compte, et l'étiquette est perdue.
+   *
+   * On la garde donc 30 jours, mais UNIQUEMENT pour qui a accepté la mesure
+   * publicitaire dans le bandeau (même périmètre que le pixel Meta, déjà
+   * décrit sur /confidentialite/). Sans ce « oui », rien ne change : la
+   * mémoire de l'onglet, comme avant. La première étiquette des 30 jours
+   * l'emporte, comme dans la visite. « ads-comptoir-fr » est la même
+   * chaîne pour tous : elle ne reconnaît personne. */
+  var CLE_L = "nishman-c-30j";
+  var JOURS_L = 30;
+
+  function consentiPub() {
+    try {
+      var o = JSON.parse(localStorage.getItem("nishman-consentement") || "null");
+      return !!(o && o.pub);
+    } catch (e) { return false; }
+  }
+
+  function lireLongtemps() {
+    if (!consentiPub()) return null;
+    try {
+      var o = JSON.parse(localStorage.getItem(CLE_L) || "null");
+      if (o && o.c && o.fin > Date.now() && /^[a-z0-9][a-z0-9-]{0,31}$/.test(o.c)) return o.c;
+      if (o) localStorage.removeItem(CLE_L);
+    } catch (e) {}
+    return null;
+  }
+
+  function retenirLongtemps(c) {
+    if (!consentiPub() || lireLongtemps()) return;
+    try { localStorage.setItem(CLE_L, JSON.stringify({ c: c, fin: Date.now() + JOURS_L * 86400000 })); } catch (e) {}
   }
 
   /* L'origine publicitaire, pour la commande.

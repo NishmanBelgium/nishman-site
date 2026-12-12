@@ -183,6 +183,18 @@
     ecrire(accepte);
     fermer();
     if (accepte) chargerMesures();
+    /* L'étiquette de la pub qui a amené la visite : gardée 30 jours avec
+       le « oui », effacée avec le « non » (voir mesure.js, 12/12/2026). */
+    try {
+      if (accepte) {
+        var c = sessionStorage.getItem("nishman-c");
+        if (c && !localStorage.getItem("nishman-c-30j")) {
+          localStorage.setItem("nishman-c-30j", JSON.stringify({ c: c, fin: Date.now() + 30 * 86400000 }));
+        }
+      } else {
+        localStorage.removeItem("nishman-c-30j");
+      }
+    } catch (e) { /* stockage refusé : on reste sur la mémoire de l'onglet */ }
   }
 
   function afficher() {
