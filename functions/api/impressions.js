@@ -413,9 +413,20 @@ export async function onRequestPost({ request, env }) {
         if (!c.essai) await appel(env, "sale.order.line", "write", [[l.id], { price_unit: Number(v), discount: Number(c.remise) || 0 }], {});
         faits.push(l.product_id[1] + " : " + l.price_unit + " → " + v);
       }
+      // trier=true : lignes rangées dans l'ordre de préparation, c.-à-d. par
+      // référence interne (B-01, B-02 … Z-30), comme les rayons (13/12, S00755).
+      let ordre = null;
+      if (c.trier && !c.essai) {
+        const refs = await appel(env, "product.product", "read", [lignes.map((l) => l.product_id[0]), ["default_code"]], {});
+        const ref = {}; for (const p of refs) ref[p.id] = String(p.default_code || "~");
+        const triees = lignes.slice().sort((a, b) => ref[a.product_id[0]].localeCompare(ref[b.product_id[0]], "fr", { numeric: true }));
+        let seq = 10;
+        for (const l of triees) { await appel(env, "sale.order.line", "write", [[l.id], { sequence: seq }], {}); seq += 10; }
+        ordre = triees.map((l) => ref[l.product_id[0]]);
+      }
       if (c.message && !c.essai) await appel(env, "sale.order", "message_post", [[so[0].id]], { body: String(c.message).slice(0, 1500) });
       const t = (await appel(env, "sale.order", "read", [[so[0].id], ["amount_untaxed", "amount_total"]], {}))[0];
-      return json({ ok: true, essai: !!c.essai, faits, sans, total: t });
+      return json({ ok: true, essai: !!c.essai, faits, sans, total: t, ordre });
     }
     case "prix-produit": {
       // Change le prix pro catalogue d'un article dans Odoo (list_price), par
