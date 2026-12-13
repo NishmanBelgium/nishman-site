@@ -501,3 +501,32 @@ export async function verifierStockPro(env, selection, produits, options) {
   }
   return { rupture: manquants.length > 0, manquants };
 }
+
+
+/**
+ * Le message rendu au salon quand son panier dépasse le stock.
+ *
+ * Ajouté le 13/12/2026. Le message ne nommait rien (« certaines références
+ * ne sont plus disponibles… les quantités affichées ont été mises à jour »),
+ * et la page de commande ne met rien à jour : un client a envoyé la capture
+ * à Dilhan, sans pouvoir savoir quel article corriger. Le serveur connaissait
+ * pourtant la liste exacte. On la donne, article par article.
+ */
+export function messageRupture(manquants) {
+  const l = (manquants || []).slice(0, 8).map((m) => {
+    const nom = String(m.nom || m.ean || "").trim();
+    const reste = Math.max(0, Math.floor(Number(m.restant) || 0));
+    return "« " + nom + " » : " + (m.demande || 0) + " demandée(s), " +
+      (reste > 0 ? reste + " disponible(s)" : "plus disponible pour le moment");
+  });
+  const plus = (manquants || []).length > 8 ? " (et d'autres)" : "";
+  return "Stock insuffisant pour " + (l.length > 1 ? "ces articles" : "cet article") + plus + " — "
+    + l.join(" ; ") + ". Retournez au catalogue, ajustez ces quantités et validez à nouveau : "
+    + "le reste de votre panier est intact.";
+}
+
+/** Pour le journal des incidents : quel article, combien demandé, combien libre. */
+export function detailRupture(manquants) {
+  return (manquants || []).map((m) =>
+    String(m.ean) + " " + String(m.nom || "").slice(0, 30) + " " + m.demande + ">" + m.restant).join(" | ");
+}

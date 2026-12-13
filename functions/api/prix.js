@@ -13,7 +13,7 @@
 
 import { json, compteConnecte, prolongerSiBesoin } from "../_commun.js";
 import { donneesPortier, catalogue, catalogueEnMemoire, secoursAffichage } from "../_tarifs.js";
-import { stockVendable } from "../_stock.js";
+import { MARGE, stockVendable } from "../_stock.js";
 import { accesAccorde, campagneOuvre, cookieAcces } from "../_acces_prix.js";
 
 /* ==========================================================================
@@ -138,7 +138,12 @@ async function servir(ctx) {
   // retombe sur celles du portier : des limites approximatives valent mieux
   // qu'un catalogue sans aucune limite, et le contrôle serveur tient le
   // filet de toute façon.
-  let limits = data.limits || null;
+  /* Les limites de secours (le portier) ne retirent pas la marge de deux
+     pièces que le serveur applique au moment de payer : le 13/12/2026, un
+     salon a pu mettre au panier ce que le paiement a ensuite refusé. On
+     applique donc ici la même marge, pour que l'écran ne promette jamais
+     plus que ce que la commande acceptera. */
+  let limits = margerLimites(data.limits || null);
   /* D'où viennent les limites servies, et ce qui a empêché les bonnes.
    *
    * Ce repli était muet. Le 5 novembre 2026, il a fallu comparer la forme
@@ -248,4 +253,17 @@ async function servir(ctx) {
 
 export async function onRequest() {
   return json({ ok: false, raison: "methode" }, 405);
+}
+
+function margerLimites(l) {
+  if (!l || typeof l !== "object") return l;
+  const sortie = {};
+  for (const ean of Object.keys(l)) {
+    const v = l[ean];
+    if (!v || typeof v.u !== "number" || v.u === 999) { sortie[ean] = v; continue; }
+    const u = Math.max(0, v.u - MARGE);
+    const b = v.b > 0 && v.u > 0 ? Math.floor(v.b * u / v.u) : 0;
+    sortie[ean] = { u, b, state: u > 0 ? (v.state === "out" ? "low" : v.state) : "out" };
+  }
+  return sortie;
 }

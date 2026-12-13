@@ -20,7 +20,7 @@ import { catalogue, tableDePrix, PORTIER_DEFAUT } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
 import { positionFiscale } from "../_fiscal.js";
 import { noterParcours } from "../_parcours.js";
-import { verifierStockPro } from "../_stock.js";
+import { verifierStockPro, messageRupture, detailRupture } from "../_stock.js";
 import { aDejaCommande, produitsParEan } from "../_odoo.js";
 import { avertirSiPlusieursColisParNom } from "../_etiquette.js";
 import { selectionAvecCadeau, ruptureDuCadeau, ligneScript } from "../_offre_p1.js";
@@ -238,10 +238,16 @@ export async function onRequestPost(ctx) {
       }, 409);
     }
     if (stock.rupture) {
+      /* Le détail va au journal : le 13/12/2026, un refus de stock a été
+         signalé par capture d'écran, et rien ne disait quel article. */
+      try {
+        await noterIncident(env.DB, { etape: "devis", cause: "serveur", statut: 409,
+          compte_id: compte && compte.id, pays: compte && compte.pays,
+          detail: "stock : " + detailRupture(stock.manquants) });
+      } catch (e) { /* le journal ne doit jamais bloquer la réponse */ }
       return json({
         ok: false, motif: "stock",
-        message: "Certaines références ne sont plus disponibles en quantité suffisante. "
-               + "Ajustez votre panier, les quantités affichées ont été mises à jour.",
+        message: messageRupture(stock.manquants),
         manquants: stock.manquants,
       }, 409);
     }

@@ -27,7 +27,8 @@ import { origineDuCorps } from "../_utm.js";
 import { configureMollie, modeMollie, appelMollie, paiementsAutorises } from "../_mollie.js";
 import { enregistrer } from "../_paiements.js";
 import { noterParcours } from "../_parcours.js";
-import { verifierStockPro } from "../_stock.js";
+import { verifierStockPro, messageRupture, detailRupture } from "../_stock.js";
+import { noterIncident } from "../_incidents.js";
 import { avertirSiPlusieursColis } from "../_etiquette.js";
 import { selectionAvecCadeau, ruptureDuCadeau } from "../_offre_p1.js";
 
@@ -140,11 +141,17 @@ export async function onRequestPost(ctx) {
       }, 409);
     }
     if (stock.rupture) {
+      /* Le détail va au journal : le 13/12/2026, un refus de stock a été
+         signalé par capture d'écran, et rien ne disait quel article. */
+      try {
+        await noterIncident(env.DB, { etape: "paiement", cause: "serveur", statut: 409,
+          compte_id: compte.id, pays: compte && compte.pays,
+          detail: "stock : " + detailRupture(stock.manquants) });
+      } catch (e) { /* le journal ne doit jamais bloquer la réponse */ }
       await bloque("stock");
       return json({
         ok: false, motif: "stock",
-        message: "Certaines références ne sont plus disponibles en quantité suffisante. "
-               + "Ajustez votre panier, les quantités affichées ont été mises à jour.",
+        message: messageRupture(stock.manquants),
         manquants: stock.manquants,
       }, 409);
     }
