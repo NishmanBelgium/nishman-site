@@ -371,7 +371,9 @@ function adresseV3(d) {
   }
   const r = couperRue(rue, numero);
   const a = {
-    name: String(d.nom || "").slice(0, 75),
+    /* 35 et non 75 : plusieurs transporteurs (bpost, DPD) refusent un nom plus
+       long, et l'annonce échoue en entier (S00735, 12/12/2026 : 36 caractères). */
+    name: String(d.nom || "").trim().slice(0, 35).trim(),
     address_line_1: r.l1,
     house_number: numero.slice(0, NUMERO_MAX),
     postal_code: String(d.code_postal || "").slice(0, 20),
