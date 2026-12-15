@@ -147,9 +147,29 @@ async function lireGet({ request, env, waitUntil }) {
     if (q.length !== 1 || Math.abs(total - avant) > 0.001) return json({ ok: false, motif: "stock actuel différent", actuel: total, lignes: q.length });
     if (nv < (Number(q[0].reserved_quantity) || 0)) return json({ ok: false, motif: "moins que le réservé", reserve: q[0].reserved_quantity });
     await appel(env, "stock.quant", "write", [[q[0].id], { inventory_quantity: nv }], {});
-    await appel(env, "stock.quant", "action_apply_inventory", [[q[0].id]], {});
+    const motif = String(u.searchParams.get("motif") || "").trim().slice(0, 60);
+    await appel(env, "stock.quant", "action_apply_inventory", [[q[0].id]], motif ? { context: { inventory_name: motif } } : {});
     const apres = await appel(env, "stock.quant", "read", [[q[0].id], ["quantity", "reserved_quantity"]], {});
     return json({ ok: true, produit: pr[0], avant: total, apres: apres && apres[0] });
+  }
+  const libDe = String(u.searchParams.get("libeller") || "").trim();
+  if (/^\d{8,14}$/.test(libDe)) {
+    // Donne un motif (« Perte »…) au dernier ajustement d'inventaire d'un
+    // article, fait aujourd'hui (15/12 : peigne 052, 5 → 1 = perte).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const texte = String(u.searchParams.get("texte") || "").trim().slice(0, 60);
+    if (!texte) return erreur("texte obligatoire", 400, "parametres");
+    const pr = await appel(env, "product.product", "search_read", [[["barcode", "=", libDe]], ["id", "name"]], { limit: 1 });
+    if (!pr || !pr[0]) return erreur("Article introuvable.", 404, "introuvable");
+    const jour = new Date(Date.now() - 36 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+    const mv = await appel(env, "stock.move", "search_read", [[["product_id", "=", pr[0].id], ["state", "=", "done"],
+      ["is_inventory", "=", true], ["date", ">=", jour]], ["id", "name", "reference", "product_uom_qty", "location_id", "location_dest_id", "date"]],
+      { limit: 1, order: "date desc, id desc" });
+    if (!mv || !mv[0]) return json({ ok: false, motif: "aucun ajustement récent" });
+    await appel(env, "stock.move", "write", [[mv[0].id], { name: texte, reference: texte }], {});
+    const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["name", "reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
+    return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
   const stockDe = String(u.searchParams.get("stock") || "").trim();
   if (/^\d{8,14}$/.test(stockDe)) {
