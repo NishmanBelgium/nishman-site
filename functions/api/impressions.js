@@ -164,11 +164,11 @@ async function lireGet({ request, env, waitUntil }) {
     if (!pr || !pr[0]) return erreur("Article introuvable.", 404, "introuvable");
     const jour = new Date(Date.now() - 36 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
     const mv = await appel(env, "stock.move", "search_read", [[["product_id", "=", pr[0].id], ["state", "=", "done"],
-      ["is_inventory", "=", true], ["date", ">=", jour]], ["id", "name", "reference", "product_uom_qty", "location_id", "location_dest_id", "date"]],
+      ["is_inventory", "=", true], ["date", ">=", jour]], ["id", "reference", "product_uom_qty", "location_id", "location_dest_id", "date"]],
       { limit: 1, order: "date desc, id desc" });
     if (!mv || !mv[0]) return json({ ok: false, motif: "aucun ajustement récent" });
-    await appel(env, "stock.move", "write", [[mv[0].id], { name: texte, reference: texte }], {});
-    const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["name", "reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
+    await appel(env, "stock.move", "write", [[mv[0].id], { reference: texte }], {});
+    const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
     return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
   const stockDe = String(u.searchParams.get("stock") || "").trim();
