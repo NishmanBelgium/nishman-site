@@ -58,11 +58,21 @@ export function suivisDuBon(ref) {
   return String(ref || "").split(/[,;\s]+/).map((s) => s.trim()).filter((s) => s.length >= 6);
 }
 
-/** Le transporteur a-t-il le colis ? Un événement venu de lui suffit. */
+/* Ce qui, venu du transporteur, ne prouve PAS que le colis est parti.
+ *
+ * 15/12/2026 — ERREUR CORRIGÉE : on acceptait n'importe quel événement
+ * « carrier ». Or Mondial Relay en envoie un dès la création de l'étiquette,
+ * phase « labelled » (« Parcel has been labelled »), et un « Information »
+ * de phase « none ». Résultat : les bons Mondial Relay étaient validés
+ * vingt minutes après le paiement, colis encore dans l'entrepôt — vu sur
+ * S00754 (Benjamin Breton), validé le 13/12 à 15 h 34, jamais déposé. */
+const PAS_UN_DEPART = /^$|cancel|annul|label|announc|ready|none|created|registered/i;
+
+/** Le transporteur a-t-il le colis ? Un vrai mouvement de sa part suffit. */
 export function colisParti(suivi) {
   const d = (suivi && suivi.data) || suivi || {};
   const ev = Array.isArray(d.events) ? d.events : [];
-  return ev.some((e) => e && e.event_type === "carrier" && !/cancel|annul/i.test(String(e.phase || "")));
+  return ev.some((e) => e && e.event_type === "carrier" && !PAS_UN_DEPART.test(String(e.phase || "")));
 }
 
 async function suiviSendcloud(env, numero) {
