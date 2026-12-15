@@ -42,7 +42,10 @@
   .page{width:100%;max-width:440px;padding:38px 22px 30px}
 
   .entete{text-align:center}
-  .logo{width:150px;height:auto;display:block;margin:0 auto 30px}
+  .logo{width:150px;height:auto;display:block;margin:0 auto 16px}
+  .nbd{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 30px;font-family:var(--titre);font-weight:700;font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--blanc)}
+  .nbd::before,.nbd::after{content:"";width:26px;height:1px;background:var(--pale)}
+  .nbd small{display:block;font-size:inherit}
   .nom{
     font-family:var(--titre);font-weight:900;font-style:italic;text-transform:uppercase;
     font-size:44px;line-height:.9;letter-spacing:-.035em;margin:0;
@@ -96,9 +99,10 @@
 <main class="page">
   <header class="entete">
     <img class="logo" src="/assets/img/logo-3-pays-blanc.png" width="1200" height="858" alt="NISHMAN — Belgique, France, Luxembourg" />
+    <p class="nbd">NBD Distribution</p>
     <h1 class="nom">Dilhan<br>Basan</h1>
     <hr class="filet" />
-    <p class="role">CEO · NBD Distribution</p>
+    <p class="role">CEO</p>
     <p class="societe">Importateur officiel NISHMAN<br>Belgique · France · Luxembourg</p>
   </header>
 
