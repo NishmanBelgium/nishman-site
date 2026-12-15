@@ -31,6 +31,19 @@
 import { appel, produitsParEan } from "./_odoo.js";
 
 export const MARGE = 2;
+
+/* RETIRÉS DE LA VENTE À LA MAIN, quel que soit le stock Odoo.
+ *
+ * Décision NBD du 15/12/2026 : « mets tous les coffrets cadeau en indispo
+ * pour le moment ». Ils valent zéro partout où le stock est lu — boutique,
+ * espace pro, fiche produit, flux Google, contrôle au paiement — parce que
+ * tout passe par stockVendable. Pour les remettre en vente, retirer leur
+ * EAN de cette liste et redéployer. */
+export const INDISPONIBLES = new Set([
+  "8684736673589", // BEARD & MUSTACHE CARE SET
+  "8682035084846", // GIFT BOX NEW GOLD SET
+  "8682035084839", // GIFT BOX NEW YELLOW SET
+]);
 const EMPLACEMENT = "WH/Stock";
 const CACHE_MS = 45 * 1000;
 
@@ -249,7 +262,7 @@ export async function stockVendable(env, eans, options) {
 
   const rendre = () => {
     const sortie = {};
-    for (const c of codes) sortie[c] = cache && cache[c] !== undefined ? cache[c] : 0;
+    for (const c of codes) sortie[c] = INDISPONIBLES.has(c) ? 0 : (cache && cache[c] !== undefined ? cache[c] : 0);
     return sortie;
   };
   const poser = (table) => {
