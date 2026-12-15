@@ -128,6 +128,29 @@ async function lireGet({ request, env, waitUntil }) {
       ["id", "default_code", "barcode", "name", "active"]], { limit: 2000 });
     return json({ produits: p });
   }
+  const invDe = String(u.searchParams.get("inventaire") || "").trim();
+  if (/^\d{8,14}$/.test(invDe)) {
+    // Écriture d'inventaire sur WH/Stock, à la demande de NBD (15/12 : peigne
+    // 052, « il m'en reste 1 seul dans la boîte »). En GET parce que le
+    // navigateur intégré ne passe pas les POST ; protégé par la clé ET par
+    // `avant` : on n'écrit que si Odoo compte bien ce que l'on croit.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nv = Number(u.searchParams.get("quantite"));
+    const avant = Number(u.searchParams.get("avant"));
+    if (!(nv >= 0) || !Number.isFinite(avant)) return erreur("quantite et avant obligatoires", 400, "parametres");
+    const pr = await appel(env, "product.product", "search_read", [[["barcode", "=", invDe]], ["id", "name"]], { limit: 1 });
+    if (!pr || !pr[0]) return erreur("Article introuvable.", 404, "introuvable");
+    const q = await appel(env, "stock.quant", "search_read", [[["product_id", "=", pr[0].id], ["location_id.complete_name", "=", "WH/Stock"]],
+      ["id", "quantity", "reserved_quantity"]], { limit: 5 });
+    const total = q.reduce((t, x) => t + (Number(x.quantity) || 0), 0);
+    if (q.length !== 1 || Math.abs(total - avant) > 0.001) return json({ ok: false, motif: "stock actuel différent", actuel: total, lignes: q.length });
+    if (nv < (Number(q[0].reserved_quantity) || 0)) return json({ ok: false, motif: "moins que le réservé", reserve: q[0].reserved_quantity });
+    await appel(env, "stock.quant", "write", [[q[0].id], { inventory_quantity: nv }], {});
+    await appel(env, "stock.quant", "action_apply_inventory", [[q[0].id]], {});
+    const apres = await appel(env, "stock.quant", "read", [[q[0].id], ["quantity", "reserved_quantity"]], {});
+    return json({ ok: true, produit: pr[0], avant: total, apres: apres && apres[0] });
+  }
   const stockDe = String(u.searchParams.get("stock") || "").trim();
   if (/^\d{8,14}$/.test(stockDe)) {
     // Stock d'un article et qui en tient la réservation (15/12 : « qui a les
