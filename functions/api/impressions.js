@@ -128,6 +128,29 @@ async function lireGet({ request, env, waitUntil }) {
       ["id", "default_code", "barcode", "name", "active"]], { limit: 2000 });
     return json({ produits: p });
   }
+  const stockDe = String(u.searchParams.get("stock") || "").trim();
+  if (/^\d{8,14}$/.test(stockDe)) {
+    // Stock d'un article et qui en tient la réservation (15/12 : « qui a les
+    // peignes 052 réservés ? »). Quants par emplacement interne, puis les
+    // mouvements sortants non terminés avec leur commande et leur client.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const pr = await appel(env, "product.product", "search_read", [[["barcode", "=", stockDe]], ["id", "name", "default_code"]], { limit: 1 });
+    if (!pr || !pr[0]) return erreur("Article introuvable.", 404, "introuvable");
+    const quants = await appel(env, "stock.quant", "search_read", [[["product_id", "=", pr[0].id], ["location_id.usage", "=", "internal"]],
+      ["location_id", "quantity", "reserved_quantity"]], { limit: 50 });
+    const mouvements = await appel(env, "stock.move", "search_read", [[["product_id", "=", pr[0].id],
+      ["state", "not in", ["done", "cancel", "draft"]], ["picking_code", "=", "outgoing"]],
+      ["reference", "origin", "partner_id", "product_uom_qty", "quantity", "state", "picking_id", "date"]], { limit: 200, order: "date asc" });
+    const bonIds = [...new Set(mouvements.filter((m) => m.picking_id).map((m) => m.picking_id[0]))];
+    const bons = bonIds.length ? await appel(env, "stock.picking", "read", [bonIds, ["partner_id", "origin", "state"]], {}) : [];
+    const parBon = {}; for (const b of bons) parBon[b.id] = b;
+    return json({ produit: pr[0], quants, mouvements: mouvements.map((m) => {
+      const b = m.picking_id ? parBon[m.picking_id[0]] : null;
+      return Object.assign(m, { client: b && b.partner_id ? b.partner_id[1] : (m.partner_id ? m.partner_id[1] : null),
+        commande: (b && b.origin) || m.origin || null, etat_bon: b ? b.state : null });
+    }) });
+  }
   const nomCommande = String(u.searchParams.get("commande") || "").trim();
   if (/^S\d{4,}$/.test(nomCommande)) {
     // Fiche d'une commande pour une étiquette faite à la main (adresse de
