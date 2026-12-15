@@ -178,7 +178,7 @@ async function lireGet({ request, env, waitUntil }) {
     // mouvements sortants non terminés avec leur commande et leur client.
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
     const { appel } = await import("../_odoo.js");
-    const pr = await appel(env, "product.product", "search_read", [[["barcode", "=", stockDe]], ["id", "name", "default_code"]], { limit: 1 });
+    const pr = await appel(env, "product.product", "search_read", [[["barcode", "=", stockDe]], ["id", "name", "default_code", "standard_price", "list_price"]], { limit: 1 });
     if (!pr || !pr[0]) return erreur("Article introuvable.", 404, "introuvable");
     const quants = await appel(env, "stock.quant", "search_read", [[["product_id", "=", pr[0].id], ["location_id.usage", "=", "internal"]],
       ["location_id", "quantity", "reserved_quantity"]], { limit: 50 });
@@ -188,7 +188,13 @@ async function lireGet({ request, env, waitUntil }) {
     const bonIds = [...new Set(mouvements.filter((m) => m.picking_id).map((m) => m.picking_id[0]))];
     const bons = bonIds.length ? await appel(env, "stock.picking", "read", [bonIds, ["partner_id", "origin", "state"]], {}) : [];
     const parBon = {}; for (const b of bons) parBon[b.id] = b;
-    return json({ produit: pr[0], quants, mouvements: mouvements.map((m) => {
+    // Prix d'achat réels : les dernières lignes de commande fournisseur (15/12 :
+    // « on achète combien un déodorant ? »).
+    let achats = [];
+    try { achats = await appel(env, "purchase.order.line", "search_read", [[["product_id", "=", pr[0].id]],
+      ["order_id", "partner_id", "product_qty", "price_unit", "currency_id", "date_order", "state"]], { limit: 10, order: "id desc" }); }
+    catch (e) { achats = String((e && e.message) || e).slice(0, 160); }
+    return json({ produit: pr[0], achats, quants, mouvements: mouvements.map((m) => {
       const b = m.picking_id ? parBon[m.picking_id[0]] : null;
       return Object.assign(m, { client: b && b.partner_id ? b.partner_id[1] : (m.partner_id ? m.partner_id[1] : null),
         commande: (b && b.origin) || m.origin || null, etat_bon: b ? b.state : null });
