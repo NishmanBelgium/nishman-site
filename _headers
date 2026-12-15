@@ -67,3 +67,8 @@
   Cache-Control: no-store
   Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
   X-Robots-Tag: noindex, nofollow
+
+/carte/dilhan/dilhan-basan.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Content-Disposition: attachment; filename="Dilhan Basan.vcf"
+  Cache-Control: public, max-age=300
