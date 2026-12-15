@@ -17,7 +17,7 @@ import { ENTETES_SECURITE, CSP_PAGE } from "../_commun.js";
 import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif } from "../_promo_decembre.js";
-import { disponibiliteUnitaire } from "../_stock.js";
+import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
  *
@@ -549,6 +549,7 @@ function page(p, base, indexable, autres, enStock, usine) {
 
     ${p.bientot
       ? '<div class="fiche-dispo">Bientôt disponible.</div>'
+      : INDISPONIBLES.has(String(p.ean)) ? '<div class="fiche-dispo">Indisponible pour le moment.</div>'
       : `<div class="fiche-achat">
       <div class="fiche-qte">
         <button type="button" id="moins" aria-label="Retirer un article">−</button>

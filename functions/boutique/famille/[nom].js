@@ -22,6 +22,7 @@
 import { catalogue, echapper, euros, origine } from "../../_boutique.js";
 import { ENTETES_SECURITE, CSP_PAGE } from "../../_commun.js";
 import { REGLES } from "../../_calcul_b2c.js";
+import { INDISPONIBLES } from "../../_stock.js";
 
 /* Les seize familles, dans l'ordre du catalogue.
  *
@@ -302,6 +303,7 @@ function feuille(p, retirer) {
       <div class="fam-vol">${echapper(p.volume || "")}</div>
       ${a ? `<p class="fam-accroche">${echapper(a)}</p>` : ""}
       <div class="fam-prix">${p.bientot ? "Bientôt disponible"
+        : INDISPONIBLES.has(String(p.ean)) ? "Indisponible pour le moment"
         : (p.ttc_plein
           ? `<s class="prix-plein">${euros(p.ttc_plein)}</s> <span class="prix-promo">${euros(p.ttc)}</span>`
           : euros(p.ttc))}</div>
