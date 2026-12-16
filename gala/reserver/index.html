@@ -12,7 +12,7 @@
   :root{--noir:#101010;--charbon:#18181b;--ligne:#2b2b30;--or:#ED9B24;--doux:#a5a5ab}
   *{box-sizing:border-box}
   body{margin:0;background:var(--noir);color:#fff;font-family:"Manrope",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-  .w{max-width:520px;margin:0 auto;padding:28px 22px 44px}
+  .w{max-width:540px;margin:0 auto;padding:28px 22px 44px}
   img.logo{width:118px;display:block;margin-bottom:34px}
   .surtitre{font:700 12.5px "Archivo",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--doux);margin:0 0 14px}
   h1{font:italic 900 clamp(34px,9vw,54px)/.9 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:0}
@@ -20,18 +20,41 @@
   .carte{border:1px solid var(--ligne);background:var(--charbon);border-radius:18px;padding:22px}
   .formule{font-size:16px;line-height:1.5;margin:0 0 6px}
   .unit{color:var(--doux);font-size:14px;margin:0 0 20px}
-  label{display:block;font:600 12px "Archivo",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--doux);margin-bottom:10px}
+  label.titre{display:block;font:600 12px "Archivo",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--doux);margin-bottom:10px}
   .qte{display:flex;align-items:center;gap:14px}
   .qte button{width:48px;height:48px;border-radius:12px;border:1.5px solid #fff;background:none;color:#fff;font:700 24px "Archivo",sans-serif;cursor:pointer}
   .qte button:disabled{opacity:.3;cursor:default}
   .qte output{font:900 34px "Archivo",sans-serif;min-width:44px;text-align:center}
-  .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ligne);margin-top:22px;padding-top:18px}
+  .total{display:flex;justify-content:space-between;align-items:baseline}
   .total span{color:var(--doux);font:600 12px "Archivo",sans-serif;letter-spacing:.16em;text-transform:uppercase}
   .total b{font:900 32px "Archivo",sans-serif}
-  .payer{display:block;width:100%;margin-top:22px;padding:17px;border:0;border-radius:12px;background:#fff;color:var(--noir);font:700 15px "Archivo",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .payer{display:block;width:100%;margin-top:20px;padding:17px;border:0;border-radius:12px;background:#fff;color:var(--noir);font:700 15px "Archivo",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
   .payer:disabled{opacity:.45}
-  .note{color:var(--doux);font-size:13px;line-height:1.5;margin-top:14px}
+  .note{color:var(--doux);font-size:13px;line-height:1.5;margin:14px 0 0}
+  .places{margin:30px 0 18px}
+  .places h2{font:italic 900 24px/1 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 8px}
+  .places .aide{color:var(--doux);font-size:14px;line-height:1.55;margin:0 0 16px}
+  .place{border:1px solid var(--ligne);background:var(--charbon);border-radius:16px;padding:18px;margin-bottom:12px}
+  .place .rang{font:700 11.5px "Archivo",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--or);margin:0 0 12px}
+  .choix{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+  .choix button{padding:11px 6px;border-radius:10px;border:1px solid var(--ligne);background:#111113;color:#d4d4d8;font:600 13.5px "Manrope",sans-serif;cursor:pointer}
+  .choix button.actif{background:#fff;color:var(--noir);border-color:#fff}
+  .choix button:disabled{opacity:.28;cursor:default}
+  .champs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .champs .large{grid-column:1/-1}
+  .champs input,.champs textarea{width:100%;padding:12px 13px;border-radius:10px;border:1px solid var(--ligne);background:#0c0c0d;color:#fff;font:500 15px "Manrope",sans-serif}
+  .champs textarea{min-height:76px;resize:vertical}
+  .champs input:focus,.champs textarea:focus{outline:0;border-color:var(--or)}
+  .petit{color:var(--doux);font-size:12.5px;line-height:1.45;margin:2px 0 0}
+  .quand{grid-column:1/-1;display:flex;flex-direction:column;gap:9px;margin-top:6px}
+  .quand .lib{font:600 12px "Archivo",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--doux)}
+  .quand label{display:flex;align-items:center;gap:10px;font:500 14.5px "Manrope",sans-serif;color:#e4e4e7;cursor:pointer}
+  .quand input[type=radio]{accent-color:var(--or);width:18px;height:18px;flex:none}
+  .quand input[type=date]{margin-left:28px;width:auto;padding:10px 12px;border-radius:10px;border:1px solid var(--ligne);background:#0c0c0d;color:#fff;font:500 15px "Manrope",sans-serif;color-scheme:dark}
+  .moi{color:#d4d4d8;font-size:14.5px;margin:0}
+  .faux{border-color:#c0504d!important}
   .alerte{display:none;background:#2a1515;border:1px solid #5a2d2d;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14.5px;line-height:1.5}
+  @media (max-width:420px){.champs{grid-template-columns:1fr}.choix button{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -44,12 +67,19 @@
   <div class="carte">
     <p class="formule" id="formule"></p>
     <p class="unit" id="unit"></p>
-    <label data-t="combien"></label>
+    <label class="titre" data-t="combien"></label>
     <div class="qte">
       <button type="button" id="moins" aria-label="−">−</button>
       <output id="n">1</output>
       <button type="button" id="plus" aria-label="+">+</button>
     </div>
+  </div>
+  <div class="places">
+    <h2 data-t="qui"></h2>
+    <p class="aide" data-t="quiAide"></p>
+    <div id="places"></div>
+  </div>
+  <div class="carte">
     <div class="total"><span data-t="total"></span><b id="total"></b></div>
     <button type="button" class="payer" id="payer" data-t="payer"></button>
     <p class="note" data-t="note"></p>
@@ -57,41 +87,145 @@
 </div>
 <script>
 (function(){
+  var ECRIRE="contact"+"@"+"nishman.be";
   var T={
     fr:{sur:"Gala NISHMAN · 23 janvier 2027",titre:"Votre<br>réservation",combien:"Nombre de places",total:"Total",payer:"Payer et réserver",
-      note:"Paiement sécurisé par Mollie (Bancontact, carte, etc.). Vos places sont réservées dès réception du paiement ; la confirmation arrive par e-mail.",
+      note:"Paiement sécurisé par Mollie (Bancontact, carte, etc.). Les places sont réservées dès réception du paiement ; la confirmation et les billets arrivent par e-mail.",
       unit:function(p){return p+" € par personne";},gala:"Formule A — soirée de gala et séminaire de Josh Lamonaca (samedi 23 janvier, 19 h 30 – minuit)",
       pack:"Pack complet — gala du 23 janvier + Look & Learn VIP de Josh Lamonaca (dimanche 24 janvier, 10 h – 16 h)",
-      trop:function(n){return "Il ne reste que "+n+" place(s) pour cette formule.";},complet:"Cette formule est complète. Écrivez-nous à contact@nishman.be pour la liste d'attente.",
-      deja:"Votre réservation est déjà confirmée.",lien:"Ce lien n'est plus valide. Écrivez-nous à contact@nishman.be."},
+      trop:function(n){return "Il ne reste que "+n+" place(s) pour cette formule.";},complet:"Cette formule est complète. Écrivez-nous à "+ECRIRE+" pour la liste d'attente.",
+      deja:"Votre réservation est déjà confirmée : vos billets sont dans votre e-mail de confirmation.",lien:"Ce lien n'est plus valide. Écrivez-nous à "+ECRIRE+".",
+      qui:"À qui sont ces places ?",quiAide:"Chaque billet est nominatif. Réservez pour vous, pour un invité, ou offrez une place : la personne reçoit alors son invitation par e-mail, au moment que vous choisissez.",
+      place:function(n){return "Place "+n;},moi:"Pour moi",invite:"Un invité",cadeau:"À offrir",
+      moiTxt:function(p){return "Billet à votre nom"+(p?" : "+p:"")+".";},prenom:"Prénom",nom:"Nom",email:"E-mail",emailInvite:"E-mail (facultatif)",
+      inviteAide:"Le nom peut attendre : vous pourrez le compléter jusqu'au 20 janvier. Avec un e-mail, nous lui envoyons son billet.",
+      message:"Votre message (facultatif)",dePart:"De la part de",envoiQuand:"Quand lui envoyer son invitation ?",
+      envoiPaiement:"Dès le paiement",envoiDate:"À une date précise (à 8 h)",envoiMain:"Je la remets moi-même (billet imprimé ou transféré)",
+      erreurs:{nom_cadeau:"indiquez le prénom et le nom de la personne à qui vous offrez la place.",email_cadeau:"indiquez l'e-mail de la personne, ou choisissez de lui remettre vous-même.",email_place:"l'e-mail n'est pas valide.",date_cadeau:"choisissez une date entre demain et le 20 janvier.",moi_deux_fois:"une seule place peut être « pour moi ».",frein:"trop d'essais, réessayez dans quelques minutes.",paiement:"le paiement n'a pas pu démarrer, réessayez.",lien:"ce lien n'est plus valide."},
+      erreurPlace:function(n,m){return n?"Place "+n+" : "+m:m.charAt(0).toUpperCase()+m.slice(1);}},
     en:{sur:"NISHMAN Gala · 23 January 2027",titre:"Your<br>booking",combien:"Number of places",total:"Total",payer:"Pay and book",
-      note:"Secure payment by Mollie (card, Bancontact, etc.). Your places are booked as soon as the payment is received; the confirmation follows by email.",
+      note:"Secure payment by Mollie (card, Bancontact, etc.). Places are booked as soon as the payment is received; the confirmation and tickets follow by email.",
       unit:function(p){return "€"+p+" per person";},gala:"Option A — gala evening and Josh Lamonaca seminar (Saturday 23 January, 7:30 pm – midnight)",
       pack:"Full pack — gala on 23 January + Josh Lamonaca VIP Look & Learn (Sunday 24 January, 10 am – 4 pm)",
-      trop:function(n){return "Only "+n+" place(s) left for this option.";},complet:"This option is full. Email contact@nishman.be to join the waiting list.",
-      deja:"Your booking is already confirmed.",lien:"This link is no longer valid. Please email contact@nishman.be."},
+      trop:function(n){return "Only "+n+" place(s) left for this option.";},complet:"This option is full. Email "+ECRIRE+" to join the waiting list.",
+      deja:"Your booking is already confirmed: your tickets are in your confirmation email.",lien:"This link is no longer valid. Please email "+ECRIRE+".",
+      qui:"Who are these places for?",quiAide:"Each ticket is in a person's name. Book for yourself, for a guest, or give a place as a gift: the person then receives their invitation by email, when you choose.",
+      place:function(n){return "Place "+n;},moi:"For me",invite:"A guest",cadeau:"A gift",
+      moiTxt:function(p){return "Ticket in your name"+(p?": "+p:"")+".";},prenom:"First name",nom:"Last name",email:"Email",emailInvite:"Email (optional)",
+      inviteAide:"The name can wait: you can add it until 20 January. With an email, we send them their ticket.",
+      message:"Your message (optional)",dePart:"From",envoiQuand:"When should we send the invitation?",
+      envoiPaiement:"As soon as the payment is made",envoiDate:"On a specific date (at 8 am)",envoiMain:"I will hand it over myself (printed or forwarded ticket)",
+      erreurs:{nom_cadeau:"enter the first and last name of the person you are giving the place to.",email_cadeau:"enter the person's email, or choose to hand it over yourself.",email_place:"the email is not valid.",date_cadeau:"choose a date between tomorrow and 20 January.",moi_deux_fois:"only one place can be \"for me\".",frein:"too many attempts, try again in a few minutes.",paiement:"the payment could not start, please try again.",lien:"this link is no longer valid."},
+      erreurPlace:function(n,m){return n?"Place "+n+": "+m:m.charAt(0).toUpperCase()+m.slice(1);}},
     nl:{sur:"NISHMAN Gala · 23 januari 2027",titre:"Uw<br>reservering",combien:"Aantal plaatsen",total:"Totaal",payer:"Betalen en reserveren",
-      note:"Beveiligde betaling via Mollie (Bancontact, kaart, enz.). Uw plaatsen zijn gereserveerd zodra de betaling binnen is; de bevestiging volgt per e-mail.",
+      note:"Beveiligde betaling via Mollie (Bancontact, kaart, enz.). De plaatsen zijn gereserveerd zodra de betaling binnen is; de bevestiging en de tickets volgen per e-mail.",
       unit:function(p){return "€ "+p+" per persoon";},gala:"Formule A — gala-avond en seminarie van Josh Lamonaca (zaterdag 23 januari, 19.30 – 24 uur)",
       pack:"Volledig pakket — gala op 23 januari + VIP Look & Learn van Josh Lamonaca (zondag 24 januari, 10 – 16 uur)",
-      trop:function(n){return "Er zijn nog maar "+n+" plaats(en) voor deze formule.";},complet:"Deze formule is volzet. Mail naar contact@nishman.be voor de wachtlijst.",
-      deja:"Uw reservering is al bevestigd.",lien:"Deze link is niet meer geldig. Mail naar contact@nishman.be."}
+      trop:function(n){return "Er zijn nog maar "+n+" plaats(en) voor deze formule.";},complet:"Deze formule is volzet. Mail naar "+ECRIRE+" voor de wachtlijst.",
+      deja:"Uw reservering is al bevestigd: uw tickets staan in uw bevestigingsmail.",lien:"Deze link is niet meer geldig. Mail naar "+ECRIRE+".",
+      qui:"Voor wie zijn deze plaatsen?",quiAide:"Elk ticket staat op naam. Reserveer voor uzelf, voor een gast, of schenk een plaats: de persoon ontvangt dan zijn uitnodiging per e-mail, op het moment dat u kiest.",
+      place:function(n){return "Plaats "+n;},moi:"Voor mij",invite:"Een gast",cadeau:"Cadeau",
+      moiTxt:function(p){return "Ticket op uw naam"+(p?": "+p:"")+".";},prenom:"Voornaam",nom:"Naam",email:"E-mail",emailInvite:"E-mail (optioneel)",
+      inviteAide:"De naam kan wachten: u kunt die aanvullen tot 20 januari. Met een e-mailadres sturen wij het ticket.",
+      message:"Uw boodschap (optioneel)",dePart:"Van",envoiQuand:"Wanneer sturen we de uitnodiging?",
+      envoiPaiement:"Meteen na de betaling",envoiDate:"Op een bepaalde datum (om 8 uur)",envoiMain:"Ik overhandig het zelf (afgedrukt of doorgestuurd ticket)",
+      erreurs:{nom_cadeau:"vul de voor- en achternaam in van de persoon aan wie u de plaats schenkt.",email_cadeau:"vul het e-mailadres van de persoon in, of kies om het zelf te overhandigen.",email_place:"het e-mailadres is ongeldig.",date_cadeau:"kies een datum tussen morgen en 20 januari.",moi_deux_fois:"slechts één plaats kan \"voor mij\" zijn.",frein:"te veel pogingen, probeer het over enkele minuten opnieuw.",paiement:"de betaling kon niet starten, probeer opnieuw.",lien:"deze link is niet meer geldig."},
+      erreurPlace:function(n,m){return n?"Plaats "+n+": "+m:m.charAt(0).toUpperCase()+m.slice(1);}}
   };
   var q=new URLSearchParams(location.search), r=q.get("r")||"", f=q.get("f")==="pack"?"pack":"gala", l=q.get("lang")||"fr"; if(!T[l]) l="fr";
   var t=T[l]; document.documentElement.lang=l;
   document.querySelectorAll("[data-t]").forEach(function(e){ e.innerHTML=t[e.getAttribute("data-t")]; });
   document.getElementById("formule").textContent=t[f];
-  var n=1, max=10, prix=f==="pack"?400:80;
-  var out=document.getElementById("n"), moins=document.getElementById("moins"), plus=document.getElementById("plus"), payer=document.getElementById("payer");
-  function alerte(x){ var a=document.getElementById("alerte"); a.style.display="block"; a.textContent=x; }
-  function maj(){ out.textContent=n; moins.disabled=n<=1; plus.disabled=n>=max; document.getElementById("total").textContent=(l==="fr"?(n*prix)+" €":"€"+(n*prix)); document.getElementById("unit").textContent=t.unit(prix); }
+  var n=1, max=10, prix=f==="pack"?400:80, acheteur="";
+  var plan=[]; // une entrée par place ; on la garde quand on réduit puis remonte
+  function d2(x){return x<10?"0"+x:""+x;}
+  function iso(dt){return dt.getFullYear()+"-"+d2(dt.getMonth()+1)+"-"+d2(dt.getDate());}
+  var demain=iso(new Date(Date.now()+864e5)), dateMax="2027-01-20", dateDefaut=(demain<="2026-12-24"?"2026-12-24":demain);
+  var out=document.getElementById("n"), moins=document.getElementById("moins"), plus=document.getElementById("plus"), payer=document.getElementById("payer"), zone=document.getElementById("places");
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function alerte(x){ var a=document.getElementById("alerte"); a.style.display=x?"block":"none"; a.textContent=x||""; if(x) a.scrollIntoView({behavior:"smooth",block:"center"}); }
+  function aUnMoi(sauf){ for(var k=0;k<n;k++){ if(k!==sauf&&plan[k]&&plan[k].type==="moi") return true; } return false; }
+  function nouvelle(k){ return {type:(k===0&&!aUnMoi(-1)?"moi":"invite"),prenom:"",nom:"",email:"",message:"",de_la_part:"",envoi:"paiement",envoi_le:dateDefaut}; }
+  function champ(k,cle,lib,type,large){
+    return '<div'+(large?' class="large"':'')+'><input data-k="'+k+'" data-c="'+cle+'" type="'+(type||"text")+'" placeholder="'+esc(lib)+'" aria-label="'+esc(lib)+'" value="'+esc(plan[k][cle])+'"'+
+      (cle==="email"?' autocomplete="off" inputmode="email"':'')+' maxlength="'+(cle==="email"?160:80)+'"></div>';
+  }
+  function dessiner(){
+    var h="";
+    for(var k=0;k<n;k++){
+      if(!plan[k]) plan[k]=nouvelle(k);
+      var p=plan[k];
+      h+='<div class="place"><p class="rang">'+t.place(k+1)+'</p><div class="choix">'+
+        ["moi","invite","cadeau"].map(function(ty){ return '<button type="button" data-k="'+k+'" data-type="'+ty+'" class="'+(p.type===ty?"actif":"")+'"'+(ty==="moi"&&p.type!=="moi"&&aUnMoi(k)?" disabled":"")+'>'+t[ty]+'</button>'; }).join("")+'</div>';
+      if(p.type==="moi") h+='<p class="moi">'+esc(t.moiTxt(acheteur))+'</p>';
+      else if(p.type==="invite") h+='<div class="champs">'+champ(k,"prenom",t.prenom)+champ(k,"nom",t.nom)+champ(k,"email",t.emailInvite,"email",true)+'<p class="petit large">'+t.inviteAide+'</p></div>';
+      else {
+        if(!p.de_la_part) p.de_la_part=acheteur;
+        h+='<div class="champs">'+champ(k,"prenom",t.prenom)+champ(k,"nom",t.nom)+(p.envoi!=="main"?champ(k,"email",t.email,"email",true):"")+
+          '<div class="large"><textarea data-k="'+k+'" data-c="message" maxlength="300" placeholder="'+esc(t.message)+'">'+esc(p.message)+'</textarea></div>'+
+          '<p class="petit large" style="margin-top:4px">'+t.dePart+'</p>'+champ(k,"de_la_part",t.dePart,"text",true)+
+          '<div class="quand"><span class="lib">'+t.envoiQuand+'</span>'+
+          ["paiement","date","main"].map(function(e){
+            var lib=e==="paiement"?t.envoiPaiement:e==="date"?t.envoiDate:t.envoiMain;
+            return '<label><input type="radio" name="envoi'+k+'" data-k="'+k+'" data-envoi="'+e+'"'+(p.envoi===e?" checked":"")+'> '+lib+'</label>'+
+              (e==="date"&&p.envoi==="date"?'<input type="date" data-k="'+k+'" data-c="envoi_le" min="'+demain+'" max="'+dateMax+'" value="'+esc(p.envoi_le)+'">':"");
+          }).join("")+'</div></div>';
+      }
+      h+='</div>';
+    }
+    zone.innerHTML=h;
+  }
+  zone.addEventListener("click",function(e){
+    var b=e.target.closest("button[data-type]"); if(b&&!b.disabled){ plan[+b.getAttribute("data-k")].type=b.getAttribute("data-type"); dessiner(); }
+  });
+  zone.addEventListener("change",function(e){
+    var x=e.target; if(x.getAttribute("data-envoi")){ plan[+x.getAttribute("data-k")].envoi=x.getAttribute("data-envoi"); dessiner(); }
+    else if(x.getAttribute("data-c")){ plan[+x.getAttribute("data-k")][x.getAttribute("data-c")]=x.value; }
+  });
+  zone.addEventListener("input",function(e){
+    var x=e.target, k=x.getAttribute("data-k"), c=x.getAttribute("data-c"); if(k==null||!c) return;
+    plan[+k][c]=x.value; x.classList.remove("faux");
+  });
+  function maj(){
+    out.textContent=n; moins.disabled=n<=1; plus.disabled=n>=max;
+    var tot=n*prix; document.getElementById("total").textContent=(l==="fr"?tot+" €":l==="nl"?"€ "+tot:"€"+tot);
+    document.getElementById("unit").textContent=t.unit(prix); dessiner();
+  }
   moins.onclick=function(){ if(n>1){n--;maj();} }; plus.onclick=function(){ if(n<max){n++;maj();} };
-  payer.onclick=function(){ payer.disabled=true; location.href="/api/gala-payer?r="+encodeURIComponent(r)+"&f="+f+"&n="+n; };
+  function mailOk(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);}
+  function verifier(){
+    for(var k=0;k<n;k++){ var p=plan[k];
+      p.prenom=(p.prenom||"").trim(); p.nom=(p.nom||"").trim(); p.email=(p.email||"").trim();
+      if(p.type==="cadeau"){
+        if(!p.prenom||!p.nom) return [k+1,"nom_cadeau",p.prenom?"nom":"prenom"];
+        if(p.envoi!=="main"&&!mailOk(p.email)) return [k+1,p.email?"email_place":"email_cadeau","email"];
+        if(p.envoi==="date"&&(!p.envoi_le||p.envoi_le<demain||p.envoi_le>dateMax)) return [k+1,"date_cadeau","envoi_le"];
+      } else if(p.type==="invite"&&p.email&&!mailOk(p.email)) return [k+1,"email_place","email"];
+    }
+    return null;
+  }
+  function marquer(rang,cle){ var x=zone.querySelector('[data-k="'+(rang-1)+'"][data-c="'+cle+'"]'); if(x){ x.classList.add("faux"); x.focus(); } }
+  payer.onclick=function(){
+    alerte("");
+    var v=verifier(); if(v){ alerte(t.erreurPlace(v[0],t.erreurs[v[1]])); marquer(v[0],v[2]); return; }
+    payer.disabled=true;
+    var envoi=plan.slice(0,n).map(function(p){
+      if(p.type==="moi") return {type:"moi"};
+      if(p.type==="invite") return {type:"invite",prenom:p.prenom,nom:p.nom,email:p.email};
+      return {type:"cadeau",prenom:p.prenom,nom:p.nom,email:p.envoi==="main"?"":p.email,message:p.message,de_la_part:p.de_la_part,envoi:p.envoi,envoi_le:p.envoi_le};
+    });
+    fetch("/api/gala-payer",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({r:r,f:f,n:n,plan:envoi})})
+      .then(function(x){return x.json();}).then(function(j){
+        if(j.url){ location.href=j.url; return; }
+        payer.disabled=false; alerte(t.erreurPlace(j.rang,t.erreurs[j.erreur]||t.erreurs.paiement));
+      }).catch(function(){ payer.disabled=false; alerte(t.erreurPlace(0,t.erreurs.paiement)); });
+  };
   maj();
   if(!r){ alerte(t.lien); payer.disabled=true; return; }
   fetch("/api/gala?r="+encodeURIComponent(r)).then(function(x){return x.json();}).then(function(j){
     if(!j.inscription){ alerte(t.lien); payer.disabled=true; return; }
-    if(j.inscription.statut==="reserve"){ alerte(t.deja); payer.disabled=true; return; }
+    acheteur=((j.inscription.prenom||"")+" "+(j.inscription.nom||"")).trim();
+    if(j.inscription.statut==="reserve"){ alerte(t.deja); payer.disabled=true; dessiner(); return; }
     if(j.formules&&j.formules[f]) prix=j.formules[f].acompte;
     var libres=f==="pack"?Math.min(j.places.pack.libres,j.places.soiree.libres):j.places.soiree.libres;
     max=Math.min(j.maxParResa||10, libres);

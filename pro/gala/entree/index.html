@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Accueil — Gala NISHMAN</title>
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#101010" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#101010;color:#fff;font:16px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+  .w{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:20px;margin:0 0 14px;letter-spacing:.02em}
+  .jours{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .jours button{padding:12px;border-radius:12px;border:1px solid #333;background:#18181b;color:#ddd;font-weight:700;font-size:15px}
+  .jours button.actif{background:#ED9B24;color:#101010;border-color:#ED9B24}
+  .verdict{border-radius:18px;padding:22px;margin-bottom:14px;display:none}
+  .verdict.vert{display:block;background:#14532d;border:2px solid #22c55e}
+  .verdict.rouge{display:block;background:#7f1d1d;border:2px solid #ef4444}
+  .verdict.gris{display:block;background:#27272a;border:2px solid #52525b}
+  .verdict .gros{font-size:30px;font-weight:900;margin:0 0 6px;text-transform:uppercase;letter-spacing:-.01em}
+  .verdict .nom{font-size:24px;font-weight:800;margin:0 0 6px}
+  .verdict p{margin:4px 0;font-size:15px}
+  .verdict button{margin-top:14px;width:100%;padding:16px;border-radius:12px;border:0;background:#fff;color:#101010;font-weight:900;font-size:17px;text-transform:uppercase}
+  .chercher input{width:100%;padding:13px;border-radius:12px;border:1px solid #333;background:#0c0c0d;color:#fff;font-size:16px}
+  .liste{margin-top:10px}
+  .ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid #222}
+  .ligne small{color:#999}
+  .ligne button{padding:8px 12px;border-radius:10px;border:1px solid #fff;background:none;color:#fff;font-weight:700}
+  .ligne .fait{color:#22c55e;font-weight:700;font-size:13px}
+  .compte{color:#aaa;font-size:14px;margin:8px 0 12px}
+  #erreur{display:none;background:#7f1d1d;padding:12px;border-radius:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Accueil — Gala NISHMAN</h1>
+  <div id="erreur"></div>
+  <div class="jours" id="jours"><button data-j="23">Samedi 23</button><button data-j="24">Dimanche 24</button></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="compte" id="compte"></div>
+  <div class="chercher"><input id="q" placeholder="Chercher un nom (sans QR code)" autocomplete="off"></div>
+  <div class="liste" id="liste"></div>
+</div>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), code=q.get("c")||"", billets=[];
+  // Le jour se choisit tout seul le dimanche 24 ; il reste modifiable.
+  var jour=(new Date().toISOString().slice(0,10)==="2027-01-24")?"24":"23";
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function heure(iso){ try{ return new Date(iso).toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Brussels"}); }catch(e){ return ""; } }
+  function erreur(x){ var e=document.getElementById("erreur"); e.style.display="block"; e.textContent=x; }
+  function jours(){ document.querySelectorAll("#jours button").forEach(function(b){ b.classList.toggle("actif",b.getAttribute("data-j")===jour); }); }
+  function verdict(classe,html){ var v=document.getElementById("verdict"); v.className="verdict "+classe; v.innerHTML=html; }
+  function detail(b){ return "<p>"+esc(b.nomFormule)+"</p>"+(b.type!=="moi"?"<p><small>Réservé par "+esc(b.acheteur)+(b.de_la_part&&b.type==="cadeau"?" · offert par "+esc(b.de_la_part):"")+"</small></p>":""); }
+  function montrer(b){
+    var col="arrive_"+jour;
+    if(!b.valide){ verdict("rouge",'<p class="gros">Billet annulé</p><p class="nom">'+esc(b.nom||"—")+"</p>"+detail(b)); return; }
+    if(jour==="24"&&!b.dimanche){ verdict("rouge",'<p class="gros">Pas de dimanche</p><p class="nom">'+esc(b.nom)+"</p><p>Ce billet est la formule A (samedi seulement).</p>"); return; }
+    if(b[col]){ verdict("rouge",'<p class="gros">Déjà entré à '+heure(b[col])+'</p><p class="nom">'+esc(b.nom||"Invité sans nom")+"</p>"+detail(b)); return; }
+    verdict("gris",'<p class="gros">Billet valable</p><p class="nom">'+esc(b.nom||"Invité sans nom")+"</p>"+detail(b)+'<button id="valider" data-c="'+esc(b.code)+'">Faire entrer</button>');
+  }
+  function entrer(c){
+    fetch("/api/gala-entree",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({c:c,jour:jour})})
+      .then(function(r){return r.json();}).then(function(j){
+        var b=j.billet;
+        if(j.ok){ verdict("vert",'<p class="gros">Bienvenue</p><p class="nom">'+esc(b.nom||"Invité sans nom")+"</p>"+detail(b)); }
+        else if(j.raison==="deja"){ verdict("rouge",'<p class="gros">Déjà entré à '+heure(j.le)+'</p><p class="nom">'+esc(b.nom)+"</p>"+detail(b)); }
+        else if(j.raison==="pas_dimanche"){ verdict("rouge",'<p class="gros">Pas de dimanche</p><p class="nom">'+esc(b.nom)+"</p>"); }
+        else if(j.raison==="invalide"){ verdict("rouge",'<p class="gros">Billet annulé</p><p class="nom">'+esc(b.nom)+"</p>"); }
+        else verdict("rouge",'<p class="gros">Billet inconnu</p>');
+        charger();
+      }).catch(function(){ erreur("Pas de réseau : réessayez."); });
+  }
+  document.getElementById("verdict").addEventListener("click",function(e){ var b=e.target.closest("#valider"); if(b){ b.disabled=true; entrer(b.getAttribute("data-c")); } });
+  document.getElementById("jours").addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; jour=b.getAttribute("data-j"); jours(); liste(); if(code) ouvrir(code); });
+  function ouvrir(c){
+    fetch("/api/gala-entree?c="+encodeURIComponent(c),{credentials:"same-origin"}).then(function(r){ if(r.status===403) throw new Error("Connectez-vous avec le compte de NBD (nishman.be/pro/connexion), puis rescannez."); return r.json(); })
+      .then(function(j){ if(!j.trouve){ verdict("rouge",'<p class="gros">Billet inconnu</p><p>Ce code n\'existe pas ou a été remplacé.</p>'); return; } montrer(j.billet); })
+      .catch(function(e){ erreur(e.message); });
+  }
+  function liste(){
+    var col="arrive_"+jour, f=document.getElementById("q").value.trim().toLowerCase();
+    var attendus=billets.filter(function(b){ return b.valide&&(jour==="23"||b.dimanche); });
+    var entres=attendus.filter(function(b){ return b[col]; }).length;
+    document.getElementById("compte").textContent=entres+" entrés sur "+attendus.length+" attendus le "+jour+" janvier.";
+    var vus=f?attendus.filter(function(b){ return (b.nom+" "+b.acheteur).toLowerCase().indexOf(f)>=0; }):[];
+    document.getElementById("liste").innerHTML=vus.slice(0,30).map(function(b){
+      return '<div class="ligne"><div><b>'+esc(b.nom||"Invité sans nom")+"</b><br><small>"+(b.formule==="pack"?"Pack":"Formule A")+(b.type!=="moi"?" · par "+esc(b.acheteur):"")+"</small></div>"+
+        (b[col]?'<span class="fait">Entré '+heure(b[col])+"</span>":'<button data-c="'+esc(b.code)+'">Faire entrer</button>')+"</div>";
+    }).join("");
+  }
+  document.getElementById("liste").addEventListener("click",function(e){ var b=e.target.closest("button[data-c]"); if(b){ b.disabled=true; code=b.getAttribute("data-c"); entrer(code); } });
+  document.getElementById("q").addEventListener("input",liste);
+  function charger(){
+    fetch("/api/gala-entree?liste=1",{credentials:"same-origin"}).then(function(r){ if(r.status===403) throw new Error("Connectez-vous avec le compte de NBD (nishman.be/pro/connexion)."); return r.json(); })
+      .then(function(j){ billets=j.billets||[]; liste(); }).catch(function(e){ erreur(e.message); });
+  }
+  jours(); charger(); if(code) ouvrir(code);
+})();
+</script>
+</body>
+</html>

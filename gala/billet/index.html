@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NISHMAN — Billet · Gala du 23 janvier</title>
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#101010" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,900;1,900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="/assets/js/qrcode.js"></script>
+<style>
+  :root{--noir:#101010;--charbon:#18181b;--ligne:#2b2b30;--or:#ED9B24;--doux:#a5a5ab}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--noir);color:#fff;font-family:"Manrope",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .w{max-width:460px;margin:0 auto;padding:26px 20px 40px}
+  .billet{background:var(--charbon);border:1px solid var(--ligne);border-radius:22px;overflow:hidden}
+  .haut{padding:26px 24px 22px;background:linear-gradient(180deg,#1d1d21,#18181b)}
+  img.logo{width:112px;display:block;margin-bottom:26px}
+  .sur{font:700 12px "Archivo",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--doux);margin:0 0 10px}
+  h1{font:italic 900 40px/.9 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:0}
+  .filet{width:58px;height:3px;background:var(--or);margin:18px 0 16px}
+  .nom{font:900 26px/1.1 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.01em;margin:0}
+  .formule{color:#d4d4d8;font-size:14.5px;line-height:1.5;margin:8px 0 0}
+  .cadeau{margin:18px 0 0;padding:14px 16px;border-left:3px solid var(--or);background:#121214;border-radius:0 10px 10px 0}
+  .cadeau p{margin:0;font-size:14.5px;line-height:1.55}
+  .cadeau .de{color:var(--doux);font-size:12.5px;margin-top:8px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+  .coupe{position:relative;height:0;border-top:2px dashed #34343a;margin:0 18px}
+  .coupe:before,.coupe:after{content:"";position:absolute;top:-14px;width:26px;height:26px;border-radius:50%;background:var(--noir)}
+  .coupe:before{left:-32px}.coupe:after{right:-32px}
+  .bas{padding:22px 24px 24px;text-align:center}
+  #qr{display:inline-block;background:#fff;padding:12px;border-radius:14px;line-height:0}
+  #qr img{width:200px;height:200px;image-rendering:pixelated}
+  .code{font:600 11px ui-monospace,Menlo,monospace;color:var(--doux);margin:12px 0 0;word-break:break-all}
+  .info{text-align:left;margin-top:20px;border-top:1px solid var(--ligne);padding-top:16px}
+  .info h2{font:700 12px "Archivo",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--doux);margin:0 0 8px}
+  .info ul{padding-left:18px;margin:0 0 14px;line-height:1.55;font-size:14px;color:#e4e4e7}
+  .info p{margin:0 0 8px;font-size:14px;line-height:1.5;color:#e4e4e7}
+  .etat{display:none;padding:14px;border-radius:12px;margin-bottom:14px;font-size:14.5px;line-height:1.5}
+  .etat.ko{display:block;background:#2a1515;border:1px solid #5a2d2d}
+  .actions{display:flex;gap:10px;justify-content:center;margin-top:18px}
+  .actions button{border:1px solid #fff;background:none;color:#fff;border-radius:10px;padding:11px 16px;font:700 13px "Archivo",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .petit{color:var(--doux);font-size:12.5px;line-height:1.5;text-align:center;margin:16px 0 0}
+  @media print{
+    body{background:#fff;color:#111}.billet{border-color:#ccc;background:#fff}.haut{background:#101010;color:#fff}
+    .bas,.info p,.info ul{color:#111}.coupe:before,.coupe:after{background:#fff}.actions,.petit{display:none}
+    .cadeau{background:#f4f4f5}.cadeau p{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="etat" id="etat"></div>
+  <div class="billet" id="billet" style="visibility:hidden">
+    <div class="haut">
+      <img class="logo" src="/assets/img/logo-3-pays-blanc.png" alt="NISHMAN" />
+      <p class="sur" data-t="sur"></p>
+      <h1 data-t="titre"></h1>
+      <div class="filet"></div>
+      <p class="nom" id="nom"></p>
+      <p class="formule" id="formule"></p>
+      <div class="cadeau" id="cadeau" style="display:none"><p id="message"></p><p class="de" id="de"></p></div>
+    </div>
+    <div class="coupe"></div>
+    <div class="bas">
+      <div id="qr"></div>
+      <p class="code" id="code"></p>
+      <div class="info">
+        <h2 data-t="programme"></h2>
+        <ul id="programme"></ul>
+        <h2 data-t="lieuTitre"></h2>
+        <p id="lieu"></p>
+        <p id="tenue"></p>
+      </div>
+    </div>
+  </div>
+  <div class="actions" id="actions" style="display:none"><button type="button" id="imprimer" data-t="imprimer"></button></div>
+  <p class="petit" data-t="note"></p>
+</div>
+<script>
+(function(){
+  var T={
+    fr:{sur:"Gala NISHMAN · Binche",titre:"Votre<br>invitation",programme:"Programme",lieuTitre:"Lieu",imprimer:"Imprimer",note:"Présentez ce billet à l'entrée, sur votre téléphone ou imprimé. Il est nominatif et ne peut servir qu'une fois.",
+      offre:"Une place offerte par",introuvable:"Ce billet n'existe pas ou a été remplacé. Si on vous l'a offert, demandez à la personne de vérifier vos coordonnées.",invalide:"Ce billet n'est plus valable. Pour toute question : contact"+"@"+"nishman.be.",
+      aNommer:"Invité — nom à compléter"},
+    en:{sur:"NISHMAN Gala · Binche",titre:"Your<br>invitation",programme:"Programme",lieuTitre:"Venue",imprimer:"Print",note:"Show this ticket at the entrance, on your phone or printed. It is in your name and can be used only once.",
+      offre:"A place given by",introuvable:"This ticket does not exist or has been replaced. If it was a gift, ask the person to check your details.",invalide:"This ticket is no longer valid. Any question: contact"+"@"+"nishman.be.",
+      aNommer:"Guest — name to be added"},
+    nl:{sur:"NISHMAN Gala · Binche",titre:"Uw<br>uitnodiging",programme:"Programma",lieuTitre:"Locatie",imprimer:"Afdrukken",note:"Toon dit ticket aan de ingang, op uw telefoon of afgedrukt. Het staat op uw naam en is maar één keer geldig.",
+      offre:"Een plaats geschonken door",introuvable:"Dit ticket bestaat niet of werd vervangen. Als het een cadeau was, vraag de schenker uw gegevens na te kijken.",invalide:"Dit ticket is niet meer geldig. Vragen: contact"+"@"+"nishman.be.",
+      aNommer:"Gast — naam aan te vullen"}
+  };
+  var q=new URLSearchParams(location.search), c=q.get("c")||"", l=q.get("lang")||"fr"; if(!T[l]) l="fr";
+  function appliquer(){ var t=T[l]; document.documentElement.lang=l; document.querySelectorAll("[data-t]").forEach(function(e){ e.innerHTML=t[e.getAttribute("data-t")]; }); }
+  function ko(x){ var e=document.getElementById("etat"); e.className="etat ko"; e.textContent=x; }
+  appliquer();
+  document.getElementById("imprimer").onclick=function(){ window.print(); };
+  if(!c){ ko(T[l].introuvable); return; }
+  fetch("/api/gala-billet?c="+encodeURIComponent(c)).then(function(r){ return r.json().then(function(j){ return [r.status,j]; }); }).then(function(a){
+    var s=a[0], j=a[1];
+    if(s!==200){ ko(T[l].introuvable); return; }
+    if(j.langue&&T[j.langue]&&!q.get("lang")){ l=j.langue; appliquer(); }
+    var t=T[l];
+    if(j.statut!=="valide"){ ko(t.invalide); return; }
+    var nom=((j.prenom||"")+" "+(j.nom||"")).trim();
+    document.getElementById("nom").textContent=nom||t.aNommer;
+    document.getElementById("formule").textContent=j.nomFormule||"";
+    if(j.type==="cadeau"&&(j.message||j.de_la_part)){
+      document.getElementById("cadeau").style.display="block";
+      document.getElementById("message").textContent=j.message||"";
+      if(!j.message) document.getElementById("message").style.display="none";
+      document.getElementById("de").textContent=t.offre+" "+(j.de_la_part||"");
+    }
+    document.getElementById("programme").innerHTML=(j.programme||[]).map(function(x){ var li=document.createElement("li"); li.textContent=x; return li.outerHTML; }).join("");
+    document.getElementById("lieu").textContent=j.lieu||"";
+    document.getElementById("tenue").textContent=j.tenue||"";
+    document.getElementById("code").textContent=c.slice(0,6)+"…"+c.slice(-4);
+    // Le QR mène à la page d'accueil de la porte, réservée au compte NBD.
+    var qr=qrcode(0,"M"); qr.addData(location.origin+"/pro/gala/entree/?c="+encodeURIComponent(c)); qr.make();
+    document.getElementById("qr").innerHTML=qr.createImgTag(6,0);
+    document.getElementById("billet").style.visibility="visible";
+    document.getElementById("actions").style.display="flex";
+  }).catch(function(){ ko(T[l].introuvable); });
+})();
+</script>
+</body>
+</html>

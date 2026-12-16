@@ -10,6 +10,7 @@
 
 import { configureMollie, appelMollie } from "../_mollie.js";
 import { FORMULES, preparerGala, envoyerMail } from "../_gala.js";
+import { preparerBillets, apresPaiement, listeBillets } from "../_gala_billets.js";
 
 function ok() { return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } }); }
 
@@ -45,8 +46,17 @@ export async function onRequestPost({ request, env }) {
       "UPDATE gala_inscriptions SET statut='reserve', paye_le=?, montant=?, mollie_id=?, maj_le=? WHERE id=? AND statut != 'reserve'"
     ).bind(maintenant, recu, id, maintenant, i.id).run();
     if (r.meta && r.meta.changes) {
+      const origine = new URL(request.url).origin;
+      // Les billets nominatifs naissent ici, une seule fois ; les invités et
+      // les cadeaux « dès le paiement » reçoivent le leur tout de suite.
+      let extra = "";
       try {
-        await envoyerMail(env, { ...i, montant: recu }, "resa", new URL(request.url).origin);
+        await preparerBillets(env.DB);
+        const billets = await apresPaiement(env, { ...i, statut: "reserve" }, origine);
+        extra = listeBillets(billets, i, origine);
+      } catch (e) { /* le passage régulier recrée ce qui manque */ }
+      try {
+        await envoyerMail(env, { ...i, montant: recu }, "resa", origine, extra);
         await env.DB.prepare("UPDATE gala_inscriptions SET mail_resa_le=? WHERE id=?").bind(maintenant, i.id).run();
       } catch (e) { /* la réservation tient ; le mail se renvoie depuis la page de gestion */ }
     }

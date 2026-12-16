@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NISHMAN — Mes places · Gala du 23 janvier</title>
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#101010" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,900;1,900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{--noir:#101010;--charbon:#18181b;--ligne:#2b2b30;--or:#ED9B24;--doux:#a5a5ab}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--noir);color:#fff;font-family:"Manrope",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .w{max-width:560px;margin:0 auto;padding:28px 22px 44px}
+  img.logo{width:118px;display:block;margin-bottom:34px}
+  .sur{font:700 12.5px "Archivo",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--doux);margin:0 0 14px}
+  h1{font:italic 900 clamp(34px,9vw,50px)/.9 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:0}
+  hr{width:64px;height:3px;background:var(--or);border:0;margin:22px 0}
+  .intro{color:#d4d4d8;font-size:15px;line-height:1.55;margin:0 0 20px}
+  .place{border:1px solid var(--ligne);background:var(--charbon);border-radius:16px;padding:18px;margin-bottom:12px}
+  .tete{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .rang{font:700 11.5px "Archivo",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--or)}
+  .etiquette{font-size:12px;color:var(--doux)}
+  .qui{font:800 18px "Archivo",sans-serif;margin:0 0 4px}
+  .etat{color:var(--doux);font-size:13.5px;margin:0 0 12px}
+  .champs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .champs .large{grid-column:1/-1}
+  .champs input{width:100%;padding:12px 13px;border-radius:10px;border:1px solid var(--ligne);background:#0c0c0d;color:#fff;font:500 15px "Manrope",sans-serif}
+  .champs input:focus{outline:0;border-color:var(--or)}
+  .boutons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .boutons button,.boutons a{border:1px solid #fff;background:none;color:#fff;border-radius:10px;padding:10px 14px;font:700 12.5px "Archivo",sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-decoration:none}
+  .boutons button.plein{background:#fff;color:var(--noir)}
+  .boutons button:disabled{opacity:.4}
+  .ok{color:#86efac;font-size:13.5px;margin:10px 0 0}
+  .alerte{display:none;background:#2a1515;border:1px solid #5a2d2d;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14.5px;line-height:1.5}
+  @media (max-width:420px){.champs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="w">
+  <img class="logo" src="/assets/img/logo-3-pays-blanc.png" alt="NISHMAN" />
+  <p class="sur" data-t="sur"></p>
+  <h1 data-t="titre"></h1>
+  <hr />
+  <div class="alerte" id="alerte"></div>
+  <p class="intro" id="intro"></p>
+  <div id="liste"></div>
+</div>
+<script>
+(function(){
+  var T={
+    fr:{sur:"Gala NISHMAN · 23 janvier 2027",titre:"Vos<br>places",intro:function(n){return "Bonjour "+n+". Voici vos billets. Vous pouvez compléter ou corriger les noms et les e-mails de vos invités jusqu'au 20 janvier.";},
+      ferme:"Les noms sont figés depuis le 20 janvier. Pour un changement, écrivez-nous à contact"+"@"+"nishman.be.",place:function(n){return "Place "+n;},
+      moi:"Votre place",invite:"Invité",cadeau:"Place offerte",aNommer:"Nom à compléter",prenom:"Prénom",nom:"Nom",email:"E-mail",
+      envoye:function(d){return "Billet envoyé le "+d+".";},prevu:function(d){return "Envoi prévu le "+d+" à 8 h.";},main:"À remettre vous-même : ouvrez le billet pour l'imprimer ou le transférer.",pasEnvoye:"Billet pas encore envoyé.",
+      enregistrer:"Enregistrer",renvoyer:"Envoyer le billet",voir:"Voir le billet",enregistre:"Enregistré.",parti:"Enregistré, billet envoyé.",nouveau:"Enregistré. L'ancien lien de ce billet ne fonctionne plus.",
+      echec:"L'enregistrement n'a pas fonctionné, réessayez.",entre:"Déjà entré.",lien:"Ce lien n'est plus valide.",pasPaye:"Votre réservation n'est pas encore confirmée : les billets apparaîtront ici après le paiement."},
+    en:{sur:"NISHMAN Gala · 23 January 2027",titre:"Your<br>places",intro:function(n){return "Hello "+n+". Here are your tickets. You can add or correct your guests' names and emails until 20 January.";},
+      ferme:"Names have been locked since 20 January. For any change, email contact"+"@"+"nishman.be.",place:function(n){return "Place "+n;},
+      moi:"Your place",invite:"Guest",cadeau:"Gift place",aNommer:"Name to be added",prenom:"First name",nom:"Last name",email:"Email",
+      envoye:function(d){return "Ticket sent on "+d+".";},prevu:function(d){return "To be sent on "+d+" at 8 am.";},main:"To hand over yourself: open the ticket to print or forward it.",pasEnvoye:"Ticket not sent yet.",
+      enregistrer:"Save",renvoyer:"Send the ticket",voir:"View the ticket",enregistre:"Saved.",parti:"Saved, ticket sent.",nouveau:"Saved. The old link of this ticket no longer works.",
+      echec:"Saving did not work, please try again.",entre:"Already checked in.",lien:"This link is no longer valid.",pasPaye:"Your booking is not confirmed yet: the tickets will appear here after payment."},
+    nl:{sur:"NISHMAN Gala · 23 januari 2027",titre:"Uw<br>plaatsen",intro:function(n){return "Beste "+n+". Hier zijn uw tickets. U kunt de namen en e-mailadressen van uw gasten aanvullen of verbeteren tot 20 januari.";},
+      ferme:"De namen liggen vast sinds 20 januari. Voor een wijziging: contact"+"@"+"nishman.be.",place:function(n){return "Plaats "+n;},
+      moi:"Uw plaats",invite:"Gast",cadeau:"Geschonken plaats",aNommer:"Naam aan te vullen",prenom:"Voornaam",nom:"Naam",email:"E-mail",
+      envoye:function(d){return "Ticket verstuurd op "+d+".";},prevu:function(d){return "Verzending op "+d+" om 8 uur.";},main:"Zelf te overhandigen: open het ticket om het af te drukken of door te sturen.",pasEnvoye:"Ticket nog niet verstuurd.",
+      enregistrer:"Opslaan",renvoyer:"Ticket versturen",voir:"Ticket bekijken",enregistre:"Opgeslagen.",parti:"Opgeslagen, ticket verstuurd.",nouveau:"Opgeslagen. De oude link van dit ticket werkt niet meer.",
+      echec:"Opslaan is niet gelukt, probeer opnieuw.",entre:"Al binnen.",lien:"Deze link is niet meer geldig.",pasPaye:"Uw reservering is nog niet bevestigd: de tickets verschijnen hier na de betaling."}
+  };
+  var q=new URLSearchParams(location.search), r=q.get("r")||"", l=q.get("lang")||"fr"; if(!T[l]) l="fr";
+  var t=T[l], donnees=null, messages={};
+  function appliquer(){ document.documentElement.lang=l; document.querySelectorAll("[data-t]").forEach(function(e){ e.innerHTML=t[e.getAttribute("data-t")]; }); }
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function alerte(x){ var a=document.getElementById("alerte"); a.style.display=x?"block":"none"; a.textContent=x||""; }
+  function jour(iso){ try{ return new Date(iso).toLocaleDateString(l==="nl"?"nl-BE":l==="en"?"en-GB":"fr-BE",{day:"numeric",month:"long",timeZone:"Europe/Brussels"}); }catch(e){ return String(iso).slice(0,10); } }
+  function afficher(){
+    var d=donnees, h="";
+    document.getElementById("intro").textContent=t.intro(d.prenom);
+    if(!d.modifiable && d.statut==="reserve") alerte(t.ferme);
+    d.billets.forEach(function(b){
+      var nom=((b.prenom||"")+" "+(b.nom||"")).trim();
+      var etat=b.type==="moi"?"":b.envoye_le?t.envoye(jour(b.envoye_le)):b.type==="cadeau"&&b.envoi==="date"?t.prevu(jour(b.envoi_le)):b.type==="cadeau"&&b.envoi==="main"?t.main:t.pasEnvoye;
+      var lien="/gala/billet/?c="+encodeURIComponent(b.code)+"&lang="+l;
+      var modif=d.modifiable&&b.type!=="moi"&&!b.arrive_23;
+      h+='<div class="place"><div class="tete"><span class="rang">'+t.place(b.rang)+'</span><span class="etiquette">'+t[b.type]+'</span></div>'+
+        '<p class="qui">'+esc(nom||t.aNommer)+'</p>'+(etat?'<p class="etat">'+esc(etat)+'</p>':'')+(b.arrive_23?'<p class="etat">'+t.entre+'</p>':'');
+      if(modif){
+        h+='<div class="champs"><input data-id="'+b.id+'" data-c="prenom" placeholder="'+t.prenom+'" value="'+esc(b.prenom)+'" maxlength="60"><input data-id="'+b.id+'" data-c="nom" placeholder="'+t.nom+'" value="'+esc(b.nom)+'" maxlength="80">'+
+          '<div class="large"><input data-id="'+b.id+'" data-c="email" type="email" inputmode="email" placeholder="'+t.email+'" value="'+esc(b.email)+'" maxlength="160"></div></div>';
+      }
+      h+='<div class="boutons"><a href="'+lien+'" target="_blank" rel="noopener">'+t.voir+'</a>'+
+        (modif?'<button class="plein" data-action="enregistrer" data-id="'+b.id+'">'+t.enregistrer+'</button>'+(b.email?'<button data-action="renvoyer" data-id="'+b.id+'">'+t.renvoyer+'</button>':''):'')+
+        '</div>'+(messages[b.id]?'<p class="ok">'+esc(messages[b.id])+'</p>':'')+'</div>';
+    });
+    document.getElementById("liste").innerHTML=h;
+  }
+  document.getElementById("liste").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-action]"); if(!b) return;
+    var id=+b.getAttribute("data-id"), v=function(c){ var x=document.querySelector('[data-id="'+id+'"][data-c="'+c+'"]'); return x?x.value:""; };
+    var actuel=donnees.billets.filter(function(x){return x.id===id;})[0]||{};
+    var corps={r:r,id:id,prenom:v("prenom"),nom:v("nom"),email:v("email"),message:actuel.message,envoi:actuel.envoi,envoi_le:actuel.envoi_le?String(actuel.envoi_le).slice(0,10):"",renvoyer:b.getAttribute("data-action")==="renvoyer"};
+    b.disabled=true; alerte("");
+    fetch("/api/gala-billets",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(corps)})
+      .then(function(x){return x.json();}).then(function(j){
+        if(!j.ok){ b.disabled=false; alerte(t.echec); return; }
+        messages={}; messages[id]=j.nouveauCode?t.nouveau:j.mail?t.parti:t.enregistre;
+        donnees.billets=j.billets; afficher();
+      }).catch(function(){ b.disabled=false; alerte(t.echec); });
+  });
+  appliquer();
+  if(!r){ alerte(t.lien); return; }
+  fetch("/api/gala-billets?r="+encodeURIComponent(r)).then(function(x){ if(!x.ok) throw 0; return x.json(); }).then(function(j){
+    donnees=j; if(j.langue&&T[j.langue]&&!q.get("lang")){ l=j.langue; t=T[l]; appliquer(); }
+    if(j.statut!=="reserve"){ alerte(t.pasPaye); return; }
+    afficher();
+  }).catch(function(){ alerte(t.lien); });
+})();
+</script>
+</body>
+</html>

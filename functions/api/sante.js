@@ -44,6 +44,7 @@ import { catalogue as catalogueBoutique } from "../_boutique.js";
 import { calculerB2C } from "../_calcul_b2c.js";
 import { stockVendable } from "../_stock.js";
 import { transporteursPointRelais, configureSendcloud } from "../_sendcloud.js";
+import { envoyerCadeauxDus } from "../_gala_billets.js";
 
 /* Les transporteurs que le sélecteur de points relais ne sait pas ouvrir.
    La même liste que boutique-commander.js : si elle devait grandir, ce
@@ -64,6 +65,9 @@ export async function onRequestGet(ctx) {
   const attendre = (p) => { try { ctx.waitUntil(p); } catch (e) { /* tant pis */ } };
   const debut = Date.now();
   const faites = [];
+  // Le veilleur passe ici toutes les 5 minutes : c'est l'horloge des places
+  // offertes du gala dont la date d'envoi est arrivée (_gala_billets.js).
+  attendre(envoyerCadeauxDus(env, new URL(request.url).origin));
 
   /* --- 1. Les prix professionnels ------------------------------------- */
   let prix = null;

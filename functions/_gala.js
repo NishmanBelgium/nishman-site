@@ -96,7 +96,7 @@ export function echapper(s) {
 /* --- Les textes -------------------------------------------------------------
  * Le programme détaillé de la soirée arrive (Dilhan, 16/12) : il s'ajoute
  * dans PROGRAMME, rien d'autre à toucher. */
-const LIEU = "Showroom NISHMAN — Avenue Léopold III 21, 7134 Binche (Belgique)";
+export const LIEU = "Showroom NISHMAN — Avenue Léopold III 21, 7134 Binche (Belgique)";
 
 const T = {
   fr: {
@@ -118,6 +118,7 @@ const T = {
     bonjour: (p) => "Bonjour " + p + ",",
     merciInteret: "Merci pour votre intérêt pour le gala NISHMAN. Voici les informations de la soirée.",
     merciResa: "Votre paiement est bien reçu : votre place est réservée.",
+    merciResaPlus: (n) => "Votre paiement est bien reçu : vos " + n + " places sont réservées.",
     attente: "Les places de cette formule sont toutes réservées. Vous êtes sur liste d'attente : nous vous écrivons dès qu'une place se libère.",
     formule: "Formule choisie",
     nbPlaces: "Nombre de places",
@@ -146,6 +147,7 @@ const T = {
     bonjour: (p) => "Hello " + p + ",",
     merciInteret: "Thank you for your interest in the NISHMAN gala. Here are the details of the evening.",
     merciResa: "We have received your payment: your place is booked.",
+    merciResaPlus: (n) => "We have received your payment: your " + n + " places are booked.",
     attente: "All places for this option are booked. You are on the waiting list: we will write to you as soon as a place becomes available.",
     formule: "Your option",
     nbPlaces: "Number of places",
@@ -174,6 +176,7 @@ const T = {
     bonjour: (p) => "Beste " + p + ",",
     merciInteret: "Bedankt voor uw interesse in het NISHMAN-gala. Hier vindt u de informatie over de avond.",
     merciResa: "Uw betaling is goed ontvangen: uw plaats is gereserveerd.",
+    merciResaPlus: (n) => "Uw betaling is goed ontvangen: uw " + n + " plaatsen zijn gereserveerd.",
     attente: "Alle plaatsen voor deze formule zijn gereserveerd. U staat op de wachtlijst: we laten het u weten zodra er een plaats vrijkomt.",
     formule: "Gekozen formule",
     nbPlaces: "Aantal plaatsen",
@@ -188,7 +191,7 @@ const T = {
 export function textes(langue) { return T[LANGUES.includes(langue) ? langue : "fr"]; }
 export function nomFormule(langue, formule) { return textes(langue).nomFormule[formule] || "—"; }
 
-function cadre(contenu, t) {
+export function cadre(contenu, t) {
   return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#111">' +
     '<div style="background:#101010;padding:22px 24px;text-align:center">' +
     '<img src="https://nishman.be/assets/img/logo-3-pays-blanc.png" alt="NISHMAN" width="150" style="display:inline-block">' +
@@ -198,7 +201,7 @@ function cadre(contenu, t) {
 }
 
 /** Le corps d'un mail, selon ce qu'il annonce. */
-export function corpsMail(type, i, origine) {
+export function corpsMail(type, i, origine, extra = "") {
   const t = textes(i.langue);
   const prog = '<ul style="padding-left:18px;line-height:1.6">' + t.PROGRAMME.map((l) => "<li>" + echapper(l) + "</li>").join("") + "</ul>";
   const lieu = "<p><b>" + t.lieu + " :</b> " + echapper(LIEU) + "</p>";
@@ -218,9 +221,10 @@ export function corpsMail(type, i, origine) {
       bouton("gala") + bouton("pack") +
       '<p style="color:#666;font-size:13px">' + t.reserverTexte + "</p>";
   } else if (type === "resa") {
-    milieu = "<p><b>" + t.merciResa + "</b></p>" + formule +
+    const n = Number(i.places) || 1;
+    milieu = "<p><b>" + (n > 1 ? t.merciResaPlus(n) : t.merciResa) + "</b></p>" + formule +
       "<p><b>" + t.nbPlaces + " :</b> " + (Number(i.places) || 1) + "</p>" +
-      "<p><b>" + t.montant + " :</b> " + Number(i.montant || 0).toFixed(2).replace(".", ",") + " €</p>" + prog + lieu;
+      "<p><b>" + t.montant + " :</b> " + Number(i.montant || 0).toFixed(2).replace(".", ",") + " €</p>" + extra + "<h3 style=\"margin:22px 0 6px\">" + t.programmeTitre + "</h3>" + prog + lieu;
   } else {
     milieu = "<p>" + t.attente + "</p>" + formule + prog + lieu;
   }
@@ -233,13 +237,13 @@ export function sujetMail(type, langue) {
 }
 
 /** Envoie par Odoo (mail.mail), comme les autres mails du site. Lève en cas d'échec. */
-export async function envoyerMail(env, i, type, origine) {
+export async function envoyerMail(env, i, type, origine, extra = "") {
   if (!configureOdoo(env)) throw new Error("Odoo n'est pas configuré");
   const id = await appel(env, "mail.mail", "create", [{
     subject: sujetMail(type, i.langue),
     email_from: '"NISHMAN" <contact@nishman.be>',
     email_to: i.email,
-    body_html: corpsMail(type, i, origine),
+    body_html: corpsMail(type, i, origine, extra),
     auto_delete: false,
   }], {});
   await appel(env, "mail.mail", "send", [[id]], {});
