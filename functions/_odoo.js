@@ -34,24 +34,54 @@ const SIMULTANES_MAX = 2;
 const REESSAIS_429 = 2;
 const ATTENTE_429_MS = [500, 1500];
 
-let enVol = 0;
-const fileDAttente = [];
+/* Le guichet ne compte que sur lui-même — correctif du 16/12/2026.
+ *
+ * L'ancienne version tenait un compteur et une file de promesses partagés
+ * par toutes les requêtes de l'instance. Quand Cloudflare abandonne une
+ * requête en plein appel (client parti, page fermée), son `finally` ne
+ * passe jamais : le guichet reste pris pour toujours. Deux abandons, et
+ * chaque requête suivante attendait une promesse que seule une AUTRE
+ * requête pouvait libérer ; Cloudflare, qui ne voit plus rien à faire
+ * dans la requête, la tue sur-le-champ (« Worker threw exception », 1101).
+ * C'est le « déploiement vieux de quelques heures qui casse » observé dix
+ * fois du 3 au 15/12 ; un redéploiement repartait d'instances neuves.
+ *
+ * Désormais : un guichet tenu plus de 30 s est réputé perdu et repris ;
+ * une requête qui attend le fait avec ses propres minuteries (jamais une
+ * promesse résolue par une autre) et passe d'office au bout de 4 s. */
+const GUICHET_PERDU_MS = 30000;
+const ATTENTE_GUICHET_MAX_MS = 4000;
+let guichets = [];                 // heure de prise de chaque guichet tenu
 
-function prendreGuichet() {
-  if (enVol < SIMULTANES_MAX) { enVol++; return Promise.resolve(); }
-  return new Promise((libre) => fileDAttente.push(libre));
+function purger() {
+  const maintenant = Date.now();
+  guichets = guichets.filter((g) => maintenant - g.pris < GUICHET_PERDU_MS);
 }
 
-function rendreGuichet() {
-  const suivant = fileDAttente.shift();
-  if (suivant) suivant();        // le guichet passe directement au suivant
-  else enVol = Math.max(0, enVol - 1);
+async function prendreGuichet() {
+  const debut = Date.now();
+  for (;;) {
+    purger();
+    if (guichets.length < SIMULTANES_MAX) {
+      const g = { pris: Date.now() };
+      guichets.push(g);
+      return g;
+    }
+    if (Date.now() - debut >= ATTENTE_GUICHET_MAX_MS) return null;  // on passe sans guichet
+    await pause(50);
+  }
+}
+
+function rendreGuichet(g) {
+  if (!g) return;
+  const i = guichets.indexOf(g);
+  if (i >= 0) guichets.splice(i, 1);
 }
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function rpc(env, params) {
-  await prendreGuichet();
+  const guichet = await prendreGuichet();
   try {
     for (let essai = 0; ; essai++) {
       const r = await fetch(env.ODOO_URL.replace(/\/+$/, "") + "/jsonrpc", {
@@ -80,38 +110,26 @@ async function rpc(env, params) {
       return data.result;
     }
   } finally {
-    rendreGuichet();
+    rendreGuichet(guichet);
   }
 }
 
 let uidCache = null;
-let uidEnCours = null;
 
-/* On garde la PROMESSE de connexion, pas seulement son résultat.
- *
- * Depuis que les lots partent en parallèle, trois appels peuvent arriver
- * ici dans le même souffle, avant que le premier n'ait fini de se
- * connecter. En ne retenant que le résultat, chacun ouvrait sa propre
- * session : trois connexions pour rien, à chaque démarrage d'instance,
- * et autant d'occasions de se faire freiner par Odoo. En retenant la
- * promesse, les suivants attendent la première au lieu d'en lancer une.
- */
+/* On ne garde que le RÉSULTAT de la connexion, plus la promesse en cours.
+ * Une promesse partagée entre requêtes posait le même piège que le guichet
+ * (voir plus haut) : si la requête qui se connecte est abandonnée, les
+ * autres attendent une réponse qui ne viendra jamais. Au pire, deux
+ * requêtes d'une instance neuve se connectent chacune une fois. */
 async function uid(env) {
   if (uidCache) return uidCache;
-  if (uidEnCours) return uidEnCours;
-
-  uidEnCours = (async () => {
-    const r = await rpc(env, {
-      service: "common", method: "login",
-      args: [env.ODOO_DB, env.ODOO_USER, env.ODOO_KEY],
-    });
-    if (!r) throw new Error("Odoo refuse ces identifiants.");
-    uidCache = r;
-    return r;
-  })();
-
-  try { return await uidEnCours; }
-  finally { uidEnCours = null; }   // un échec doit pouvoir être retenté
+  const r = await rpc(env, {
+    service: "common", method: "login",
+    args: [env.ODOO_DB, env.ODOO_USER, env.ODOO_KEY],
+  });
+  if (!r) throw new Error("Odoo refuse ces identifiants.");
+  uidCache = r;
+  return r;
 }
 
 export async function appel(env, modele, methode, args, kwargs) {
