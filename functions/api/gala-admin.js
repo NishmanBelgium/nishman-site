@@ -24,7 +24,7 @@ export async function onRequestGet({ request, env }) {
   if (new URL(request.url).searchParams.get("export") === "csv") {
     const tete = ["Statut", "Formule", "Prénom", "Nom", "E-mail", "Téléphone", "Salon", "Ville", "Langue", "Montant payé", "Payé le", "Inscrit le"];
     const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const corps = lignes.map((x) => [LIB[x.statut] || x.statut, x.formule === "pack" ? "Pack 400 €" : "Gala 80 €", x.prenom, x.nom, x.email, x.telephone, x.salon, x.ville, x.langue,
+    const corps = lignes.map((x) => [LIB[x.statut] || x.statut, x.formule === "pack" ? "Pack 400 €" : x.formule === "gala" ? "Formule A 80 €" : "À choisir", x.prenom, x.nom, x.email, x.telephone, x.salon, x.ville, x.langue,
       x.montant != null && x.statut === "reserve" ? String(x.montant).replace(".", ",") : "", (x.paye_le || "").slice(0, 16).replace("T", " "), (x.cree_le || "").slice(0, 16).replace("T", " ")].map(q).join(";"));
     return new Response("﻿" + [tete.map(q).join(";")].concat(corps).join("\r\n"), {
       headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="gala-23-janvier-inscriptions.csv"', "cache-control": "no-store" },

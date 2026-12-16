@@ -104,6 +104,12 @@ const T = {
       "Le programme détaillé et les horaires vous seront envoyés prochainement.",
     ],
     sujetInfos: "Gala NISHMAN du 23 janvier — toutes les informations",
+    TENUE: "Tenue : précisée prochainement.",
+    paiementTitre: "Réserver votre place",
+    paiementTexte: "Votre place est réservée dès réception du paiement. Choisissez votre formule :",
+    payer: { gala: "Réserver la formule A — 80 €", pack: "Réserver le pack complet — 400 €" },
+    detailFormule: { gala: "Formule A — soirée de gala et séminaire de Josh Lamonaca (samedi 23 janvier) : 80 €", pack: "Pack complet — gala du 23 janvier + Look & Learn VIP de Josh Lamonaca (dimanche 24 janvier, 50 places) : 400 €" },
+    programmeTitre: "Programme",
     sujetResa: "Votre place est réservée — Gala NISHMAN du 23 janvier",
     sujetAttente: "Gala NISHMAN — vous êtes sur liste d'attente",
     bonjour: (p) => "Bonjour " + p + ",",
@@ -125,6 +131,12 @@ const T = {
       "The detailed programme and times will follow shortly.",
     ],
     sujetInfos: "NISHMAN Gala on 23 January — all the details",
+    TENUE: "Dress code: to be confirmed shortly.",
+    paiementTitre: "Book your place",
+    paiementTexte: "Your place is booked as soon as we receive your payment. Choose your option:",
+    payer: { gala: "Book option A — €80", pack: "Book the full pack — €400" },
+    detailFormule: { gala: "Option A — gala evening and Josh Lamonaca seminar (Saturday 23 January): €80", pack: "Full pack — gala on 23 January + Josh Lamonaca VIP Look & Learn (Sunday 24 January, 50 places): €400" },
+    programmeTitre: "Programme",
     sujetResa: "Your place is booked — NISHMAN Gala on 23 January",
     sujetAttente: "NISHMAN Gala — you are on the waiting list",
     bonjour: (p) => "Hello " + p + ",",
@@ -146,6 +158,12 @@ const T = {
       "Het gedetailleerde programma en de uren volgen binnenkort.",
     ],
     sujetInfos: "NISHMAN Gala op 23 januari — alle informatie",
+    TENUE: "Dresscode: volgt binnenkort.",
+    paiementTitre: "Uw plaats reserveren",
+    paiementTexte: "Uw plaats is gereserveerd zodra we uw betaling ontvangen. Kies uw formule:",
+    payer: { gala: "Formule A reserveren — € 80", pack: "Volledig pakket reserveren — € 400" },
+    detailFormule: { gala: "Formule A — gala-avond en seminarie van Josh Lamonaca (zaterdag 23 januari): € 80", pack: "Volledig pakket — gala op 23 januari + VIP Look & Learn van Josh Lamonaca (zondag 24 januari, 50 plaatsen): € 400" },
+    programmeTitre: "Programma",
     sujetResa: "Uw plaats is gereserveerd — NISHMAN Gala op 23 januari",
     sujetAttente: "NISHMAN Gala — u staat op de wachtlijst",
     bonjour: (p) => "Beste " + p + ",",
@@ -162,7 +180,7 @@ const T = {
 };
 
 export function textes(langue) { return T[LANGUES.includes(langue) ? langue : "fr"]; }
-export function nomFormule(langue, formule) { return textes(langue).nomFormule[formule] || formule; }
+export function nomFormule(langue, formule) { return textes(langue).nomFormule[formule] || "—"; }
 
 function cadre(contenu, t) {
   return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#111">' +
@@ -181,9 +199,17 @@ export function corpsMail(type, i, origine) {
   const formule = "<p><b>" + t.formule + " :</b> " + echapper(nomFormule(i.langue, i.formule)) + "</p>";
   let milieu = "";
   if (type === "infos") {
-    const lien = origine + "/gala/?r=" + encodeURIComponent(i.jeton) + "&lang=" + i.langue;
-    milieu = "<p>" + t.merciInteret + "</p>" + prog + lieu + formule +
-      '<p style="margin:26px 0"><a href="' + lien + '" style="display:inline-block;padding:13px 22px;background:#101010;color:#fff;text-decoration:none;font-weight:bold;letter-spacing:.04em">' + t.reserver + "</a></p>" +
+    const bouton = (f) => {
+      const lien = origine + "/api/gala-payer?r=" + encodeURIComponent(i.jeton) + "&f=" + f;
+      return '<p style="margin:10px 0"><a href="' + lien + '" style="display:inline-block;padding:13px 20px;background:#101010;color:#fff;text-decoration:none;font-weight:bold;letter-spacing:.03em">' + echapper(t.payer[f]) + "</a></p>";
+    };
+    milieu = "<p>" + t.merciInteret + "</p>" +
+      "<h3 style=\"margin:22px 0 6px\">" + t.programmeTitre + "</h3>" + prog + lieu +
+      "<p>" + echapper(t.TENUE) + "</p>" +
+      "<h3 style=\"margin:22px 0 6px\">" + t.paiementTitre + "</h3>" +
+      "<p>" + t.paiementTexte + "</p>" +
+      '<ul style="padding-left:18px;line-height:1.6"><li>' + echapper(t.detailFormule.gala) + "</li><li>" + echapper(t.detailFormule.pack) + "</li></ul>" +
+      bouton("gala") + bouton("pack") +
       '<p style="color:#666;font-size:13px">' + t.reserverTexte + "</p>";
   } else if (type === "resa") {
     milieu = "<p><b>" + t.merciResa + "</b></p>" + formule +
