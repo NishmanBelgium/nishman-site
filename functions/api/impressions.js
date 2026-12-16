@@ -128,6 +128,68 @@ async function lireGet({ request, env, waitUntil }) {
       ["id", "default_code", "barcode", "name", "active"]], { limit: 2000 });
     return json({ produits: p });
   }
+  const vsDe = String(u.searchParams.get("vers-showroom") || "").trim();
+  if (/^S\d{4,}$/.test(vsDe)) {
+    // Transfert interne WH/Stock → WH/PRESENTATION à partir des lignes d'un devis,
+    // devis gardé comme justificatif (16/12 : S00461, « un carton de chaque »
+    // pour les échantillons et les armoires du showroom). &essai=1 : rien n'est écrit.
+    // On ne transfère jamais plus que le libre (quantité − réservé) de WH/Stock.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const essai = !!u.searchParams.get("essai");
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", vsDe]], ["id", "name", "state"]], { limit: 1 });
+    if (!so || !so[0]) return erreur("Devis introuvable.", 404, "introuvable");
+    const deja = await appel(env, "stock.picking", "search_read", [[["origin", "=", vsDe + " showroom"], ["state", "!=", "cancel"]], ["id", "name", "state"]], {});
+    if (deja.length) return json({ ok: false, motif: "transfert déjà créé", deja });
+    const lieux = await appel(env, "stock.location", "search_read", [[["complete_name", "in", ["WH/Stock", "WH/PRESENTATION"]]], ["id", "complete_name"]], {});
+    const src = lieux.find((l) => l.complete_name === "WH/Stock"), dst = lieux.find((l) => l.complete_name === "WH/PRESENTATION");
+    if (!src || !dst) return erreur("emplacements introuvables", 500, "lieux");
+    const types = await appel(env, "stock.picking.type", "search_read", [[["code", "=", "internal"]], ["id", "name", "warehouse_id"]], { limit: 5 });
+    if (!types.length) return erreur("pas de type de transfert interne", 500, "type");
+    const lg = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", so[0].id], ["display_type", "=", false], ["is_delivery", "=", false]],
+      ["product_id", "product_uom_qty"]], { limit: 400 });
+    const voulu = {};
+    for (const l of lg) if (l.product_id) voulu[l.product_id[0]] = (voulu[l.product_id[0]] || 0) + Number(l.product_uom_qty || 0);
+    const ids = Object.keys(voulu).map(Number);
+    const qs = await appel(env, "stock.quant", "search_read", [[["product_id", "in", ids], ["location_id", "=", src.id]], ["product_id", "quantity", "reserved_quantity"]], { limit: 2000 });
+    const libre = {};
+    for (const q of qs) libre[q.product_id[0]] = (libre[q.product_id[0]] || 0) + Number(q.quantity || 0) - Number(q.reserved_quantity || 0);
+    const noms = {}; for (const l of lg) if (l.product_id) noms[l.product_id[0]] = l.product_id[1];
+    const lignes = [], courts = [];
+    for (const id of ids) {
+      const q = Math.max(0, Math.min(voulu[id], Math.floor(libre[id] || 0)));
+      if (q < voulu[id]) courts.push({ produit: noms[id], voulu: voulu[id], libre: Math.floor(libre[id] || 0), transfere: q });
+      if (q > 0) lignes.push({ product_id: id, q });
+    }
+    const total = lignes.reduce((t, l) => t + l.q, 0);
+    if (essai) return json({ ok: true, essai: true, references: lignes.length, pieces: total, courts });
+    const pid = await appel(env, "stock.picking", "create", [{ picking_type_id: types[0].id, location_id: src.id, location_dest_id: dst.id,
+      origin: vsDe + " showroom",
+      move_ids: lignes.map((l) => [0, 0, { product_id: l.product_id, product_uom_qty: l.q, location_id: src.id, location_dest_id: dst.id }]) }], {});
+    const bonId = Array.isArray(pid) ? pid[0] : pid;
+    await appel(env, "stock.picking", "action_confirm", [[bonId]], {});
+    await appel(env, "stock.picking", "action_assign", [[bonId]], {});
+    const mv = await appel(env, "stock.move", "search_read", [[["picking_id", "=", bonId]], ["id", "product_uom_qty", "quantity"]], { limit: 500 });
+    for (const m of mv) await appel(env, "stock.move", "write", [[m.id], { quantity: m.product_uom_qty, picked: true }], {});
+    const r = await appel(env, "stock.picking", "button_validate", [[bonId]], {});
+    const b = await appel(env, "stock.picking", "read", [[bonId], ["name", "state"]], {});
+    try { await appel(env, "stock.picking", "message_post", [[bonId]], { body: "Échantillons et armoires du showroom, justificatif : devis " + vsDe + " (demande NBD du 16/12/2026)." }); } catch (e) {}
+    return json({ ok: b && b[0] && b[0].state === "done", bon: b && b[0], validation: r && r.res_model ? r.res_model : r, references: lignes.length, pieces: total, courts });
+  }
+  const annDe = String(u.searchParams.get("annuler-devis") || "").trim();
+  if (/^S\d{4,}$/.test(annDe)) {
+    // Annule un devis qui n'est pas une vente (16/12 : S00461, justificatif du transfert showroom).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", annDe]], ["id", "state", "picking_ids", "invoice_ids"]], { limit: 1 });
+    if (!so || !so[0]) return erreur("Devis introuvable.", 404, "introuvable");
+    if (!["draft", "sent"].includes(so[0].state) || so[0].picking_ids.length || so[0].invoice_ids.length) return json({ ok: false, motif: "pas un simple devis", commande: so[0] });
+    const note = String(u.searchParams.get("note") || "").slice(0, 300);
+    if (note) try { await appel(env, "sale.order", "message_post", [[so[0].id]], { body: note }); } catch (e) {}
+    let r; try { r = await appel(env, "sale.order", "action_cancel", [[so[0].id]], {}); } catch (e) { r = String(e.message || e).slice(0, 200); }
+    const apres = await appel(env, "sale.order", "read", [[so[0].id], ["state"]], {});
+    return json({ ok: apres && apres[0] && apres[0].state === "cancel", etat: apres && apres[0] && apres[0].state, retour: r });
+  }
   const invDe = String(u.searchParams.get("inventaire") || "").trim();
   if (/^\d{8,14}$/.test(invDe)) {
     // Écriture d'inventaire sur WH/Stock, à la demande de NBD (15/12 : peigne
