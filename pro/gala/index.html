@@ -64,7 +64,7 @@
     var rows=L.filter(function(x){ return vue==="tous"||(vue==="reserve"?x.statut==="reserve":["interesse","paiement","liste_attente"].indexOf(x.statut)>=0); });
     document.getElementById("liste").innerHTML = rows.length ? rows.map(function(x){
       return "<tr><td><b>"+esc(x.prenom+" "+x.nom)+"</b><br><small>"+esc((x.cree_le||"").slice(0,10))+" · "+esc(x.langue.toUpperCase())+"</small></td>"+
-        "<td>"+(x.formule==="pack"?"Pack 400 €":x.formule==="gala"?"Formule A 80 €":"À choisir")+"</td>"+
+        "<td>"+(x.formule==="pack"?"Pack 400 €":x.formule==="gala"?"Formule A 80 €":"À choisir")+(x.formule!=="a_definir"?"<br><small>"+(x.places||1)+" place"+((x.places||1)>1?"s":"")+"</small>":"")+"</td>"+
         '<td><span class="tag '+x.statut+'">'+LIB[x.statut]+"</span>"+(x.statut==="reserve"&&x.montant!=null?"<br><small>"+String(x.montant).replace(".",",")+" €</small>":"")+"</td>"+
         '<td class="cache"><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a><br><a href="tel:'+esc(x.telephone)+'">'+esc(x.telephone)+"</a></td>"+
         '<td class="cache">'+esc(x.salon||"")+(x.ville?"<br><small>"+esc(x.ville)+"</small>":"")+"</td>"+

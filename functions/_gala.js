@@ -35,6 +35,7 @@ export const FORMULES = {
 export const JAUGE_SOIREE = 200;
 export const CLOTURE = "2027-01-22T23:59:00+01:00";
 export const LANGUES = ["fr", "en", "nl"];
+export const PLACES_MAX_PAR_RESA = 10;
 
 let pret = false;
 export async function preparerGala(db) {
@@ -54,13 +55,15 @@ export async function preparerGala(db) {
       "campagne TEXT, note TEXT, maj_le TEXT)"
   );
   try { await db.exec("CREATE INDEX IF NOT EXISTS gala_email ON gala_inscriptions (email)"); } catch (e) { /* déjà là */ }
+  // Plusieurs places par réservation (Dilhan, 16/12 18 h 02).
+  try { await db.exec("ALTER TABLE gala_inscriptions ADD COLUMN places INTEGER NOT NULL DEFAULT 1"); } catch (e) { /* déjà là */ }
   pret = true;
 }
 
 /** Places prises : seules les réservations payées comptent. */
 export async function placesPrises(db) {
   const r = await db.prepare(
-    "SELECT formule, COUNT(*) AS n FROM gala_inscriptions WHERE statut = 'reserve' GROUP BY formule"
+    "SELECT formule, SUM(places) AS n FROM gala_inscriptions WHERE statut = 'reserve' GROUP BY formule"
   ).all();
   const p = { gala: 0, pack: 0 };
   for (const x of (r && r.results) || []) p[x.formule] = x.n;
@@ -70,9 +73,9 @@ export async function placesPrises(db) {
   };
 }
 
-export function formuleComplete(places, formule) {
-  if (formule === "pack") return places.pack.libres <= 0 || places.soiree.libres <= 0;
-  return places.soiree.libres <= 0;
+export function formuleComplete(places, formule, n = 1) {
+  if (formule === "pack") return places.pack.libres < n || places.soiree.libres < n;
+  return places.soiree.libres < n;
 }
 
 export function inscriptionsOuvertes() {
@@ -106,8 +109,8 @@ const T = {
     sujetInfos: "Gala NISHMAN du 23 janvier — toutes les informations",
     TENUE: "Tenue : précisée prochainement.",
     paiementTitre: "Réserver votre place",
-    paiementTexte: "Votre place est réservée dès réception du paiement. Choisissez votre formule :",
-    payer: { gala: "Réserver la formule A — 80 €", pack: "Réserver le pack complet — 400 €" },
+    paiementTexte: "Votre place est réservée dès réception du paiement. Choisissez votre formule ; vous pourrez réserver plusieurs places en une fois :",
+    payer: { gala: "Réserver la formule A — 80 € par personne", pack: "Réserver le pack complet — 400 € par personne" },
     detailFormule: { gala: "Formule A — soirée de gala et séminaire de Josh Lamonaca (samedi 23 janvier) : 80 €", pack: "Pack complet — gala du 23 janvier + Look & Learn VIP de Josh Lamonaca (dimanche 24 janvier, 50 places) : 400 €" },
     programmeTitre: "Programme",
     sujetResa: "Votre place est réservée — Gala NISHMAN du 23 janvier",
@@ -117,6 +120,7 @@ const T = {
     merciResa: "Votre paiement est bien reçu : votre place est réservée.",
     attente: "Les places de cette formule sont toutes réservées. Vous êtes sur liste d'attente : nous vous écrivons dès qu'une place se libère.",
     formule: "Formule choisie",
+    nbPlaces: "Nombre de places",
     montant: "Montant réglé",
     lieu: "Lieu",
     reserver: "Réserver ma place",
@@ -133,8 +137,8 @@ const T = {
     sujetInfos: "NISHMAN Gala on 23 January — all the details",
     TENUE: "Dress code: to be confirmed shortly.",
     paiementTitre: "Book your place",
-    paiementTexte: "Your place is booked as soon as we receive your payment. Choose your option:",
-    payer: { gala: "Book option A — €80", pack: "Book the full pack — €400" },
+    paiementTexte: "Your place is booked as soon as we receive your payment. Choose your option; you can book several places at once:",
+    payer: { gala: "Book option A — €80 per person", pack: "Book the full pack — €400 per person" },
     detailFormule: { gala: "Option A — gala evening and Josh Lamonaca seminar (Saturday 23 January): €80", pack: "Full pack — gala on 23 January + Josh Lamonaca VIP Look & Learn (Sunday 24 January, 50 places): €400" },
     programmeTitre: "Programme",
     sujetResa: "Your place is booked — NISHMAN Gala on 23 January",
@@ -144,6 +148,7 @@ const T = {
     merciResa: "We have received your payment: your place is booked.",
     attente: "All places for this option are booked. You are on the waiting list: we will write to you as soon as a place becomes available.",
     formule: "Your option",
+    nbPlaces: "Number of places",
     montant: "Amount paid",
     lieu: "Venue",
     reserver: "Book my place",
@@ -160,8 +165,8 @@ const T = {
     sujetInfos: "NISHMAN Gala op 23 januari — alle informatie",
     TENUE: "Dresscode: volgt binnenkort.",
     paiementTitre: "Uw plaats reserveren",
-    paiementTexte: "Uw plaats is gereserveerd zodra we uw betaling ontvangen. Kies uw formule:",
-    payer: { gala: "Formule A reserveren — € 80", pack: "Volledig pakket reserveren — € 400" },
+    paiementTexte: "Uw plaats is gereserveerd zodra we uw betaling ontvangen. Kies uw formule; u kunt meerdere plaatsen tegelijk reserveren:",
+    payer: { gala: "Formule A reserveren — € 80 per persoon", pack: "Volledig pakket reserveren — € 400 per persoon" },
     detailFormule: { gala: "Formule A — gala-avond en seminarie van Josh Lamonaca (zaterdag 23 januari): € 80", pack: "Volledig pakket — gala op 23 januari + VIP Look & Learn van Josh Lamonaca (zondag 24 januari, 50 plaatsen): € 400" },
     programmeTitre: "Programma",
     sujetResa: "Uw plaats is gereserveerd — NISHMAN Gala op 23 januari",
@@ -171,6 +176,7 @@ const T = {
     merciResa: "Uw betaling is goed ontvangen: uw plaats is gereserveerd.",
     attente: "Alle plaatsen voor deze formule zijn gereserveerd. U staat op de wachtlijst: we laten het u weten zodra er een plaats vrijkomt.",
     formule: "Gekozen formule",
+    nbPlaces: "Aantal plaatsen",
     montant: "Betaald bedrag",
     lieu: "Locatie",
     reserver: "Mijn plaats reserveren",
@@ -200,7 +206,7 @@ export function corpsMail(type, i, origine) {
   let milieu = "";
   if (type === "infos") {
     const bouton = (f) => {
-      const lien = origine + "/api/gala-payer?r=" + encodeURIComponent(i.jeton) + "&f=" + f;
+      const lien = origine + "/gala/reserver/?r=" + encodeURIComponent(i.jeton) + "&f=" + f + "&lang=" + (i.langue || "fr");
       return '<p style="margin:10px 0"><a href="' + lien + '" style="display:inline-block;padding:13px 20px;background:#101010;color:#fff;text-decoration:none;font-weight:bold;letter-spacing:.03em">' + echapper(t.payer[f]) + "</a></p>";
     };
     milieu = "<p>" + t.merciInteret + "</p>" +
@@ -213,6 +219,7 @@ export function corpsMail(type, i, origine) {
       '<p style="color:#666;font-size:13px">' + t.reserverTexte + "</p>";
   } else if (type === "resa") {
     milieu = "<p><b>" + t.merciResa + "</b></p>" + formule +
+      "<p><b>" + t.nbPlaces + " :</b> " + (Number(i.places) || 1) + "</p>" +
       "<p><b>" + t.montant + " :</b> " + Number(i.montant || 0).toFixed(2).replace(".", ",") + " €</p>" + prog + lieu;
   } else {
     milieu = "<p>" + t.attente + "</p>" + formule + prog + lieu;

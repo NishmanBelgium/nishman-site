@@ -13,7 +13,7 @@
 
 import { json, erreur, emailValide, freinerIp, texteValide } from "../_commun.js";
 import {
-  FORMULES, LANGUES, preparerGala, placesPrises,
+  FORMULES, LANGUES, PLACES_MAX_PAR_RESA, preparerGala, placesPrises,
   inscriptionsOuvertes, jetonNeuf, envoyerMail,
 } from "../_gala.js";
 
@@ -28,11 +28,11 @@ export async function onRequestGet({ request, env }) {
   let inscription = null;
   if (r) {
     const i = await env.DB.prepare(
-      "SELECT prenom, nom, email, telephone, salon, ville, formule, langue, statut FROM gala_inscriptions WHERE jeton = ?"
+      "SELECT prenom, nom, formule, places, langue, statut FROM gala_inscriptions WHERE jeton = ?"
     ).bind(r).first();
     if (i) inscription = i;
   }
-  return json({ ouvert: inscriptionsOuvertes(), places, formules: FORMULES, inscription });
+  return json({ ouvert: inscriptionsOuvertes(), places, formules: FORMULES, maxParResa: PLACES_MAX_PAR_RESA, inscription });
 }
 
 export async function onRequestPost({ request, env }) {

@@ -18,13 +18,13 @@ export async function onRequestGet({ request, env }) {
   if (!(await compteAdmin(request, env))) return erreur("Réservé au compte de NBD.", 403, "reserve");
   await preparerGala(env.DB);
   const r = await env.DB.prepare(
-    "SELECT id, cree_le, prenom, nom, email, telephone, salon, ville, formule, langue, statut, montant, paye_le, mail_infos_le, mail_resa_le, campagne, note FROM gala_inscriptions ORDER BY id DESC"
+    "SELECT id, cree_le, prenom, nom, email, telephone, salon, ville, formule, places, langue, statut, montant, paye_le, mail_infos_le, mail_resa_le, campagne, note FROM gala_inscriptions ORDER BY id DESC"
   ).all();
   const lignes = (r && r.results) || [];
   if (new URL(request.url).searchParams.get("export") === "csv") {
-    const tete = ["Statut", "Formule", "Prénom", "Nom", "E-mail", "Téléphone", "Salon", "Ville", "Langue", "Montant payé", "Payé le", "Inscrit le"];
+    const tete = ["Statut", "Formule", "Places", "Prénom", "Nom", "E-mail", "Téléphone", "Salon", "Ville", "Langue", "Montant payé", "Payé le", "Inscrit le"];
     const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const corps = lignes.map((x) => [LIB[x.statut] || x.statut, x.formule === "pack" ? "Pack 400 €" : x.formule === "gala" ? "Formule A 80 €" : "À choisir", x.prenom, x.nom, x.email, x.telephone, x.salon, x.ville, x.langue,
+    const corps = lignes.map((x) => [LIB[x.statut] || x.statut, x.formule === "pack" ? "Pack 400 €" : x.formule === "gala" ? "Formule A 80 €" : "À choisir", x.places || 1, x.prenom, x.nom, x.email, x.telephone, x.salon, x.ville, x.langue,
       x.montant != null && x.statut === "reserve" ? String(x.montant).replace(".", ",") : "", (x.paye_le || "").slice(0, 16).replace("T", " "), (x.cree_le || "").slice(0, 16).replace("T", " ")].map(q).join(";"));
     return new Response("﻿" + [tete.map(q).join(";")].concat(corps).join("\r\n"), {
       headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="gala-23-janvier-inscriptions.csv"', "cache-control": "no-store" },
@@ -45,7 +45,7 @@ export async function onRequestPost({ request, env }) {
   const origine = new URL(request.url).origin;
 
   if (d.geste === "reserve") {
-    const montant = d.montant != null && d.montant !== "" ? Number(String(d.montant).replace(",", ".")) : FORMULES[i.formule].acompte;
+    const montant = d.montant != null && d.montant !== "" ? Number(String(d.montant).replace(",", ".")) : (FORMULES[i.formule] ? FORMULES[i.formule].acompte * (Number(i.places) || 1) : 0);
     await env.DB.prepare("UPDATE gala_inscriptions SET statut='reserve', montant=?, paye_le=?, note=?, maj_le=? WHERE id=?")
       .bind(montant, maintenant, "Réservé à la main (paiement hors ligne)", maintenant, i.id).run();
     let mail = true;

@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
   const maintenant = new Date().toISOString();
 
   if (p.status === "paid") {
-    const attendu = FORMULES[i.formule] ? FORMULES[i.formule].acompte : null;
+    const attendu = FORMULES[i.formule] ? FORMULES[i.formule].acompte * (Number(i.places) || 1) : null;
     const recu = Number(p.amount && p.amount.value);
     if (attendu == null || Math.abs(recu - attendu) > 0.005) {
       await env.DB.prepare("UPDATE gala_inscriptions SET note=?, maj_le=? WHERE id=?")

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NISHMAN — Réserver · Gala du 23 janvier</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#101010" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,900;1,900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{--noir:#101010;--charbon:#18181b;--ligne:#2b2b30;--or:#ED9B24;--doux:#a5a5ab}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--noir);color:#fff;font-family:"Manrope",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .w{max-width:520px;margin:0 auto;padding:28px 22px 44px}
+  img.logo{width:118px;display:block;margin-bottom:34px}
+  .surtitre{font:700 12.5px "Archivo",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--doux);margin:0 0 14px}
+  h1{font:italic 900 clamp(34px,9vw,54px)/.9 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:0}
+  hr{width:64px;height:3px;background:var(--or);border:0;margin:22px 0}
+  .carte{border:1px solid var(--ligne);background:var(--charbon);border-radius:18px;padding:22px}
+  .formule{font-size:16px;line-height:1.5;margin:0 0 6px}
+  .unit{color:var(--doux);font-size:14px;margin:0 0 20px}
+  label{display:block;font:600 12px "Archivo",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--doux);margin-bottom:10px}
+  .qte{display:flex;align-items:center;gap:14px}
+  .qte button{width:48px;height:48px;border-radius:12px;border:1.5px solid #fff;background:none;color:#fff;font:700 24px "Archivo",sans-serif;cursor:pointer}
+  .qte button:disabled{opacity:.3;cursor:default}
+  .qte output{font:900 34px "Archivo",sans-serif;min-width:44px;text-align:center}
+  .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ligne);margin-top:22px;padding-top:18px}
+  .total span{color:var(--doux);font:600 12px "Archivo",sans-serif;letter-spacing:.16em;text-transform:uppercase}
+  .total b{font:900 32px "Archivo",sans-serif}
+  .payer{display:block;width:100%;margin-top:22px;padding:17px;border:0;border-radius:12px;background:#fff;color:var(--noir);font:700 15px "Archivo",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .payer:disabled{opacity:.45}
+  .note{color:var(--doux);font-size:13px;line-height:1.5;margin-top:14px}
+  .alerte{display:none;background:#2a1515;border:1px solid #5a2d2d;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14.5px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="w">
+  <img class="logo" src="/assets/img/logo-3-pays-blanc.png" alt="NISHMAN" />
+  <p class="surtitre" data-t="sur"></p>
+  <h1 data-t="titre"></h1>
+  <hr />
+  <div class="alerte" id="alerte"></div>
+  <div class="carte">
+    <p class="formule" id="formule"></p>
+    <p class="unit" id="unit"></p>
+    <label data-t="combien"></label>
+    <div class="qte">
+      <button type="button" id="moins" aria-label="−">−</button>
+      <output id="n">1</output>
+      <button type="button" id="plus" aria-label="+">+</button>
+    </div>
+    <div class="total"><span data-t="total"></span><b id="total"></b></div>
+    <button type="button" class="payer" id="payer" data-t="payer"></button>
+    <p class="note" data-t="note"></p>
+  </div>
+</div>
+<script>
+(function(){
+  var T={
+    fr:{sur:"Gala NISHMAN · 23 janvier 2027",titre:"Votre<br>réservation",combien:"Nombre de places",total:"Total",payer:"Payer et réserver",
+      note:"Paiement sécurisé par Mollie (Bancontact, carte, etc.). Vos places sont réservées dès réception du paiement ; la confirmation arrive par e-mail.",
+      unit:function(p){return p+" € par personne";},gala:"Formule A — soirée de gala et séminaire de Josh Lamonaca (samedi 23 janvier, 19 h 30 – minuit)",
+      pack:"Pack complet — gala du 23 janvier + Look & Learn VIP de Josh Lamonaca (dimanche 24 janvier, 10 h – 16 h)",
+      trop:function(n){return "Il ne reste que "+n+" place(s) pour cette formule.";},complet:"Cette formule est complète. Écrivez-nous à contact@nishman.be pour la liste d'attente.",
+      deja:"Votre réservation est déjà confirmée.",lien:"Ce lien n'est plus valide. Écrivez-nous à contact@nishman.be."},
+    en:{sur:"NISHMAN Gala · 23 January 2027",titre:"Your<br>booking",combien:"Number of places",total:"Total",payer:"Pay and book",
+      note:"Secure payment by Mollie (card, Bancontact, etc.). Your places are booked as soon as the payment is received; the confirmation follows by email.",
+      unit:function(p){return "€"+p+" per person";},gala:"Option A — gala evening and Josh Lamonaca seminar (Saturday 23 January, 7:30 pm – midnight)",
+      pack:"Full pack — gala on 23 January + Josh Lamonaca VIP Look & Learn (Sunday 24 January, 10 am – 4 pm)",
+      trop:function(n){return "Only "+n+" place(s) left for this option.";},complet:"This option is full. Email contact@nishman.be to join the waiting list.",
+      deja:"Your booking is already confirmed.",lien:"This link is no longer valid. Please email contact@nishman.be."},
+    nl:{sur:"NISHMAN Gala · 23 januari 2027",titre:"Uw<br>reservering",combien:"Aantal plaatsen",total:"Totaal",payer:"Betalen en reserveren",
+      note:"Beveiligde betaling via Mollie (Bancontact, kaart, enz.). Uw plaatsen zijn gereserveerd zodra de betaling binnen is; de bevestiging volgt per e-mail.",
+      unit:function(p){return "€ "+p+" per persoon";},gala:"Formule A — gala-avond en seminarie van Josh Lamonaca (zaterdag 23 januari, 19.30 – 24 uur)",
+      pack:"Volledig pakket — gala op 23 januari + VIP Look & Learn van Josh Lamonaca (zondag 24 januari, 10 – 16 uur)",
+      trop:function(n){return "Er zijn nog maar "+n+" plaats(en) voor deze formule.";},complet:"Deze formule is volzet. Mail naar contact@nishman.be voor de wachtlijst.",
+      deja:"Uw reservering is al bevestigd.",lien:"Deze link is niet meer geldig. Mail naar contact@nishman.be."}
+  };
+  var q=new URLSearchParams(location.search), r=q.get("r")||"", f=q.get("f")==="pack"?"pack":"gala", l=q.get("lang")||"fr"; if(!T[l]) l="fr";
+  var t=T[l]; document.documentElement.lang=l;
+  document.querySelectorAll("[data-t]").forEach(function(e){ e.innerHTML=t[e.getAttribute("data-t")]; });
+  document.getElementById("formule").textContent=t[f];
+  var n=1, max=10, prix=f==="pack"?400:80;
+  var out=document.getElementById("n"), moins=document.getElementById("moins"), plus=document.getElementById("plus"), payer=document.getElementById("payer");
+  function alerte(x){ var a=document.getElementById("alerte"); a.style.display="block"; a.textContent=x; }
+  function maj(){ out.textContent=n; moins.disabled=n<=1; plus.disabled=n>=max; document.getElementById("total").textContent=(l==="fr"?(n*prix)+" €":"€"+(n*prix)); document.getElementById("unit").textContent=t.unit(prix); }
+  moins.onclick=function(){ if(n>1){n--;maj();} }; plus.onclick=function(){ if(n<max){n++;maj();} };
+  payer.onclick=function(){ payer.disabled=true; location.href="/api/gala-payer?r="+encodeURIComponent(r)+"&f="+f+"&n="+n; };
+  maj();
+  if(!r){ alerte(t.lien); payer.disabled=true; return; }
+  fetch("/api/gala?r="+encodeURIComponent(r)).then(function(x){return x.json();}).then(function(j){
+    if(!j.inscription){ alerte(t.lien); payer.disabled=true; return; }
+    if(j.inscription.statut==="reserve"){ alerte(t.deja); payer.disabled=true; return; }
+    if(j.formules&&j.formules[f]) prix=j.formules[f].acompte;
+    var libres=f==="pack"?Math.min(j.places.pack.libres,j.places.soiree.libres):j.places.soiree.libres;
+    max=Math.min(j.maxParResa||10, libres);
+    if(max<1){ alerte(t.complet); payer.disabled=true; max=1; }
+    else if(q.get("trop")) alerte(t.trop(max));
+    if(n>max) n=max; maj();
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
