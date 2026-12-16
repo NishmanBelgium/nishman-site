@@ -69,6 +69,7 @@ export async function preparerMesure(db) {
 const GESTES = [
   "porte-pro",        // depuis l'accueil, vers les tarifs professionnels
   "porte-boutique",   // depuis l'accueil, vers la boutique
+  "accueil-gala",     // depuis l'accueil, vers l'inscription au gala du 23/01/2027
 
   /* ── LE TUNNEL PROFESSIONNEL, POSÉ LE 28 NOVEMBRE 2026 ─────────────────
    *

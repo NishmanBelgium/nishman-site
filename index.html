@@ -86,6 +86,33 @@
   }
   </script>
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
+  <style>
+    /* Bouton du gala, en haut à droite de l'écran d'accueil (voir le
+       commentaire à côté du bouton). Ici et pas dans site.css : il est
+       temporaire, et il ne doit pas faire changer la version de la feuille
+       commune à tout le site. */
+    .accueil-gala{
+      position:absolute; z-index:2; top:clamp(18px,4vh,32px); right:16px;
+      display:flex; flex-direction:column; align-items:flex-end; gap:3px;
+      padding:9px 14px; border-radius:999px; text-decoration:none;
+      background:rgba(14,14,14,.62); border:1px solid #ED9B24;
+      -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+      box-shadow:0 4px 18px rgba(0,0,0,.35); color:#F7F6F2;
+      transition:background .15s ease, transform .15s ease;
+    }
+    .accueil-gala:hover{background:rgba(237,155,36,.16)}
+    .accueil-gala:active{transform:scale(.98)}
+    .accueil-gala-sur{font:700 9.5px/1 "Archivo",sans-serif; letter-spacing:.18em; text-transform:uppercase; color:#ED9B24}
+    .accueil-gala-txt{font:italic 900 12.5px/1.1 "Archivo",sans-serif; text-transform:uppercase; letter-spacing:.01em}
+    .accueil-gala-long{display:none}
+    @media (min-width:600px){ .accueil-gala-long{display:inline} }
+    @media (min-width:900px){
+      .accueil-gala{ top:clamp(28px,4vh,44px); right:clamp(40px,5vw,72px); padding:11px 18px }
+      .accueil-gala-sur{font-size:10.5px}
+      .accueil-gala-txt{font-size:14px}
+    }
+    @media (prefers-reduced-motion: reduce){ .accueil-gala{transition:none} .accueil-gala:active{transform:none} }
+  </style>
 </head>
 <body class="accueil-body">
 <h1 class="titre-moteur">NISHMAN — importateur officiel pour la Belgique, la France et le Luxembourg</h1>
@@ -133,6 +160,16 @@
   <div class="accueil-marque">
     <img src="/assets/img/nishman.svg" alt="Nishman" width="188" height="100" />
   </div>
+
+
+  <!-- Le gala du 23 janvier 2027 (Josh Lamonaca) : un petit bouton en haut à
+       droite, en face du logo, qui mène à la page d'inscription. Il ne
+       remplace pas les deux portes, il s'y ajoute le temps des inscriptions
+       et disparaît tout seul après le 22/01 (script en bas de page). -->
+  <a class="accueil-gala" id="accueil-gala" href="/gala/" data-mesure="accueil-gala">
+    <span class="accueil-gala-sur">Gala · 23 &amp; 24 janvier</span>
+    <span class="accueil-gala-txt">Réserve ta place<span class="accueil-gala-long"> · Josh Lamonaca</span></span>
+  </a>
 
   <div class="accueil-in">
 
@@ -333,5 +370,9 @@
 </script>
 <script src="/assets/js/mesure.js?v=436" defer></script>
 <script src="/assets/js/consentement.js?v=395" defer></script>
+<script>
+  // Inscriptions au gala closes le 22/01 à minuit : le bouton s'efface.
+  try{ if(Date.now()>Date.parse("2027-01-22T23:59:00+01:00")){ var g=document.getElementById("accueil-gala"); if(g) g.remove(); } }catch(e){}
+</script>
 </body>
 </html>
