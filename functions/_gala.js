@@ -99,9 +99,9 @@ const T = {
   fr: {
     nomFormule: { gala: "Soirée de gala + séminaire de Josh Lamonaca (samedi 23 janvier)", pack: "Pack complet : gala du 23 janvier + Look & Learn VIP de Josh Lamonaca (dimanche 24 janvier)" },
     PROGRAMME: [
-      "Samedi 23 janvier 2027 — soirée de gala et séminaire de Josh Lamonaca.",
-      "Dimanche 24 janvier 2027 — Look & Learn VIP de Josh Lamonaca (pack complet, 50 places).",
-      "Le programme détaillé et les horaires vous seront envoyés prochainement.",
+      "Samedi 23 janvier 2027, de 19 h 30 à minuit — soirée de gala et séminaire de Josh Lamonaca.",
+      "Dimanche 24 janvier 2027, de 10 h à 16 h — Look & Learn VIP de Josh Lamonaca (pack complet, 50 places).",
+      "Le programme détaillé de la soirée vous sera envoyé par e-mail 10 jours avant l'événement.",
     ],
     sujetInfos: "Gala NISHMAN du 23 janvier — toutes les informations",
     TENUE: "Tenue : précisée prochainement.",
@@ -126,9 +126,9 @@ const T = {
   en: {
     nomFormule: { gala: "Gala evening + Josh Lamonaca seminar (Saturday 23 January)", pack: "Full pack: gala on 23 January + Josh Lamonaca VIP Look & Learn (Sunday 24 January)" },
     PROGRAMME: [
-      "Saturday 23 January 2027 — gala evening and Josh Lamonaca seminar.",
-      "Sunday 24 January 2027 — Josh Lamonaca VIP Look & Learn (full pack, 50 places).",
-      "The detailed programme and times will follow shortly.",
+      "Saturday 23 January 2027, 7:30 pm to midnight — gala evening and Josh Lamonaca seminar.",
+      "Sunday 24 January 2027, 10 am to 4 pm — Josh Lamonaca VIP Look & Learn (full pack, 50 places).",
+      "The detailed programme of the evening will be emailed to you 10 days before the event.",
     ],
     sujetInfos: "NISHMAN Gala on 23 January — all the details",
     TENUE: "Dress code: to be confirmed shortly.",
@@ -153,9 +153,9 @@ const T = {
   nl: {
     nomFormule: { gala: "Gala-avond + seminarie van Josh Lamonaca (zaterdag 23 januari)", pack: "Volledig pakket: gala op 23 januari + VIP Look & Learn van Josh Lamonaca (zondag 24 januari)" },
     PROGRAMME: [
-      "Zaterdag 23 januari 2027 — gala-avond en seminarie van Josh Lamonaca.",
-      "Zondag 24 januari 2027 — VIP Look & Learn van Josh Lamonaca (volledig pakket, 50 plaatsen).",
-      "Het gedetailleerde programma en de uren volgen binnenkort.",
+      "Zaterdag 23 januari 2027, van 19.30 uur tot middernacht — gala-avond en seminarie van Josh Lamonaca.",
+      "Zondag 24 januari 2027, van 10 tot 16 uur — VIP Look & Learn van Josh Lamonaca (volledig pakket, 50 plaatsen).",
+      "Het gedetailleerde programma van de avond ontvangt u per e-mail 10 dagen voor het evenement.",
     ],
     sujetInfos: "NISHMAN Gala op 23 januari — alle informatie",
     TENUE: "Dresscode: volgt binnenkort.",
