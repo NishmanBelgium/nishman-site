@@ -41,6 +41,37 @@ export const TAUX = 0.20;
 const DEBUT = Date.UTC(2026, 10, 30, 23, 0, 0);  // 1er déc. 00h00
 const FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59
 
+/* LES FÊTES : −25 % DU 16 AU 25 DÉCEMBRE, PUIS RETOUR À −20 %.
+ *
+ * Décision de Dilhan du 16/12/2026 (21 h 28) : « On part sur moins 25 % »
+ * pour les fêtes, campagne poussée jusqu'au 25 décembre.
+ *
+ * Même opération, palier plus fort : le prix de référence reste le prix
+ * plein (exception des réductions qui AUGMENTENT par paliers, sur moins de
+ * 30 jours — voir le coffre, site/operations-commerciales.md, piège 5).
+ * Le 26 à 00 h 00 on revient à −20 % jusqu'au 31 : une remise qui baisse
+ * ne crée pas de nouvelle référence.
+ *
+ * Marge vérifiée le 16/12 sur les 120 références hors coffrets : prix
+ * remisé HT / prix d'achat distributeur, médiane ×2,56, minimum ×1,32.
+ * Une seule passe sous le tarif salon : les spatules, déjà sous lui à
+ * −20 % (décision « spatules comprises » du 27/11). */
+export const TAUX_FETES = 0.25;
+export const FETES_DEBUT = Date.UTC(2026, 11, 16, 21, 0, 0);  // 16 déc. 22h00
+export const FETES_FIN   = Date.UTC(2026, 11, 25, 23, 0, 0);  // 25 déc. 23h59'59
+
+/** Le taux en vigueur à cet instant (0,25 pendant les fêtes, 0,20 sinon). */
+export function tauxA(maintenant) {
+  const t = Number(maintenant || Date.now());
+  return (t >= FETES_DEBUT && t < FETES_FIN) ? TAUX_FETES : TAUX;
+}
+
+/** Vrai pendant le palier des fêtes : la mention de la fiche en dépend. */
+export function fetesActives(maintenant) {
+  const t = Number(maintenant || Date.now());
+  return remiseActive(t) && t >= FETES_DEBUT && t < FETES_FIN;
+}
+
 /* TOUT LE CATALOGUE, ET C'EST UNE DÉCISION, PAS UNE DÉDUCTION.
  *
  * Le Black Friday énumérait ses vingt références par code-barres, pour
@@ -76,10 +107,10 @@ export function estEligible() { return true; }
  */
 const PRIX_ARRETES = { 3500: 30 };
 
-export function prixRemise(ttc) {
+export function prixRemise(ttc, maintenant) {
   const arrete = PRIX_ARRETES[Math.round(Number(ttc) * 100)];
   if (arrete !== undefined) return arrete;
-  const brut = Number(ttc) * (1 - TAUX);
+  const brut = Number(ttc) * (1 - tauxA(maintenant));
   return Math.floor(Math.round(brut * 10000) / 100) / 100;
 }
 
@@ -126,7 +157,7 @@ export function appliquer(produits, maintenant) {
     if (!p || p.ttc_plein !== undefined) return p;
     const plein = Number(p.ttc);
     if (!(plein > 0)) return p;
-    const remise = prixRemise(plein);
+    const remise = prixRemise(plein, maintenant);
     if (!(remise > 0) || remise >= plein) return p;
     return { ...p, ttc: remise, ttc_plein: plein, promo: (plein - remise) / plein };
   });
@@ -140,7 +171,8 @@ export function etatPromo(maintenant) {
     active: ACTIVE,
     habillage: habillageActif(t),
     remise: remiseActive(t),
-    taux: TAUX,
+    taux: tauxA(t),
+    fetes: { taux: TAUX_FETES, debut: new Date(FETES_DEBUT).toISOString(), fin: new Date(FETES_FIN).toISOString() },
     eligibles: "tout le catalogue",
     prix_arretes: { "35.00": 30 },
     debut: new Date(DEBUT).toISOString(),

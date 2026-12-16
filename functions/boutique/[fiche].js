@@ -16,7 +16,7 @@ import { parSlug, catalogue, echapper, euros, origine } from "../_boutique.js";
 import { ENTETES_SECURITE, CSP_PAGE } from "../_commun.js";
 import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
-import { remiseActive as decembreActif } from "../_promo_decembre.js";
+import { remiseActive as decembreActif, fetesActives } from "../_promo_decembre.js";
 import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
@@ -30,7 +30,15 @@ import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
  * Cette fonction ne choisit que le mot. Hors opération, le bloc n'est pas
  * rendu du tout, puisqu'il n'y a pas de `ttc_plein`. */
 function operationEnCours() {
+  if (fetesActives()) return "Offre des fêtes";
   return decembreActif() ? "Offre de décembre" : "Black Friday";
+}
+
+/* La date de fin suit le palier : −25 % s'arrête le 25 (on revient ensuite
+   à −20 % jusqu'au 31). Annoncer « jusqu'au 31 » sous un −25 % serait faux. */
+function finOperation() {
+  if (fetesActives()) return "jusqu'au 25 décembre";
+  return decembreActif() ? "jusqu'au 31 décembre" : "jusqu'au 30 novembre";
 }
 
 const DESCRIPTION_MAX = 155;
@@ -541,9 +549,7 @@ function page(p, base, indexable, autres, enStock, usine) {
         ? `<s class="prix-plein">${euros(p.ttc_plein)}</s> <span class="prix-promo">${euros(p.ttc)}</span>`
         : euros(p.ttc)}</div>
       <div class="fiche-prix-note">${p.ttc_plein
-        ? `${operationEnCours()} · −${Math.round(p.promo * 100)} % ${
-            decembreActif() ? "jusqu'au 31 décembre" : "jusqu'au 30 novembre"
-          } · prix de référence ${euros(p.ttc_plein)}`
+        ? `${operationEnCours()} · −${Math.round(p.promo * 100)} % ${finOperation()} · prix de référence ${euros(p.ttc_plein)}`
         : "Prix particulier, TVA comprise"}</div>
     </div>
 
@@ -640,7 +646,7 @@ ${pied()}
 })();
 </script>
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-decembre.js?v=418"></script>
+<script src="/assets/js/promo-decembre.js?v=419"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>
 <script>

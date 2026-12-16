@@ -32,6 +32,21 @@
   var DEBUT = Date.UTC(2026, 10, 30, 23, 0, 0);  // 1er déc. 00h00
   var FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59
 
+  /* Les fêtes : −25 % du 16 déc. 22 h au 25 déc. 23 h 59, puis −20 %.
+     Miroir exact de TAUX_FETES / FETES_DEBUT / FETES_FIN côté serveur. */
+  var TAUX_FETES = 0.25;
+  var FETES_DEBUT = Date.UTC(2026, 11, 16, 21, 0, 0);  // 16 déc. 22h00
+  var FETES_FIN   = Date.UTC(2026, 11, 25, 23, 0, 0);  // 25 déc. 23h59'59
+
+  function tauxA(t) {
+    t = Number(t || Date.now());
+    return (t >= FETES_DEBUT && t < FETES_FIN) ? TAUX_FETES : TAUX;
+  }
+  function fetes(t) {
+    t = Number(t || Date.now());
+    return remiseActive(t) && t >= FETES_DEBUT && t < FETES_FIN;
+  }
+
   /* Toute la boutique est éligible — décision de NBD du 27 novembre 2026.
      Pas de liste d'EAN ici, contrairement au Black Friday : une référence
      ajoutée en décembre doit être remisée comme les autres, sinon la
@@ -43,10 +58,10 @@
      générale, −20 % au centime inférieur. */
   var PRIX_ARRETES = { 3500: 30 };
 
-  function prixRemise(ttc) {
+  function prixRemise(ttc, t) {
     var arrete = PRIX_ARRETES[Math.round(Number(ttc) * 100)];
     if (arrete !== undefined) return arrete;
-    var brut = Number(ttc) * (1 - TAUX);
+    var brut = Number(ttc) * (1 - tauxA(t));
     return Math.floor(Math.round(brut * 10000) / 100) / 100;
   }
 
@@ -71,7 +86,7 @@
       var p = produits[i];
       if (!p || p.ttc_plein !== undefined || !(Number(p.ttc) > 0)) { out.push(p); continue; }
       var plein = Number(p.ttc);
-      var remise = prixRemise(plein);
+      var remise = prixRemise(plein, t);
       if (!(remise > 0) || remise >= plein) { out.push(p); continue; }
       var copie = {};
       for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) copie[k] = p[k];
@@ -96,16 +111,42 @@
    * ce mois-ci. Ils sont partis à 64 pièces en novembre sans aucune
    * publicité, et à 30 € ronds ils sont le cadeau tout fait de décembre.
    */
-  var CIBLE = "/boutique/famille/coffrets/";
-  var DATES = "Du 1er au 31 décembre 2026";
-  var LIBELLE = "sur toute la boutique Nishman";
+  /* Les coffrets sont indisponibles depuis le 15/12 : le bouton mène à la
+     boutique entière, plus à leur page. */
+  var NL = false;
+  try { NL = /^nl/i.test(navigator.language || "") || /[?&]lang=nl\b/.test(location.search); } catch (e) { /* fr */ }
+
+  function textes() {
+    var f = fetes();
+    if (NL) return {
+      titre: f ? 'Aanbod voor de <span class="bf-or">feestdagen</span>' : 'Aanbod van <span class="bf-or">december</span>',
+      taux: f ? "−25" : "−20",
+      sous: "op de hele Nishman-shop",
+      dates: f ? "Tot en met 25 december 2026" : "Tot en met 31 december 2026",
+      bouton: "Ontdek de shop",
+      livraison: f ? "Besteld vóór 20/12 in België en Luxemburg, vóór 18/12 in Frankrijk: ontvangen vóór 25/12" : "Gratis levering vanaf € 29,90",
+      ticker: f ? "FEESTDAGEN   −25 % OP DE HELE SHOP   " : "DECEMBER   −20 % OP DE HELE SHOP   ",
+      aria: "Aanbod"
+    };
+    return {
+      titre: f ? 'Offre des <span class="bf-or">Fêtes</span>' : 'Offre de <span class="bf-or">Décembre</span>',
+      taux: f ? "−25" : "−20",
+      sous: "sur toute la boutique Nishman",
+      dates: f ? "Jusqu'au 25 décembre 2026" : "Jusqu'au 31 décembre 2026",
+      bouton: f ? "J'en profite" : "Voir la boutique",
+      livraison: f ? "Reçu avant le 25/12 : commandez avant le 20/12 en Belgique et au Luxembourg, avant le 18/12 en France · livraison offerte dès 29,90 €" : "Toute la gamme · Livraison offerte dès 29,90 €",
+      ticker: f ? "LES FÊTES   −25 % SUR TOUT LE SITE   " : "DÉCEMBRE   −20 % SUR TOUT LE SITE   ",
+      aria: f ? "Offre des fêtes" : "Offre de décembre"
+    };
+  }
+  var CIBLE = "/boutique/";
 
   if (habillageActif()) {
     try { document.documentElement.setAttribute("data-dec", "1"); } catch (e) { /* sans importance */ }
   }
 
   function ticker(classe) {
-    var t = "DÉCEMBRE   −20 % SUR TOUT LE SITE   ";
+    var t = textes().ticker;
     return '<div class="bf-ticker ' + classe + '" aria-hidden="true">' +
       new Array(7).join(t) + "</div>";
   }
@@ -116,17 +157,18 @@
   function dejaPose(selecteur) { return !!document.querySelector(selecteur); }
 
   function banniere() {
+    var x = textes();
     var s = document.createElement("section");
     s.className = "bf-banniere";
-    s.setAttribute("aria-label", "Offre de décembre");
+    s.setAttribute("aria-label", x.aria);
     s.innerHTML =
       ticker("bf-ticker-haut") +
-      '<h2>Offre de <span class="bf-or">Décembre</span></h2>' +
-      '<div class="bf-taux">−20<sup>%</sup></div>' +
-      '<p class="bf-sous">' + LIBELLE + "</p>" +
-      '<p class="bf-dates">' + DATES + "</p>" +
-      '<a class="bf-bouton" href="' + CIBLE + '">Les coffrets à 30 €</a>' +
-      '<p class="bf-livraison">Toute la gamme · Livraison offerte dès 29,90 €</p>' +
+      '<h2>' + x.titre + '</h2>' +
+      '<div class="bf-taux">' + x.taux + '<sup>%</sup></div>' +
+      '<p class="bf-sous">' + x.sous + "</p>" +
+      '<p class="bf-dates">' + x.dates + "</p>" +
+      '<a class="bf-bouton" href="' + CIBLE + '">' + x.bouton + '</a>' +
+      '<p class="bf-livraison">' + x.livraison + '</p>' +
       ticker("bf-ticker-bas");
     return s;
   }
@@ -137,7 +179,7 @@
    *
    * Le stockage peut être refusé (navigation privée, cookies bloqués) :
    * dans ce cas on n'affiche rien plutôt qu'à chaque page. */
-  var CLE = "dec2026-vu";
+  var CLE = fetes() ? "fetes2026-vu" : "dec2026-vu";
   var REPOS = 24 * 60 * 60 * 1000;
 
   function dejaVu() {
@@ -152,20 +194,22 @@
   }
 
   function popup() {
+    var x = textes();
     var d = document.createElement("div");
     d.className = "bf-pop";
     d.setAttribute("role", "dialog");
     d.setAttribute("aria-modal", "true");
-    d.setAttribute("aria-label", "Offre de décembre");
+    d.setAttribute("aria-label", x.aria);
     d.innerHTML =
       '<div class="bf-pop-carte">' +
         ticker("bf-ticker-haut") +
         '<button class="bf-pop-fermer" type="button" aria-label="Fermer">×</button>' +
-        '<h2>Offre de <span class="bf-or">Décembre</span></h2>' +
-        '<div class="bf-taux">−20<sup>%</sup></div>' +
-        '<p class="bf-sous">' + LIBELLE + "</p>" +
-        '<p class="bf-dates">' + DATES + "</p>" +
-        '<a class="bf-bouton" href="' + CIBLE + '">Les coffrets à 30 €</a>' +
+        '<h2>' + x.titre + '</h2>' +
+        '<div class="bf-taux">' + x.taux + '<sup>%</sup></div>' +
+        '<p class="bf-sous">' + x.sous + "</p>" +
+        '<p class="bf-dates">' + x.dates + "</p>" +
+        '<p class="bf-livraison">' + x.livraison + '</p>' +
+        '<a class="bf-bouton" href="' + CIBLE + '">' + x.bouton + '</a>' +
       "</div>";
 
     function fermer() { noterVu(); if (d.parentNode) d.parentNode.removeChild(d); }
@@ -200,6 +244,8 @@
   w.PROMO_DECEMBRE = {
     ACTIVE: ACTIVE,
     TAUX: TAUX,
+    tauxA: tauxA,
+    fetes: fetes,
     habillageActif: habillageActif,
     remiseActive: remiseActive,
     estEligible: estEligible,
