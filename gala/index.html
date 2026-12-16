@@ -121,7 +121,7 @@
       importateur:"officiële NISHMAN-invoerder België · Frankrijk · Luxemburg",vie:"Privacy"}
   };
   var q=new URLSearchParams(location.search), nav=(navigator.language||"fr").slice(0,2);
-  var langue=q.get("lang")||(T[nav]?nav:"fr"); if(!T[langue]) langue="fr";
+  var langue=q.get("lang")||(T[nav]?nav:"en"); if(!T[langue]) langue="en"; // un visiteur allemand (pub DE) lit l'anglais plutôt que le français
   var campagne=q.get("c")||"";
   function appliquer(){
     var t=T[langue]; document.documentElement.lang=langue;
