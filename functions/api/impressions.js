@@ -150,7 +150,13 @@ async function lireGet({ request, env, waitUntil }) {
       if (!res[k]) res[k] = { client: p.name, telephone: p.phone || "", email: p.email || "", ville: p.city || "", cp: p.zip || "", tva: p.vat || "", derniere: c.date_order, commandes: 0, total_ht: 0, derniere_ref: c.name };
       res[k].commandes++; res[k].total_ht += Number(c.amount_untaxed || 0);
     }
-    return json({ pays: paysDe, clients: Object.values(res) });
+    const sortie = { pays: paysDe, clients: Object.values(res) };
+    if (u.searchParams.get("stocker") && env.DB) {
+      // Copie lisible par Claude via l'API D1 (la page tronque les gros résultats).
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS exports (cle TEXT PRIMARY KEY, valeur TEXT, le TEXT)").run();
+      await env.DB.prepare("INSERT OR REPLACE INTO exports (cle, valeur, le) VALUES (?, ?, ?)").bind("clients-" + paysDe, JSON.stringify(sortie), new Date().toISOString()).run();
+    }
+    return json(sortie);
   }
   const vsDe = String(u.searchParams.get("vers-showroom") || "").trim();
   if (/^S\d{4,}$/.test(vsDe)) {
