@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>NISHMAN — commander, tarifs pro et contact</title>
+<title>NISHMAN — catalogues, gala du 23 janvier et contact</title>
 <meta name="description" content="Tous les liens NISHMAN au même endroit : commander en ligne, tarifs professionnels pour les salons et barbiers, et nous joindre. Importateur officiel Belgique, France, Luxembourg." />
 <link rel="canonical" href="https://nishman.be/liens/" />
 <meta property="og:type" content="website" />
@@ -83,6 +83,16 @@
   .porte-pro:hover{background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.44)}
   .porte-pro .pour{color:var(--doux)}
 
+  .porte-gala{
+    background:#0c0c0d; color:var(--blanc);
+    border:1px solid var(--or); box-shadow:0 0 0 1px rgba(237,155,36,.18) inset;
+  }
+  .porte-gala:hover{background:#141416}
+  .porte-gala .quand{display:block; font-family:var(--titre); font-size:11px; font-weight:700;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--or); margin-bottom:7px}
+  .porte-gala .quoi{font-style:italic; font-weight:900; text-transform:uppercase; letter-spacing:-.005em}
+  .porte-gala .pour{color:var(--doux)}
+
   .filet{
     display:flex; align-items:center; gap:14px;
     margin:0 0 18px; color:var(--pale);
@@ -126,12 +136,19 @@
          cours de visite et compterait des pages sans compter de visite.
          Qui passe par quelle porte est déjà compté à part. -->
     <nav class="portes" aria-label="Choisir son espace">
+      <!-- Le gala du 23 janvier passe en premier tant que les inscriptions sont
+           ouvertes ; il disparaît de lui-même après le 22/01 (script plus bas). -->
+      <a class="porte porte-gala" href="/gala/" id="porte-gala">
+        <span class="quand">Samedi 23 &amp; dimanche 24 janvier 2027</span>
+        <span class="quoi">Réservation gala · Josh Lamonaca</span>
+        <span class="pour">Soirée de gala, séminaire et Look &amp; Learn VIP · places nominatives et limitées</span>
+      </a>
       <a class="porte porte-client" href="/boutique/">
-        <span class="quoi">Commander en ligne</span>
-        <span class="pour">Pour vous · livraison offerte dès 29,90 € · expédition sous 2 jours ouvrables</span>
+        <span class="quoi">Catalogue particuliers</span>
+        <span class="pour">Commander pour vous · livraison offerte dès 29,90 € · expédition sous 2 jours ouvrables</span>
       </a>
       <a class="porte porte-pro" href="/produits/">
-        <span class="quoi">Tarifs professionnels</span>
+        <span class="quoi">Catalogue professionnels</span>
         <span class="pour">Salons &amp; barbiers · prix au carton, commande en ligne</span>
       </a>
     </nav>
@@ -173,5 +190,9 @@
   </main>
 <script src="/assets/js/mesure.js?v=436" defer></script>
 <script src="/assets/js/consentement.js?v=395" defer></script>
+<script>
+  // Fin des inscriptions au gala : le bouton s'efface tout seul.
+  try{ if(Date.now()>Date.parse("2027-01-22T23:59:00+01:00")){ var g=document.getElementById("porte-gala"); if(g) g.remove(); } }catch(e){}
+</script>
 </body>
 </html>
