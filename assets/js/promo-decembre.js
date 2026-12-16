@@ -116,6 +116,27 @@
   var NL = false;
   try { NL = /^nl/i.test(navigator.language || "") || /[?&]lang=nl\b/.test(location.search); } catch (e) { /* fr */ }
 
+  /* LES DATES LIMITES POUR RECEVOIR AVANT LE 25, MESURÉES ET NON SUPPOSÉES.
+     Délais Sendcloud du 15/11 au 16/12/2026, départ de Belgique : France
+     ~89-91 h (DPD, Mondial Relay), Belgique 42 h (bpost) à 64 h (Mondial
+     Relay), Luxembourg 42 h. Avec un dépôt le jour ouvrable suivant la
+     commande : Belgique et Luxembourg jusqu'au dimanche 20/12, France
+     jusqu'au jeudi 17/12. Une date passée disparaît d'elle-même : on
+     n'affiche jamais une promesse qu'on ne peut plus tenir. */
+  var LIM_FR = Date.UTC(2026, 11, 17, 23, 0, 0);  // fin du jeu. 17/12
+  var LIM_BE = Date.UTC(2026, 11, 20, 23, 0, 0);  // fin du dim. 20/12
+  function livraisonFr() {
+    var t = Date.now();
+    if (t < LIM_FR) return "Reçu avant le 25/12 : commandez avant le 20/12 en Belgique et au Luxembourg, avant le 17/12 en France · livraison offerte dès 29,90 €";
+    if (t < LIM_BE) return "Reçu avant le 25/12 en Belgique et au Luxembourg pour toute commande avant le 20/12 · livraison offerte dès 29,90 €";
+    return "Expédié sous 48 h · livraison offerte dès 29,90 €";
+  }
+  function livraisonNl() {
+    var t = Date.now();
+    if (t < LIM_BE) return "Besteld vóór 20/12 in België of Luxemburg? Ontvangen vóór 25/12 · gratis levering vanaf € 29,90";
+    return "Verzonden binnen 48 uur · gratis levering vanaf € 29,90";
+  }
+
   function textes() {
     var f = fetes();
     if (NL) return {
@@ -124,7 +145,7 @@
       sous: "op de hele Nishman-shop",
       dates: f ? "Tot en met 25 december 2026" : "Tot en met 31 december 2026",
       bouton: "Ontdek de shop",
-      livraison: f ? "Besteld vóór 20/12 in België en Luxemburg, vóór 18/12 in Frankrijk: ontvangen vóór 25/12" : "Gratis levering vanaf € 29,90",
+      livraison: f ? livraisonNl() : "Gratis levering vanaf € 29,90",
       ticker: f ? "FEESTDAGEN   −25 % OP DE HELE SHOP   " : "DECEMBER   −20 % OP DE HELE SHOP   ",
       aria: "Aanbod"
     };
@@ -134,7 +155,7 @@
       sous: "sur toute la boutique Nishman",
       dates: f ? "Jusqu'au 25 décembre 2026" : "Jusqu'au 31 décembre 2026",
       bouton: f ? "J'en profite" : "Voir la boutique",
-      livraison: f ? "Reçu avant le 25/12 : commandez avant le 20/12 en Belgique et au Luxembourg, avant le 18/12 en France · livraison offerte dès 29,90 €" : "Toute la gamme · Livraison offerte dès 29,90 €",
+      livraison: f ? livraisonFr() : "Toute la gamme · Livraison offerte dès 29,90 €",
       ticker: f ? "LES FÊTES   −25 % SUR TOUT LE SITE   " : "DÉCEMBRE   −20 % SUR TOUT LE SITE   ",
       aria: f ? "Offre des fêtes" : "Offre de décembre"
     };

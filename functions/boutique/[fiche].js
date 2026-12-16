@@ -646,7 +646,7 @@ ${pied()}
 })();
 </script>
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-decembre.js?v=419"></script>
+<script src="/assets/js/promo-decembre.js?v=420"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>
 <script>
