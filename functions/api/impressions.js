@@ -128,6 +128,30 @@ async function lireGet({ request, env, waitUntil }) {
       ["id", "default_code", "barcode", "name", "active"]], { limit: 2000 });
     return json({ produits: p });
   }
+  const paysDe = String(u.searchParams.get("clients-pays") || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(paysDe)) {
+    // Clients qui ont commandé (commandes confirmées), par pays, avec téléphone et
+    // dernière commande (16/12 : « les numéros des Français qui ont commandé »).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const cmd = await appel(env, "sale.order", "search_read", [[["state", "=", "sale"]], ["name", "partner_id", "partner_shipping_id", "date_order", "amount_untaxed"]], { limit: 5000, order: "date_order desc" });
+    const pids = [...new Set(cmd.map((c) => c.partner_id && c.partner_id[0]).filter(Boolean))];
+    const champs = ["name", "phone", "email", "city", "zip", "country_id", "commercial_partner_id", "vat"];
+    let parts = [];
+    for (let i = 0; i < pids.length; i += 200) parts = parts.concat(await appel(env, "res.partner", "read", [pids.slice(i, i + 200), champs], {}));
+    const par = {}; for (const p of parts) par[p.id] = p;
+    const res = {};
+    for (const c of cmd) {
+      const p = par[c.partner_id && c.partner_id[0]]; if (!p) continue;
+      const pays = p.country_id ? p.country_id[1] : "";
+      const code = { France: "FR", Belgium: "BE", Belgique: "BE", Luxembourg: "LU" }[pays] || pays;
+      if (code !== paysDe) continue;
+      const k = p.id;
+      if (!res[k]) res[k] = { client: p.name, telephone: p.phone || "", email: p.email || "", ville: p.city || "", cp: p.zip || "", tva: p.vat || "", derniere: c.date_order, commandes: 0, total_ht: 0, derniere_ref: c.name };
+      res[k].commandes++; res[k].total_ht += Number(c.amount_untaxed || 0);
+    }
+    return json({ pays: paysDe, clients: Object.values(res) });
+  }
   const vsDe = String(u.searchParams.get("vers-showroom") || "").trim();
   if (/^S\d{4,}$/.test(vsDe)) {
     // Transfert interne WH/Stock → WH/PRESENTATION à partir des lignes d'un devis,
