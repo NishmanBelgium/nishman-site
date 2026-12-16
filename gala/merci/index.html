@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NISHMAN — Gala du 23 janvier</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;1,900&family=Manrope:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  body{margin:0;background:#101010;color:#fff;font-family:"Manrope",-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+  .b{max-width:520px;text-align:center}
+  img{width:140px;margin-bottom:34px}
+  h1{font:italic 900 clamp(34px,8vw,52px)/.92 "Archivo",sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:0}
+  hr{width:60px;height:3px;background:#ED9B24;border:0;margin:22px auto}
+  p{font-size:17px;line-height:1.55;color:#dcdce0}
+  a.btn{display:inline-block;margin-top:18px;padding:14px 20px;border:1.5px solid #fff;color:#fff;text-decoration:none;border-radius:12px;font:700 14px "Archivo",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="b">
+  <img src="/assets/img/logo-3-pays-blanc.png" alt="NISHMAN" />
+  <h1 id="t"></h1><hr />
+  <p id="p"></p>
+  <a class="btn" id="retour" href="/gala/"></a>
+</div>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), r=q.get("r")||"", l=q.get("lang")||"fr";
+  var T={fr:{ok:["Place réservée","Merci ! Votre paiement est reçu et votre place est réservée. La confirmation arrive par e-mail."],att:["Paiement en cours","Nous attendons la confirmation de votre banque. Cette page se met à jour toute seule."],ko:["Paiement non abouti","Le paiement n'a pas été finalisé. Rien ne vous a été débité : vous pouvez réessayer."],ret:"Retour à la page du gala"},
+         en:{ok:["Place booked","Thank you! Your payment has been received and your place is booked. The confirmation is on its way by email."],att:["Payment in progress","We are waiting for your bank's confirmation. This page updates by itself."],ko:["Payment not completed","The payment was not completed. You have not been charged: you can try again."],ret:"Back to the gala page"},
+         nl:{ok:["Plaats gereserveerd","Bedankt! Uw betaling is ontvangen en uw plaats is gereserveerd. De bevestiging volgt per e-mail."],att:["Betaling bezig","We wachten op de bevestiging van uw bank. Deze pagina werkt zichzelf bij."],ko:["Betaling niet voltooid","De betaling werd niet voltooid. Er is niets afgeschreven: u kunt het opnieuw proberen."],ret:"Terug naar de gala-pagina"}};
+  var t=T[l]||T.fr; document.documentElement.lang=l;
+  document.getElementById("retour").textContent=t.ret; document.getElementById("retour").href="/gala/?lang="+l+(r?"&r="+encodeURIComponent(r):"");
+  function montrer(k){ document.getElementById("t").textContent=t[k][0]; document.getElementById("p").textContent=t[k][1]; }
+  var essais=0;
+  function voir(){
+    fetch("/api/gala?r="+encodeURIComponent(r)).then(function(x){return x.json();}).then(function(j){
+      var s=j.inscription&&j.inscription.statut;
+      if(s==="reserve") return montrer("ok");
+      if(s==="paiement" && essais++<20){ montrer("att"); return setTimeout(voir,3000); }
+      montrer(s==="paiement"?"att":"ko");
+    }).catch(function(){ montrer("att"); });
+  }
+  montrer("att"); voir();
+})();
+</script>
+</body>
+</html>

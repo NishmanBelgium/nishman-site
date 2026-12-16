@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NISHMAN — Gala du 23 janvier 2027 · Josh Lamonaca</title>
+<meta name="description" content="Gala NISHMAN le samedi 23 janvier 2027 avec le séminaire de Josh Lamonaca, et Look & Learn VIP le dimanche 24 janvier. Inscriptions et réservations." />
+<meta property="og:title" content="NISHMAN — Gala du 23 janvier 2027" />
+<meta property="og:description" content="Soirée de gala et séminaire de Josh Lamonaca, puis Look & Learn VIP le 24 janvier. Places limitées." />
+<meta property="og:image" content="https://nishman.be/assets/img/share.png" />
+<meta property="og:url" content="https://nishman.be/gala/" />
+<meta name="theme-color" content="#101010" />
+<meta name="robots" content="noindex" /><!-- retiré à la validation de Dilhan -->
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,900;1,900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
+<style>
+  :root{--noir:#101010;--charbon:#18181b;--ligne:#2b2b30;--or:#ED9B24;--blanc:#fff;--doux:#a5a5ab;--pale:#6e6e74;
+    --titre:"Archivo",-apple-system,"Segoe UI",sans-serif;--texte:"Manrope",-apple-system,"Segoe UI",sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--noir);color:var(--blanc);font-family:var(--texte);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .barre{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;max-width:1080px;margin:0 auto}
+  .barre img{width:118px;height:auto;display:block}
+  .langues{display:flex;gap:6px}
+  .langues button{font:600 12px var(--titre);letter-spacing:.14em;background:none;color:var(--doux);border:1px solid var(--ligne);border-radius:999px;padding:7px 11px;cursor:pointer}
+  .langues button.actif{color:var(--noir);background:var(--blanc);border-color:var(--blanc)}
+  .haut{max-width:1080px;margin:0 auto;padding:46px 22px 34px}
+  .surtitre{font:700 13px var(--titre);letter-spacing:.24em;text-transform:uppercase;color:var(--doux);margin:0 0 18px}
+  h1{font:italic 900 clamp(46px,9vw,104px)/.88 var(--titre);text-transform:uppercase;letter-spacing:-.035em;margin:0}
+  .filet{width:70px;height:3px;background:var(--or);margin:26px 0 22px;border:0}
+  .chapo{font-size:18px;line-height:1.55;color:#dcdce0;max-width:640px;margin:0}
+  .dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:34px}
+  .date{border:1px solid var(--ligne);background:var(--charbon);border-radius:16px;padding:18px 20px}
+  .date b{font:700 12px var(--titre);letter-spacing:.2em;text-transform:uppercase;color:var(--or)}
+  .date p{margin:8px 0 0;font-size:15.5px;line-height:1.5}
+  section{max-width:1080px;margin:0 auto;padding:30px 22px}
+  h2{font:italic 900 clamp(28px,5vw,44px)/.95 var(--titre);text-transform:uppercase;letter-spacing:-.03em;margin:0 0 22px}
+  .formules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .formule{position:relative;text-align:left;border:1.5px solid var(--ligne);background:var(--charbon);border-radius:18px;padding:24px 22px;cursor:pointer;color:var(--blanc);font:inherit}
+  .formule.choisie{border-color:var(--or);box-shadow:0 0 0 1px var(--or) inset}
+  .formule .etiquette{font:700 11.5px var(--titre);letter-spacing:.2em;text-transform:uppercase;color:var(--doux)}
+  .formule .titre{font:italic 900 30px/.95 var(--titre);text-transform:uppercase;letter-spacing:-.02em;margin:10px 0 12px;display:block}
+  .formule .prix{font:900 40px var(--titre);display:block;margin:4px 0 12px}
+  .formule ul{margin:0;padding-left:18px;color:#d3d3d8;line-height:1.6;font-size:15px}
+  .formule .restant{display:block;margin-top:14px;font-size:13px;color:var(--doux)}
+  .formule .rond{position:absolute;top:22px;right:22px;width:22px;height:22px;border-radius:50%;border:2px solid var(--pale)}
+  .formule.choisie .rond{border-color:var(--or);background:radial-gradient(circle,var(--or) 45%,transparent 50%)}
+  form{border:1px solid var(--ligne);background:var(--charbon);border-radius:18px;padding:24px 22px;display:grid;gap:14px;grid-template-columns:1fr 1fr}
+  form .plein{grid-column:1/-1}
+  label{display:block;font:600 12px var(--titre);letter-spacing:.16em;text-transform:uppercase;color:var(--doux);margin-bottom:7px}
+  input{width:100%;font:500 16px var(--texte);color:var(--blanc);background:var(--noir);border:1px solid var(--ligne);border-radius:12px;padding:13px 14px}
+  input:focus{outline:none;border-color:var(--or)}
+  .boutons{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+  .bouton{font:700 14.5px var(--titre);letter-spacing:.08em;text-transform:uppercase;border-radius:12px;padding:16px 20px;cursor:pointer;border:1.5px solid var(--blanc)}
+  .bouton.principal{background:var(--blanc);color:var(--noir)}
+  .bouton.second{background:none;color:var(--blanc)}
+  .bouton:disabled{opacity:.45;cursor:default}
+  .aide{font-size:13px;color:var(--doux);line-height:1.5;margin:0}
+  .message{display:none;border-radius:14px;padding:18px 20px;font-size:15.5px;line-height:1.5;margin-top:14px}
+  .message.ok{display:block;background:#13241a;border:1px solid #2d5a3d}
+  .message.ko{display:block;background:#2a1515;border:1px solid #5a2d2d}
+  footer{max-width:1080px;margin:0 auto;padding:26px 22px 40px;color:var(--pale);font-size:12.5px;border-top:1px solid var(--ligne)}
+  @media (max-width:640px){form{grid-template-columns:1fr}.haut{padding-top:26px}}
+</style>
+</head>
+<body>
+<div class="barre">
+  <a href="/"><img src="/assets/img/logo-3-pays-blanc.png" alt="NISHMAN" width="1200" height="858" /></a>
+  <div class="langues" role="group" aria-label="Langue">
+    <button type="button" data-l="fr">FR</button><button type="button" data-l="en">EN</button><button type="button" data-l="nl">NL</button>
+  </div>
+</div>
+
+<header class="haut">
+  <p class="surtitre" data-t="surtitre"></p>
+  <h1 data-t="titre"></h1>
+  <hr class="filet" />
+  <p class="chapo" data-t="chapo"></p>
+  <div class="dates">
+    <div class="date"><b data-t="d1t"></b><p data-t="d1"></p></div>
+    <div class="date"><b data-t="d2t"></b><p data-t="d2"></p></div>
+    <div class="date"><b data-t="lieut"></b><p>Showroom NISHMAN<br>Avenue Léopold III 21, 7134 Binche</p></div>
+  </div>
+</header>
+
+<section>
+  <h2 data-t="choix"></h2>
+  <div class="formules">
+    <button type="button" class="formule" data-f="gala">
+      <span class="rond"></span>
+      <span class="etiquette" data-t="galaEt"></span>
+      <span class="titre" data-t="galaTi"></span>
+      <span class="prix">80 €</span>
+      <ul><li data-t="galaL1"></li><li data-t="galaL2"></li></ul>
+      <span class="restant" id="restGala"></span>
+    </button>
+    <button type="button" class="formule" data-f="pack">
+      <span class="rond"></span>
+      <span class="etiquette" data-t="packEt"></span>
+      <span class="titre" data-t="packTi"></span>
+      <span class="prix">400 €</span>
+      <ul><li data-t="packL1"></li><li data-t="packL2"></li><li data-t="packL3"></li></ul>
+      <span class="restant" id="restPack"></span>
+    </button>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="vosInfos"></h2>
+  <form id="f" novalidate>
+    <div><label for="prenom" data-t="prenom"></label><input id="prenom" autocomplete="given-name" required maxlength="60" /></div>
+    <div><label for="nom" data-t="nom"></label><input id="nom" autocomplete="family-name" required maxlength="80" /></div>
+    <div><label for="email" data-t="email"></label><input id="email" type="email" autocomplete="email" required maxlength="160" /></div>
+    <div><label for="telephone" data-t="tel"></label><input id="telephone" type="tel" autocomplete="tel" required maxlength="30" /></div>
+    <div><label for="salon" data-t="salon"></label><input id="salon" autocomplete="organization" maxlength="120" /></div>
+    <div><label for="ville" data-t="ville"></label><input id="ville" autocomplete="address-level2" maxlength="80" /></div>
+    <div class="plein boutons">
+      <button type="button" class="bouton principal" id="reserver" data-t="btnResa"></button>
+      <button type="button" class="bouton second" id="interet" data-t="btnInteret"></button>
+    </div>
+    <p class="plein aide" data-t="aide"></p>
+    <div class="plein message" id="msg" role="status"></div>
+  </form>
+</section>
+
+<footer>
+  NBD Distribution SRL — <span data-t="importateur"></span> · contact@nishman.be ·
+  <a href="/confidentialite/" data-t="vie"></a>
+</footer>
+
+<script>
+(function(){
+  var T = {
+    fr:{surtitre:"NISHMAN · Inauguration du showroom",titre:"Gala<br>du 23 janvier",chapo:"Une soirée de gala autour du séminaire de Josh Lamonaca, puis, le lendemain, un Look & Learn VIP en petit comité. Places limitées.",
+      d1t:"Samedi 23 janvier 2027",d1:"Soirée de gala et séminaire de Josh Lamonaca.",d2t:"Dimanche 24 janvier 2027",d2:"Look & Learn VIP de Josh Lamonaca — 50 places.",lieut:"Lieu",
+      choix:"Votre formule",galaEt:"Formule A",galaTi:"Gala",galaL1:"Soirée de gala du samedi 23 janvier",galaL2:"Séminaire de Josh Lamonaca",
+      packEt:"Pack complet",packTi:"Gala + Look & Learn",packL1:"Soirée de gala et séminaire du 23 janvier",packL2:"Look & Learn VIP de Josh Lamonaca le 24 janvier",packL3:"50 places seulement",
+      vosInfos:"Vos coordonnées",prenom:"Prénom",nom:"Nom",email:"E-mail",tel:"Téléphone",salon:"Salon (facultatif)",ville:"Ville (facultatif)",
+      btnResa:"Je réserve et je paie",btnInteret:"Je suis intéressé(e)",
+      aide:"« Je suis intéressé(e) » : vous recevez tout de suite les informations par e-mail, sans engagement. « Je réserve » : votre place est confirmée dès le paiement en ligne.",
+      restant:function(n){return n>0? n+" places restantes":"Complet — liste d'attente"},choisir:"Choisissez d'abord une formule.",manque:"Remplissez prénom, nom, e-mail et téléphone.",
+      okSansMail:"C'est noté : votre demande est enregistrée. Nous vous envoyons les informations très vite.",okInteret:"C'est noté. Les informations de la soirée viennent de partir à votre adresse e-mail.",okAttente:"Cette formule est complète : vous êtes sur liste d'attente, nous vous écrivons dès qu'une place se libère.",
+      deja:"Vous avez déjà réservé cette formule. À très vite !",erreur:"Une erreur est survenue. Réessayez dans un instant ou écrivez-nous à contact@nishman.be.",redir:"Redirection vers le paiement sécurisé…",
+      importateur:"importateur officiel NISHMAN Belgique · France · Luxembourg",vie:"Vie privée"},
+    en:{surtitre:"NISHMAN · Showroom opening",titre:"Gala<br>on 23 January",chapo:"A gala evening around Josh Lamonaca's seminar, followed the next day by an intimate VIP Look & Learn. Limited places.",
+      d1t:"Saturday 23 January 2027",d1:"Gala evening and Josh Lamonaca seminar.",d2t:"Sunday 24 January 2027",d2:"Josh Lamonaca VIP Look & Learn — 50 places.",lieut:"Venue",
+      choix:"Your option",galaEt:"Option A",galaTi:"Gala",galaL1:"Gala evening on Saturday 23 January",galaL2:"Josh Lamonaca seminar",
+      packEt:"Full pack",packTi:"Gala + Look & Learn",packL1:"Gala evening and seminar on 23 January",packL2:"Josh Lamonaca VIP Look & Learn on 24 January",packL3:"Only 50 places",
+      vosInfos:"Your details",prenom:"First name",nom:"Last name",email:"Email",tel:"Phone",salon:"Salon (optional)",ville:"City (optional)",
+      btnResa:"Book and pay",btnInteret:"I'm interested",
+      aide:"“I'm interested”: you receive the details by email straight away, with no commitment. “Book”: your place is confirmed as soon as you pay online.",
+      restant:function(n){return n>0? n+" places left":"Full — waiting list"},choisir:"Please choose an option first.",manque:"Please fill in first name, last name, email and phone.",
+      okSansMail:"Done: your request is recorded. We will send you the details very shortly.",okInteret:"Done. The details of the evening have just been sent to your email address.",okAttente:"This option is full: you are on the waiting list, we will write to you as soon as a place becomes available.",
+      deja:"You have already booked this option. See you soon!",erreur:"Something went wrong. Please try again in a moment or email contact@nishman.be.",redir:"Redirecting to secure payment…",
+      importateur:"official NISHMAN importer Belgium · France · Luxembourg",vie:"Privacy"},
+    nl:{surtitre:"NISHMAN · Opening van de showroom",titre:"Gala<br>op 23 januari",chapo:"Een gala-avond rond het seminarie van Josh Lamonaca, en de dag erna een VIP Look & Learn in kleine kring. Beperkte plaatsen.",
+      d1t:"Zaterdag 23 januari 2027",d1:"Gala-avond en seminarie van Josh Lamonaca.",d2t:"Zondag 24 januari 2027",d2:"VIP Look & Learn van Josh Lamonaca — 50 plaatsen.",lieut:"Locatie",
+      choix:"Uw formule",galaEt:"Formule A",galaTi:"Gala",galaL1:"Gala-avond op zaterdag 23 januari",galaL2:"Seminarie van Josh Lamonaca",
+      packEt:"Volledig pakket",packTi:"Gala + Look & Learn",packL1:"Gala-avond en seminarie op 23 januari",packL2:"VIP Look & Learn van Josh Lamonaca op 24 januari",packL3:"Slechts 50 plaatsen",
+      vosInfos:"Uw gegevens",prenom:"Voornaam",nom:"Naam",email:"E-mail",tel:"Telefoon",salon:"Salon (optioneel)",ville:"Stad (optioneel)",
+      btnResa:"Reserveren en betalen",btnInteret:"Ik ben geïnteresseerd",
+      aide:"„Ik ben geïnteresseerd”: u ontvangt meteen alle informatie per e-mail, vrijblijvend. „Reserveren”: uw plaats is bevestigd zodra u online betaalt.",
+      restant:function(n){return n>0? n+" plaatsen over":"Volzet — wachtlijst"},choisir:"Kies eerst een formule.",manque:"Vul voornaam, naam, e-mail en telefoon in.",
+      okSansMail:"Genoteerd: uw aanvraag is geregistreerd. We sturen u de informatie zeer binnenkort.",okInteret:"Genoteerd. De informatie over de avond is zopas naar uw e-mailadres verstuurd.",okAttente:"Deze formule is volzet: u staat op de wachtlijst, we laten het u weten zodra er een plaats vrijkomt.",
+      deja:"U heeft deze formule al gereserveerd. Tot binnenkort!",erreur:"Er ging iets mis. Probeer het zo meteen opnieuw of mail naar contact@nishman.be.",redir:"Doorsturen naar de beveiligde betaling…",
+      importateur:"officiële NISHMAN-invoerder België · Frankrijk · Luxemburg",vie:"Privacy"}
+  };
+  var q = new URLSearchParams(location.search);
+  var nav = (navigator.language||"fr").slice(0,2);
+  var langue = q.get("lang") || (T[nav]?nav:"fr"); if(!T[langue]) langue="fr";
+  var jeton = q.get("r") || "", campagne = q.get("c") || "";
+  var formule = q.get("f")==="pack"?"pack":q.get("f")==="gala"?"gala":"";
+  var places = null;
+
+  function appliquer(){
+    var t=T[langue]; document.documentElement.lang=langue;
+    document.querySelectorAll("[data-t]").forEach(function(el){ var v=t[el.getAttribute("data-t")]; if(typeof v==="string") el.innerHTML=v; });
+    document.querySelectorAll(".langues button").forEach(function(b){ b.classList.toggle("actif", b.getAttribute("data-l")===langue); });
+    restants();
+  }
+  function restants(){
+    if(!places) return; var t=T[langue];
+    document.getElementById("restGala").textContent=t.restant(places.soiree.libres);
+    document.getElementById("restPack").textContent=t.restant(Math.min(places.pack.libres, places.soiree.libres));
+  }
+  function choisir(f){ formule=f; document.querySelectorAll(".formule").forEach(function(b){ b.classList.toggle("choisie", b.getAttribute("data-f")===f); }); }
+  document.querySelectorAll(".formule").forEach(function(b){ b.addEventListener("click", function(){ choisir(b.getAttribute("data-f")); }); });
+  document.querySelectorAll(".langues button").forEach(function(b){ b.addEventListener("click", function(){ langue=b.getAttribute("data-l"); appliquer(); }); });
+  if(formule) choisir(formule);
+
+  var msg=document.getElementById("msg");
+  function dire(txt, bien){ msg.className="plein message "+(bien?"ok":"ko"); msg.textContent=txt; }
+  function val(id){ return document.getElementById(id).value.trim(); }
+
+  function envoyer(action){
+    var t=T[langue];
+    if(!formule){ dire(t.choisir,false); return; }
+    var d={prenom:val("prenom"),nom:val("nom"),email:val("email"),telephone:val("telephone"),salon:val("salon"),ville:val("ville"),formule:formule,langue:langue,action:action,r:jeton,c:campagne};
+    if(!d.prenom||!d.nom||!d.email||!d.telephone){ dire(t.manque,false); return; }
+    var bs=document.querySelectorAll(".bouton"); bs.forEach(function(b){b.disabled=true;});
+    fetch("/api/gala",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(d)})
+      .then(function(r){ return r.json().then(function(j){ return {r:r,j:j}; }); })
+      .then(function(x){
+        var j=x.j||{};
+        if(j.jeton) jeton=j.jeton;
+        if(j.paiement){ dire(t.redir,true); location.href=j.paiement; return; }
+        bs.forEach(function(b){b.disabled=false;});
+        if(j.deja){ dire(t.deja,true); return; }
+        if(j.statut==="liste_attente"){ dire(t.okAttente,true); return; }
+        if(j.ok){ dire(j.mail===false?t.okSansMail:t.okInteret,true); return; }
+        dire(j.message||j.erreur||t.erreur,false);
+      })
+      .catch(function(){ bs.forEach(function(b){b.disabled=false;}); dire(t.erreur,false); });
+  }
+  document.getElementById("reserver").addEventListener("click", function(){ envoyer("reserver"); });
+  document.getElementById("interet").addEventListener("click", function(){ envoyer("interet"); });
+
+  fetch("/api/gala"+(jeton?"?r="+encodeURIComponent(jeton):"")).then(function(r){return r.json();}).then(function(j){
+    places=j.places; restants();
+    var i=j.inscription;
+    if(i){ ["prenom","nom","email","telephone","salon","ville"].forEach(function(k){ if(i[k]) document.getElementById(k).value=i[k]; }); if(!formule) choisir(i.formule); if(!q.get("lang")&&i.langue){ langue=i.langue; appliquer(); } }
+    if(j.ouvert===false){ document.querySelectorAll(".bouton").forEach(function(b){b.disabled=true;}); }
+  }).catch(function(){});
+  appliquer();
+})();
+</script>
+<script src="/assets/js/mesure.js?v=436" defer></script>
+<script src="/assets/js/consentement.js?v=395" defer></script>
+</body>
+</html>

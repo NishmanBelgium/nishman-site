@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gala du 23/01 — inscriptions</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<style>
+  body{margin:0;background:#f5f5f4;color:#111;font:15px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+  .w{max-width:1100px;margin:0 auto;padding:20px 16px 50px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sous{color:#666;margin:0 0 18px}
+  .chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+  .c{background:#fff;border:1px solid #e4e4e2;border-radius:12px;padding:12px 14px}
+  .c b{display:block;font-size:24px}
+  .c span{color:#666;font-size:12.5px}
+  .onglets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .onglets button,.btn{border:1px solid #ccc;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font:600 13px inherit}
+  .onglets button.actif{background:#111;color:#fff;border-color:#111}
+  .btn.noir{background:#111;color:#fff;border-color:#111;text-decoration:none;display:inline-block}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e4e4e2;border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #eee;font-size:13.5px;vertical-align:top}
+  th{background:#fafaf9;font-size:12px;color:#555;text-transform:uppercase;letter-spacing:.04em}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .reserve{background:#dcfce7;color:#166534}.interesse{background:#fef3c7;color:#92400e}.paiement{background:#e0e7ff;color:#3730a3}.liste_attente{background:#fee2e2;color:#991b1b}.annule{background:#eee;color:#666}
+  td .gestes button{font-size:12px;padding:4px 9px;margin:2px 2px 0 0}
+  .vide{padding:20px;text-align:center;color:#777}
+  #erreur{display:none;background:#fee2e2;border:1px solid #fca5a5;padding:12px;border-radius:10px;margin-bottom:12px}
+  @media (max-width:700px){.cache{display:none}}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Gala du 23 janvier — inscriptions</h1>
+  <p class="sous">Page publique : <a href="/gala/" target="_blank">nishman.be/gala</a> · <a class="btn noir" href="/api/gala-admin?export=csv">Télécharger pour Excel</a></p>
+  <div id="erreur"></div>
+  <div class="chiffres" id="chiffres"></div>
+  <div class="onglets" id="onglets">
+    <button data-v="reserve" class="actif">Réservés</button>
+    <button data-v="attente">En attente</button>
+    <button data-v="tous">Tous</button>
+  </div>
+  <table><thead><tr><th>Nom</th><th>Formule</th><th>Statut</th><th class="cache">Contact</th><th class="cache">Salon</th><th>Gestes</th></tr></thead><tbody id="liste"></tbody></table>
+</div>
+<script>
+(function(){
+  var LIB={reserve:"Réservé",paiement:"Paiement en cours",interesse:"En attente",liste_attente:"Liste d'attente (complet)",annule:"Annulé"};
+  var vue="reserve", donnees=null;
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function charger(){
+    fetch("/api/gala-admin",{credentials:"same-origin"}).then(function(r){ if(r.status===403) throw new Error("Connectez-vous d'abord avec le compte de NBD sur nishman.be/pro/connexion."); return r.json(); })
+    .then(function(j){ donnees=j; afficher(); })
+    .catch(function(e){ var x=document.getElementById("erreur"); x.style.display="block"; x.textContent=e.message; });
+  }
+  function afficher(){
+    var p=donnees.places, L=donnees.lignes;
+    var n=function(s){return L.filter(function(x){return s.indexOf(x.statut)>=0;}).length;};
+    document.getElementById("chiffres").innerHTML=
+      '<div class="c"><b>'+p.soiree.prises+' / '+p.soiree.max+'</b><span>Places réservées le 23/01</span></div>'+
+      '<div class="c"><b>'+p.pack.prises+' / '+p.pack.max+'</b><span>Packs (Look & Learn 24/01)</span></div>'+
+      '<div class="c"><b>'+n(["interesse","paiement","liste_attente"])+'</b><span>En attente</span></div>'+
+      '<div class="c"><b>'+donnees.encaisse.toFixed(2).replace(".",",")+' €</b><span>Encaissé</span></div>';
+    var rows=L.filter(function(x){ return vue==="tous"||(vue==="reserve"?x.statut==="reserve":["interesse","paiement","liste_attente"].indexOf(x.statut)>=0); });
+    document.getElementById("liste").innerHTML = rows.length ? rows.map(function(x){
+      return "<tr><td><b>"+esc(x.prenom+" "+x.nom)+"</b><br><small>"+esc((x.cree_le||"").slice(0,10))+" · "+esc(x.langue.toUpperCase())+"</small></td>"+
+        "<td>"+(x.formule==="pack"?"Pack 400 €":"Gala 80 €")+"</td>"+
+        '<td><span class="tag '+x.statut+'">'+LIB[x.statut]+"</span>"+(x.statut==="reserve"&&x.montant!=null?"<br><small>"+String(x.montant).replace(".",",")+" €</small>":"")+"</td>"+
+        '<td class="cache"><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a><br><a href="tel:'+esc(x.telephone)+'">'+esc(x.telephone)+"</a></td>"+
+        '<td class="cache">'+esc(x.salon||"")+(x.ville?"<br><small>"+esc(x.ville)+"</small>":"")+"</td>"+
+        '<td class="gestes">'+
+          (x.statut!=="reserve"?'<button class="btn" data-g="reserve" data-id="'+x.id+'">Payé hors ligne</button>':"")+
+          '<button class="btn" data-g="mail" data-id="'+x.id+'">Renvoyer le mail</button>'+
+          (x.statut!=="annule"?'<button class="btn" data-g="annule" data-id="'+x.id+'">Annuler</button>':'<button class="btn" data-g="interesse" data-id="'+x.id+'">Remettre en attente</button>')+
+        "</td></tr>";
+    }).join("") : '<tr><td colspan="6" class="vide">Personne dans cette liste pour l\'instant.</td></tr>';
+  }
+  document.getElementById("onglets").addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; vue=b.getAttribute("data-v"); document.querySelectorAll("#onglets button").forEach(function(x){x.classList.toggle("actif",x===b);}); afficher(); });
+  document.getElementById("liste").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-g]"); if(!b) return;
+    var g=b.getAttribute("data-g"), d={id:Number(b.getAttribute("data-id")),geste:g};
+    if(g==="reserve"){ var m=prompt("Montant reçu (laisser vide = prix de la formule) :",""); if(m===null) return; d.montant=m; }
+    if(g==="annule"&&!confirm("Annuler cette inscription ?")) return;
+    b.disabled=true;
+    fetch("/api/gala-admin",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(d)})
+      .then(function(r){return r.json();}).then(function(j){ if(j&&j.ok===false) alert(j.message||"Échec"); else if(g==="mail") alert("Mail renvoyé."); charger(); })
+      .catch(function(){ alert("Échec, réessayez."); b.disabled=false; });
+  });
+  charger();
+})();
+</script>
+</body>
+</html>
