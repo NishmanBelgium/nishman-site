@@ -23,6 +23,8 @@
    rediriger reviendrait à les supprimer.
    ========================================================================== */
 
+import { campagneOuvre } from "./_acces_prix.js";
+
 const CANONIQUE = "nishman.be";
 
 function aLaisser(hote) {
@@ -44,6 +46,21 @@ export async function onRequest(contexte) {
      * réputation de l'ancienne adresse vers la nouvelle, ce qu'une
      * redirection temporaire ne fait pas. */
     return Response.redirect(url.toString(), 301);
+  }
+
+  /* Une pub salons ne doit jamais faire atterrir sur la page de connexion (Dilhan, 17/12/2026) : le salon qui
+   * tombe sur la pub voit d'abord les prix pro, le compte se crée ensuite depuis le catalogue. Les annonces du
+   * 16/12 pointaient vers /pro/connexion/?creer : on les renvoie sur /produits/ avec la même étiquette, qui ouvre
+   * les prix. Seules les étiquettes « ads-… » qui ouvrent les prix sont concernées ; la connexion normale ne
+   * bouge pas. */
+  const chemin = url.pathname.replace(/\/+$/, "") + "/";
+  const c = url.searchParams.get("c") || "";
+  if (chemin === "/pro/connexion/" && c.toLowerCase().startsWith("ads-") && campagneOuvre(c)) {
+    const cible = new URL("/produits/", url);
+    cible.searchParams.set("c", c);
+    const lang = url.searchParams.get("lang");
+    if (lang) cible.searchParams.set("lang", lang);
+    return Response.redirect(cible.toString(), 302);
   }
 
   return contexte.next();

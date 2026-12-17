@@ -34,7 +34,11 @@ import { identifiantFrancais, sirenCoherent } from "./_registre_fr.js";
 /* « recherche-grossiste » : la campagne Recherche de Google Ads destinée aux
    salons (utm_campaign=recherche-grossiste-pro), ajoutée le 10/12/2026 —
    elle avait été oubliée le 8/12, ses visiteurs tombaient sur le verrou. */
-export const PREFIXES_OUVERTS = ["ads-comptoir", "mail-", "ig-story-pro", "pro-", "recherche-grossiste"];
+/* « ads-pro », « ads-compte », « ads-stock » : les pubs salons lancées le 16/12/2026 au soir (vouvoiement, fêtes,
+   −15 % première commande). Oubliées dans cette liste : leurs visiteurs tombaient sur le verrou ou sur la page de
+   connexion. Repéré par Dilhan le 17/12 sur Instagram. Même règle que le 10/12 : toute nouvelle étiquette de pub
+   salons doit être ajoutée ici AVANT de lancer la pub. */
+export const PREFIXES_OUVERTS = ["ads-comptoir", "ads-pro", "ads-compte", "ads-stock", "mail-", "ig-story-pro", "pro-", "recherche-grossiste"];
 
 export function campagneOuvre(c) {
   const t = String(c || "").toLowerCase().trim();
