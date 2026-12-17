@@ -547,7 +547,7 @@ function noteInterne({ resultat, livraison, tva, cadeau, cadeauPerdu }) {
     ].filter(Boolean).join(", "));
   }
   if (resultat && resultat.retrait) bouts.push("Retrait sur place.");
-  if (resultat && resultat.promo) bouts.push("Code promo " + resultat.promo + " (-10 %).");
+  if (resultat && resultat.promo) bouts.push("Code promo " + resultat.promo + " (-" + Math.round(Number(resultat.promo_taux || 0.10) * 100) + " %).");
   if (tva && tva.statut) {
     bouts.push("Contrôle TVA : " + tva.statut
       + (tva.preuve ? " (n° de consultation " + tva.preuve + ")" : ""));

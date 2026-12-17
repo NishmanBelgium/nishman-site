@@ -18,6 +18,7 @@
 import { json, erreur, compteConnecte, prolongerSiBesoin, texteValide, paysValide } from "../_commun.js";
 import { campagnePropre } from "../_mesure.js";
 import { calculer, plancherPremiere } from "../_calcul.js";
+import { codeUnique, consommer } from "../_codes_uniques.js";
 import { catalogue, tableDePrix } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
 import { rattraperApresVente } from "../_tva_rattrapage.js";
@@ -176,12 +177,14 @@ export async function onRequestPost(ctx) {
     }
   }
 
+  const special = await codeUnique(env, compte, corps.promo);
   const resultat = calculer({
     selection, produits, prix,
     pays: compte.pays, tvaValide: tva.valide,
     mode, promo: corps.promo,
     dejaCommande,
     cadeau: corps.cadeau,
+    codeUnique: special,
   });
   if (!resultat.lignes.length) return erreur("Aucun produit reconnu.", 400, "vide");
   if (!(resultat.total > 0)) return erreur("Le montant à payer est nul.", 400, "montant");
@@ -226,6 +229,9 @@ export async function onRequestPost(ctx) {
    * Et s'il échoue, la commande existe quand même — c'est un confort de
    * préparation, pas une condition de vente. */
   attendre(avertirSiPlusieursColis(env, commande.id));
+
+  // Le code à usage unique est consommé dès que la commande existe dans Odoo.
+  if (special && resultat.promo === special.code) await consommer(env, compte, special.code, commande.nom || ref);
 
   /* LE RATTRAPAGE DE TVA, en arrière-plan lui aussi.
    *

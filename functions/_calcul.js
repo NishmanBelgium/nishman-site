@@ -187,7 +187,7 @@ export function fraisDePort(pays, montant, retrait) {
  * quantité négative est écartée, pas facturée.
  */
 export function calculer({ selection, produits, prix, pays, tvaValide, mode, promo, dejaCommande,
-                           cadeau, maintenant }) {
+                           cadeau, maintenant, codeUnique }) {
   const parEan = new Map();
   for (const p of produits || []) if (p && p.ean) parEan.set(String(p.ean), p);
 
@@ -232,10 +232,14 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
   // (Décision du 2 novembre 2026, qui remplace celle du commit 216 : le
   // code avait alors un minimum calé sur le franco de port. Il n'en a
   // plus. Ouverture à tous : 27 novembre 2026.)
-  const codeDonne = sousTotal > 0 && codeReconnu(promo);
+  // Un code à usage unique (_codes_uniques.js), déjà vérifié par l'appelant
+  // pour CE compte, passe devant la remise du mois et la remplace.
+  const special = codeUnique && sousTotal > 0 && codeUnique.taux > 0 && codeUnique.taux < 1
+    ? codeUnique : null;
+  const codeDonne = !special && sousTotal > 0 && codeReconnu(promo);
   const dejaClient = dejaCommande === true;
-  const promoOk = codeDonne && !dejaClient;
-  const tauxRemise = tauxPremiere(maintenant);
+  const promoOk = !!special || (codeDonne && !dejaClient);
+  const tauxRemise = special ? special.taux : tauxPremiere(maintenant);
 
   /* LA REMISE EST ARRONDIE COMME ODOO L'ARRONDIRA, c'est-à-dire LIGNE PAR
    * LIGNE. Odoo la porte sur chaque ligne (`discount`, voir l'étape 3 de
@@ -321,7 +325,7 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
     lignes, ignorees,
     offre_p1: offreP1,
     sous_total: sousTotal,
-    promo: promoOk ? PROMO.code : "",
+    promo: special ? special.code : (promoOk ? PROMO.code : ""),
     // Le taux appliqué, pour que la page l'affiche au lieu de l'écrire en
     // dur : en décembre il vaut 0,15, le reste de l'année 0,10.
     promo_taux: promoOk ? tauxRemise : 0,

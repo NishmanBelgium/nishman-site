@@ -16,6 +16,7 @@
 import { json, erreur, compteConnecte, prolongerSiBesoin, texteValide, paysValide,
          rangerParDepot } from "../_commun.js";
 import { calculer, plancherPremiere } from "../_calcul.js";
+import { codeUnique, consommer } from "../_codes_uniques.js";
 import { catalogue, tableDePrix, PORTIER_DEFAUT } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
 import { positionFiscale } from "../_fiscal.js";
@@ -101,7 +102,7 @@ function chargeUtile({ ref, compte, resultat, langue, livraison, tva, env }) {
     shipping: resultat.port.toFixed(2),
     pickup: resultat.retrait ? "1" : "",
     promo: resultat.promo || "",
-    discountRate: resultat.promo ? "10" : "",
+    discountRate: resultat.promo ? String(Math.round(Number(resultat.promo_taux || 0.10) * 100)) : "",
     discount: resultat.remise.toFixed(2),
     currency: "EUR",
     // Le régime arrêté par le site. Odoo doit facturer ce que le client a lu,
@@ -272,12 +273,14 @@ export async function onRequestPost(ctx) {
     }
   }
 
+  const special = await codeUnique(env, compte, corps.promo);
   const resultat = calculer({
     selection, produits, prix,
     pays: compte.pays, tvaValide: tva.valide,
     mode, promo: corps.promo,
     dejaCommande,
     cadeau: corps.cadeau,
+    codeUnique: special,
   });
 
   if (!resultat.lignes.length) return erreur("Aucun produit reconnu.", 400, "vide");
@@ -350,6 +353,7 @@ export async function onRequestPost(ctx) {
    * parce que le client attend sa confirmation et que cet avertissement
    * ne sert qu'à la préparation, plus tard, au dépôt. */
   if (reponse.devis) attendre(avertirSiPlusieursColisParNom(env, reponse.devis));
+  if (special && resultat.promo === special.code) await consommer(env, compte, special.code, reponse.devis || ref);
 
   /* Le carton offert, relu dans Odoo, en arrière-plan.
    *

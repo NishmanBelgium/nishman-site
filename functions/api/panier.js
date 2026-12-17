@@ -12,6 +12,7 @@
 
 import { json, erreur, compteConnecte } from "../_commun.js";
 import { noterParcours } from "../_parcours.js";
+import { codeUnique } from "../_codes_uniques.js";
 import { calculer, plancherPremiere } from "../_calcul.js";
 import { catalogue, tableDePrix } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
@@ -86,6 +87,7 @@ export async function onRequestPost({ request, env }) {
     promo: corps.promo,
     dejaCommande,
     cadeau: corps.cadeau,
+    codeUnique: compte ? await codeUnique(env, compte, corps.promo) : null,
   });
 
   /* Où en est ce salon de son achat (voir _parcours.js). */
