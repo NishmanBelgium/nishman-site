@@ -78,5 +78,10 @@ export async function onRequestPost({ request, env }) {
     await envoyerMail(env, i, "infos", origine);
     await env.DB.prepare("UPDATE gala_inscriptions SET mail_infos_le=? WHERE id=?").bind(maintenant, i.id).run();
   } catch (e) { mail = false; }
-  return json({ ok: true, statut: i.statut, mail });
+  /* Le jeton n'est rendu que pour une inscription encore « intéressée » : il ouvre la page de réservation et de
+   * paiement (Dilhan, 17/12 : après les coordonnées, on arrive directement sur le paiement). Une inscription réservée
+   * ou en liste d'attente ne le rend jamais : quelqu'un qui taperait l'e-mail d'un autre ne doit pas pouvoir gérer
+   * ses places. */
+  const r = i.statut === "interesse" ? i.jeton : undefined;
+  return json({ ok: true, statut: i.statut, mail, r });
 }

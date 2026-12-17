@@ -62,6 +62,15 @@
   .message{display:none;border-radius:14px;padding:18px 20px;font-size:15.5px;line-height:1.5;margin-top:14px}
   .message.ok{display:block;background:#13241a;border:1px solid #2d5a3d}
   .message.ko{display:block;background:#2a1515;border:1px solid #5a2d2d}
+  .choix{max-width:720px;margin:0 auto}
+  .choix h2{font-family:Archivo,sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;font-size:26px;margin:6px 0 8px}
+  .carte{display:block;border:1px solid var(--ligne);border-radius:14px;padding:18px 20px;margin:14px 0;color:inherit;text-decoration:none}
+  .carte:hover{border-color:#ED9B24}
+  .carte strong{display:block;font-size:18px;margin-bottom:4px}
+  .carte span{display:block;color:var(--doux);font-size:14.5px;line-height:1.45}
+  .carte em{display:block;font-style:normal;color:#ED9B24;font-weight:700;margin-top:8px}
+  .carte.plein-complet{opacity:.45;pointer-events:none}
+  #plustard{color:var(--doux)}
   footer{max-width:1080px;margin:0 auto;padding:26px 22px 40px;color:var(--pale);font-size:12.5px;border-top:1px solid var(--ligne)}
   @media (max-width:640px){form{grid-template-columns:1fr}.haut{padding-top:26px}}
 </style>
@@ -91,6 +100,13 @@
     <p class="plein aide" data-t="aide"></p>
     <div class="plein message" id="msg" role="status"></div>
   </form>
+  <div id="choix" class="choix" hidden>
+    <h2 data-t="choix"></h2>
+    <p class="aide" data-t="choixTexte"></p>
+    <a class="carte" id="c-gala" href="#"><strong data-t="gala"></strong><span data-t="galaTexte"></span><em id="p-gala"></em></a>
+    <a class="carte" id="c-pack" href="#"><strong data-t="pack"></strong><span data-t="packTexte"></span><em id="p-pack"></em></a>
+    <p class="aide"><a href="#" id="plustard" data-t="plusTard"></a></p>
+  </div>
 </section>
 
 <footer>
@@ -101,21 +117,21 @@
 <script>
 (function(){
   var T = {
-    fr:{surtitre:"NISHMAN · Josh Lamonaca",titre:"Gala<br>du 23 janvier",chapo:"Laissez vos coordonnées : vous recevez aussitôt par e-mail toutes les informations de la soirée — programme, adresse, tenue et réservation.",
-      prenom:"Prénom",nom:"Nom",email:"E-mail",tel:"Téléphone",btn:"Recevoir les informations",
-      aide:"Sans engagement. Vos coordonnées servent uniquement à vous envoyer les informations du gala.",
+    fr:{surtitre:"NISHMAN · Josh Lamonaca",titre:"Gala<br>du 23 janvier",chapo:"Laissez vos coordonnées, puis choisissez votre formule et réservez votre place. Vous recevez aussi par e-mail toutes les informations de la soirée — programme, adresse et tenue.",
+      prenom:"Prénom",nom:"Nom",email:"E-mail",tel:"Téléphone",btn:"Réserver ma place",
+      aide:"Vos coordonnées servent uniquement au gala. Vous pourrez aussi réserver plus tard, depuis le mail.",choix:"Choisissez votre formule",choixTexte:"Le programme vient de partir dans votre boîte mail. Réservez maintenant :",gala:"Gala du samedi 23 janvier",galaTexte:"Soirée et séminaire de Josh Lamonaca",pack:"Pack VIP",packTexte:"Le gala + le Look & Learn de Josh Lamonaca le dimanche 24 janvier — 50 places",parPers:"par personne",reste:"places restantes",complet:"Complet",plusTard:"Je réserverai plus tard depuis le mail",
       manque:"Remplissez prénom, nom, e-mail et téléphone.",ok:"C'est envoyé : vérifiez votre boîte mail (et les indésirables, au cas où).",okSansMail:"C'est noté : votre demande est enregistrée, vous recevez les informations très vite.",
       deja:"Votre place est déjà réservée. À très vite !",erreur:"Une erreur est survenue. Réessayez dans un instant ou écrivez-nous à contact@nishman.be.",
       importateur:"importateur officiel NISHMAN Belgique · France · Luxembourg",vie:"Vie privée"},
-    en:{surtitre:"NISHMAN · Josh Lamonaca",titre:"Gala<br>on 23 January",chapo:"Leave your details and you will instantly receive all the information about the evening by email — programme, address, dress code and booking.",
-      prenom:"First name",nom:"Last name",email:"Email",tel:"Phone",btn:"Get the information",
-      aide:"No commitment. Your details are only used to send you the gala information.",
+    en:{surtitre:"NISHMAN · Josh Lamonaca",titre:"Gala<br>on 23 January",chapo:"Leave your details, then choose your package and book your place. You will also receive all the information about the evening by email — programme, address and dress code.",
+      prenom:"First name",nom:"Last name",email:"Email",tel:"Phone",btn:"Book my place",
+      aide:"Your details are only used for the gala. You can also book later, from the email.",choix:"Choose your package",choixTexte:"The programme has just been sent to your inbox. Book now:",gala:"Gala on Saturday 23 January",galaTexte:"Evening and seminar by Josh Lamonaca",pack:"VIP package",packTexte:"The gala + Josh Lamonaca's Look & Learn on Sunday 24 January — 50 places",parPers:"per person",reste:"places left",complet:"Sold out",plusTard:"I'll book later from the email",
       manque:"Please fill in first name, last name, email and phone.",ok:"Sent: check your inbox (and your spam folder, just in case).",okSansMail:"Done: your request is recorded, you will receive the information very shortly.",
       deja:"Your place is already booked. See you soon!",erreur:"Something went wrong. Please try again in a moment or email contact@nishman.be.",
       importateur:"official NISHMAN importer Belgium · France · Luxembourg",vie:"Privacy"},
-    nl:{surtitre:"NISHMAN · Josh Lamonaca",titre:"Gala<br>op 23 januari",chapo:"Laat uw gegevens achter en u ontvangt meteen per e-mail alle informatie over de avond — programma, adres, dresscode en reservering.",
-      prenom:"Voornaam",nom:"Naam",email:"E-mail",tel:"Telefoon",btn:"Informatie ontvangen",
-      aide:"Vrijblijvend. Uw gegevens dienen enkel om u de informatie over het gala te sturen.",
+    nl:{surtitre:"NISHMAN · Josh Lamonaca",titre:"Gala<br>op 23 januari",chapo:"Laat uw gegevens achter, kies daarna uw formule en reserveer uw plaats. U ontvangt ook per e-mail alle informatie over de avond — programma, adres en dresscode.",
+      prenom:"Voornaam",nom:"Naam",email:"E-mail",tel:"Telefoon",btn:"Mijn plaats reserveren",
+      aide:"Uw gegevens dienen enkel voor het gala. U kunt ook later reserveren, via de e-mail.",choix:"Kies uw formule",choixTexte:"Het programma is net naar uw mailbox vertrokken. Reserveer nu:",gala:"Gala op zaterdag 23 januari",galaTexte:"Avond en seminarie van Josh Lamonaca",pack:"VIP-pakket",packTexte:"Het gala + de Look & Learn van Josh Lamonaca op zondag 24 januari — 50 plaatsen",parPers:"per persoon",reste:"plaatsen over",complet:"Volzet",plusTard:"Ik reserveer later via de e-mail",
       manque:"Vul voornaam, naam, e-mail en telefoon in.",ok:"Verstuurd: kijk in uw mailbox (en voor de zekerheid ook bij ongewenste mail).",okSansMail:"Genoteerd: uw aanvraag is geregistreerd, u ontvangt de informatie zeer binnenkort.",
       deja:"Uw plaats is al gereserveerd. Tot binnenkort!",erreur:"Er ging iets mis. Probeer het zo meteen opnieuw of mail naar contact@nishman.be.",
       importateur:"officiële NISHMAN-invoerder België · Frankrijk · Luxemburg",vie:"Privacy"}
@@ -132,13 +148,33 @@
   var msg=document.getElementById("msg"), btn=document.getElementById("envoyer");
   function dire(txt,bien){ msg.className="plein message "+(bien?"ok":"ko"); msg.textContent=txt; }
   function val(id){ return document.getElementById(id).value.trim(); }
+  function montrerChoix(r){
+    var t=T[langue];
+    document.getElementById("f").style.display="none";
+    var bloc=document.getElementById("choix"); bloc.hidden=false;
+    ["gala","pack"].forEach(function(f){ document.getElementById("c-"+f).href="/gala/reserver/?r="+encodeURIComponent(r)+"&f="+f+"&lang="+langue; });
+    document.getElementById("plustard").addEventListener("click",function(e){ e.preventDefault(); bloc.hidden=true; document.getElementById("f").style.display=""; dire(t.ok,true); btn.disabled=true; });
+    fetch("/api/gala?r="+encodeURIComponent(r)).then(function(x){return x.json();}).then(function(j){
+      ["gala","pack"].forEach(function(f){
+        var fo=j.formules&&j.formules[f]; if(!fo) return;
+        var p=fo.acompte, prixTxt=langue==="fr"?p+" €":"€ "+p;
+        var libres=j.places?(f==="pack"?Math.min(j.places.pack.libres,j.places.soiree.libres):j.places.soiree.libres):null;
+        var el=document.getElementById("p-"+f);
+        if(libres!==null && libres<=0){ el.textContent=t.complet; document.getElementById("c-"+f).classList.add("plein-complet"); }
+        else el.textContent=prixTxt+" "+t.parPers+(f==="pack"&&libres!==null&&libres<=20?" · "+libres+" "+t.reste:"");
+      });
+    }).catch(function(){});
+    bloc.scrollIntoView({behavior:"smooth",block:"start"});
+  }
   btn.addEventListener("click", function(){
     var t=T[langue], d={prenom:val("prenom"),nom:val("nom"),email:val("email"),telephone:val("telephone"),langue:langue,c:campagne};
     if(!d.prenom||!d.nom||!d.email||!d.telephone){ dire(t.manque,false); return; }
     btn.disabled=true;
     fetch("/api/gala",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(d)})
       .then(function(r){ return r.json(); })
-      .then(function(j){ btn.disabled=false; if(j.deja) return dire(t.deja,true); if(j.ok) return dire(j.mail===false?t.okSansMail:t.ok,true); dire(j.message||j.erreur||t.erreur,false); })
+      .then(function(j){ btn.disabled=false; if(j.deja) return dire(t.deja,true);
+        if(j.ok && j.r) return montrerChoix(j.r);
+        if(j.ok) return dire(j.mail===false?t.okSansMail:t.ok,true); dire(j.message||j.erreur||t.erreur,false); })
       .catch(function(){ btn.disabled=false; dire(t.erreur,false); });
   });
   appliquer();
