@@ -87,8 +87,23 @@ async function alerter(env, cle, bonId, motif) {
   } catch (e) {}
 }
 
+// Panne du transporteur (bpost, 18/12 au soir : « problème de connexion avec
+// le serveur du transporteur », envoi créé sans suivi) : ce n'est pas la
+// commande qui est en cause. On réessaie toutes les 30 min pendant 48 h au
+// lieu d'abandonner au 3e essai ; l'alerte ne part qu'au bout de 48 h.
+const PANNE = /connexion|sans num[ée]ro de suivi|ANNOUNCEMENT_FAILED|timeout|indisponible|unavailable/i;
+const PANNE_PAUSE_MIN = 30, PANNE_MAX_H = 48;
+
 async function traiterEchec(env, cle, nom, bonId, motif) {
   const avant = await lire(env.DB, cle);
+  if (PANNE.test(String(motif || ""))) {
+    const debut = avant && avant.statut === "panne_transporteur" && /^\d{4}-/.test(String(avant.motif || "").slice(0, 24))
+      ? Date.parse(String(avant.motif).slice(0, 24)) : Date.now();
+    if (Date.now() - debut < PANNE_MAX_H * 3600000) {
+      await noter(env.DB, cle, "panne_transporteur", new Date(debut).toISOString() + " " + motif, false);
+      return;
+    }
+  }
   const essais = ((avant && avant.essais) || 0) + 1;
   await noter(env.DB, cle, essais >= MAX_ESSAIS ? "alerte" : "a_refaire", motif, true);
   if (essais === MAX_ESSAIS) await alerter(env, nom, bonId, motif);
@@ -111,6 +126,7 @@ export async function rattraper(env) {
     const cle = "cmd:" + p.odoo_order_id;
     const etat = await lire(db, cle);
     if (etat && /fait|ignore|alerte/.test(etat.statut)) continue;
+    if (etat && etat.statut === "panne_transporteur" && Date.now() - Date.parse(etat.le) < PANNE_PAUSE_MIN * 60000) continue;
     // DÉLAI DE GRÂCE (S00623, 5/12) : payée à 19 h 05, la commande avait son
     // étiquette en route par le paiement quand le rattrapage est passé trois
     // secondes plus tard. Le bon n'avait pas encore de suivi, SendCloud pas
@@ -157,6 +173,7 @@ export async function rattraper(env) {
     const cle = "bon:" + b.id;
     const etat = await lire(db, cle);
     if (etat && /fait|ignore|alerte/.test(etat.statut)) continue;
+    if (etat && etat.statut === "panne_transporteur" && Date.now() - Date.parse(etat.le) < PANNE_PAUSE_MIN * 60000) continue;
     try {
       const existe = await envoiExistant(env, [(b.origin ? b.origin + " " : "") + b.name, b.origin]);
       if (existe && existe.suivis.length) {
