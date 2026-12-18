@@ -263,6 +263,23 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
     return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
+  const arcDe = String(u.searchParams.get("archiver") || "").trim();
+  if (/^\d{8,14}$/.test(arcDe)) {
+    // Archive un article qu'on n'achète plus (18/12 : 2 Phase Conditioner 04
+    // et 05). Refuse s'il reste du stock à la vente ou une sortie en cours ;
+    // le stock du showroom reste visible dans Odoo (filtre « Archivé »).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const pr = await appel(env, "product.product", "search_read", [[["barcode", "=", arcDe]], ["id", "name", "product_tmpl_id", "active"]], { limit: 1 });
+    if (!pr || !pr[0]) return erreur("Article introuvable.", 404, "introuvable");
+    const q = await appel(env, "stock.quant", "search_read", [[["product_id", "=", pr[0].id], ["location_id.complete_name", "=", "WH/Stock"], ["quantity", "!=", 0]], ["quantity"]], { limit: 5 });
+    const mv = await appel(env, "stock.move", "search_count", [[["product_id", "=", pr[0].id], ["state", "not in", ["done", "cancel"]]]], {});
+    if (q.length || mv) return json({ ok: false, motif: "stock à la vente ou mouvement en cours", stock: q, mouvements: mv });
+    let r; try { r = await appel(env, "product.template", "write", [[pr[0].product_tmpl_id[0]], { active: false, sale_ok: false, purchase_ok: false }], {}); }
+    catch (e) { r = String(e.message || e).slice(0, 300); }
+    const apres = await appel(env, "product.template", "read", [[pr[0].product_tmpl_id[0]], ["name", "active", "sale_ok", "purchase_ok"]], { context: { active_test: false } });
+    return json({ ok: !!(apres && apres[0] && apres[0].active === false), retour: r, apres: apres && apres[0] });
+  }
   const stockDe = String(u.searchParams.get("stock") || "").trim();
   if (/^\d{8,14}$/.test(stockDe)) {
     // Stock d'un article et qui en tient la réservation (15/12 : « qui a les
