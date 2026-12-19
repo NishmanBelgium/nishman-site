@@ -263,6 +263,17 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
     return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
+  const cherche = String(u.searchParams.get("chercher") || "").trim();
+  if (/^[\w\/ -]{3,30}$/.test(cherche)) {
+    // Retrouve un bon ou une facture par son numéro (19/12 : « 00516 »).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const bons = await appel(env, "stock.picking", "search_read", [[["name", "ilike", cherche]],
+      ["id", "name", "state", "origin", "partner_id", "sale_id", "carrier_tracking_ref", "picking_type_code"]], { limit: 10 });
+    const factures = await appel(env, "account.move", "search_read", [[["name", "ilike", cherche], ["move_type", "in", ["out_invoice", "out_refund"]]],
+      ["id", "name", "state", "invoice_origin", "partner_id", "amount_total", "payment_state", "invoice_date"]], { limit: 10 });
+    return json({ bons, factures });
+  }
   const suiviBon = Number(u.searchParams.get("suivi-bon") || 0);
   if (suiviBon > 0) {
     // Même chose que le POST « suivi », en GET pour le navigateur intégré
