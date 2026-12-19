@@ -263,6 +263,20 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
     return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
+  const suiviBon = Number(u.searchParams.get("suivi-bon") || 0);
+  if (suiviBon > 0) {
+    // Même chose que le POST « suivi », en GET pour le navigateur intégré
+    // (19/12 : colis bpost passés en Mondial Relay à la main).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const suivi = String(u.searchParams.get("suivi") || "").trim().slice(0, 200);
+    if (!suivi) return erreur("suivi requis", 400, "parametres");
+    await appel(env, "stock.picking", "write", [[suiviBon], { carrier_tracking_ref: suivi, carrier_id: false }], {});
+    const detail = String(u.searchParams.get("detail") || "").slice(0, 600);
+    if (detail) try { await appel(env, "stock.picking", "message_post", [[suiviBon]], { body: detail }); } catch (e) {}
+    const apres = await appel(env, "stock.picking", "read", [[suiviBon], ["name", "carrier_tracking_ref"]], {});
+    return json({ ok: true, bon: apres && apres[0] });
+  }
   const arcDe = String(u.searchParams.get("archiver") || "").trim();
   if (/^\d{8,14}$/.test(arcDe)) {
     // Archive un article qu'on n'achète plus (18/12 : 2 Phase Conditioner 04
