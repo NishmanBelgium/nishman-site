@@ -71,6 +71,41 @@ ${lignes.map((l) => `<tr><td class="ok">☐</td><td>${esc(l.p.default_code || ""
 <p class="colis"><strong>${suivis.length || "?"} colis</strong>${suivis.length ? " — suivis : " + suivis.map(esc).join(", ") : ""}</p>
 <p class="pied">Coller une étiquette par colis. Dépôt au point DPD / bpost indiqué sur l'étiquette.</p>
 </section>`);
+  } else {
+    // Pas de bon : facture faite directement, sans commande (19/12, INV/2026/00516
+    // Delannoy Line). On prépare d'après les lignes de la facture.
+    const m = String(t.ref || "").match(/INV\/\d{4}\/\d+/);
+    if (m) {
+      const fa = await appel(env, "account.move", "search_read", [[["name", "=", m[0]]],
+        ["id", "name", "partner_id", "partner_shipping_id"]], { limit: 1 });
+      if (fa && fa[0]) {
+        const f = fa[0];
+        const pid = (f.partner_shipping_id && f.partner_shipping_id[0]) || (f.partner_id && f.partner_id[0]);
+        const cl = pid ? await appel(env, "res.partner", "read", [[pid], ["name", "street", "street2", "zip", "city", "country_id", "phone"]], {}) : [];
+        const client = (cl && cl[0]) || {};
+        const li = await appel(env, "account.move.line", "search_read", [[["move_id", "=", f.id], ["display_type", "=", "product"]],
+          ["product_id", "name", "quantity"]], { limit: 400 });
+        const ids = [...new Set((li || []).map((l) => l.product_id && l.product_id[0]).filter(Boolean))];
+        const pr = ids.length ? await appel(env, "product.product", "read", [ids, ["default_code", "name", "type"]], {}) : [];
+        const parId = {};
+        for (const p of pr || []) parId[p.id] = p;
+        const lignes = (li || []).map((l) => ({ p: (l.product_id && parId[l.product_id[0]]) || { name: l.name }, q: Number(l.quantity) || 0 }))
+          .filter((l) => l.p.type !== "service")
+          .sort((a, b2) => String(a.p.default_code || a.p.name).localeCompare(String(b2.p.default_code || b2.p.name)));
+        const total = lignes.reduce((s, l) => s + l.q, 0);
+        pages.push(`<section class="page bon">
+<header><div><h1>Bon de préparation</h1><p class="ref">${esc(f.name)} · facture sans bon de sortie</p></div>
+<div class="date">Imprimé le ${esc(new Date().toLocaleString("fr-BE", { timeZone: "Europe/Brussels" }))}</div></header>
+<div class="client"><strong>${esc(client.name || "")}</strong><br>${esc(client.street || "")}${client.street2 ? "<br>" + esc(client.street2) : ""}<br>
+${esc(client.zip || "")} ${esc(client.city || "")}${client.country_id ? " — " + esc(client.country_id[1]) : ""}${client.phone ? "<br>" + esc(client.phone) : ""}</div>
+<p class="note">Attention : cette facture n'a pas de commande ni de bon de sortie dans Odoo — le stock n'a pas été déduit.</p>
+<table><thead><tr><th class="ok">✓</th><th>Réf.</th><th>Article</th><th class="q">Qté</th></tr></thead><tbody>
+${lignes.map((l) => `<tr><td class="ok">☐</td><td>${esc(l.p.default_code || "")}</td><td>${esc(l.p.name || "")}</td><td class="q">${esc(l.q)}</td></tr>`).join("\n")}
+</tbody><tfoot><tr><td></td><td></td><td>Total articles</td><td class="q">${esc(total)}</td></tr></tfoot></table>
+<p class="pied">Coller une étiquette par colis. Dépôt au point DPD / bpost indiqué sur l'étiquette.</p>
+</section>`);
+      }
+    }
   }
 
   if (t.envoi_id) {
