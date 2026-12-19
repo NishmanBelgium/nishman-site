@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NISHMAN — Invitation · Gala du 23 janvier</title>
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#0C0B0A" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+<style>
+  :root{--noir:#0C0B0A;--or:#D2AE62;--or-clair:#EBD49A;--or-fonce:#A8853F;--ivoire:#EFE6D2;--gris:#A39C8E;--ligne:rgba(210,174,98,.35)}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:radial-gradient(ellipse 90% 50% at 50% 18%,rgba(210,174,98,.10),rgba(210,174,98,0) 70%),linear-gradient(180deg,#121110,#080807);color:var(--ivoire);font-family:"Cormorant Garamond",Georgia,serif;-webkit-font-smoothing:antialiased}
+  .w{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+  .carte{border:1px solid var(--or-fonce);padding:6px}
+  .carte>div{border:1px solid rgba(210,174,98,.45);padding:30px 22px 28px;text-align:center}
+  .caps{font:600 11px "Archivo",sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--or)}
+  .it{font-style:italic;color:var(--gris);font-size:18px;margin:6px 0 0}
+  .gala{font-weight:500;font-size:17px;letter-spacing:.6em;text-transform:uppercase;color:var(--or-clair);margin:24px 0 6px;padding-left:.6em}
+  .logo{width:min(250px,70%);margin:0 auto;display:block}
+  .orn{display:flex;align-items:center;gap:10px;margin:20px auto 0;width:200px}
+  .orn i{flex:1;height:1px;background:linear-gradient(90deg,rgba(210,174,98,0),var(--or))}.orn i:last-child{background:linear-gradient(90deg,var(--or),rgba(210,174,98,0))}
+  .orn b{width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--or)}
+  .josh{font-weight:600;font-size:30px;letter-spacing:.05em;text-transform:uppercase;margin:4px 0 0;line-height:1.05}
+  .date{font-weight:500;font-size:21px;letter-spacing:.12em;text-transform:uppercase;color:var(--or-clair);margin:22px 0 4px}
+  .pour{border-top:1px solid var(--ligne);margin-top:24px;padding-top:18px}
+  .nom{font-style:italic;font-weight:500;font-size:30px;color:var(--or-clair);margin:6px 0 0;line-height:1.1}
+  form,.etat{margin-top:22px;text-align:left}
+  label{display:block;font:600 11px "Archivo",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gris);margin:14px 0 6px}
+  input[type=text],input[type=email],input[type=tel]{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--ligne);color:var(--ivoire);font:500 18px "Cormorant Garamond",serif;padding:11px 12px;border-radius:0;outline:none}
+  input:focus{border-color:var(--or)}
+  .ligne{display:flex;gap:10px}.ligne>div{flex:1}
+  .case{display:flex;gap:10px;align-items:center;margin:20px 0 0;font-size:18px;cursor:pointer}
+  .case input{width:20px;height:20px;accent-color:var(--or)}
+  #bloc-plus{display:none;border-left:1px solid var(--or-fonce);padding-left:14px;margin-top:6px}
+  .petit{font-size:15px;color:var(--gris);line-height:1.4;margin:6px 0 0}
+  button.or{display:block;width:100%;margin-top:24px;border:0;padding:16px;background:linear-gradient(135deg,#EBD49A,#C9A256 55%,#A8853F);color:#0C0B0A;font:700 13px "Archivo",sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer}
+  button.or:disabled{opacity:.6;cursor:wait}
+  button.lien{display:block;margin:16px auto 0;background:none;border:0;color:var(--gris);font:italic 17px "Cormorant Garamond",serif;text-decoration:underline;cursor:pointer}
+  .msg{display:none;margin-top:14px;padding:12px;border:1px solid #6b3a3a;background:rgba(120,40,40,.18);font-size:17px}
+  .etat{display:none;text-align:center}
+  .etat h2{font-weight:500;font-size:26px;color:var(--or-clair);margin:0 0 8px}
+  .etat p{font-size:18px;line-height:1.45;margin:8px 0}
+  .billets{list-style:none;padding:0;margin:16px 0 0}
+  .billets a{display:block;margin:10px 0;padding:13px;border:1px solid var(--or);color:var(--or-clair);text-decoration:none;font:600 12px "Archivo",sans-serif;letter-spacing:.18em;text-transform:uppercase}
+  .infos{margin-top:22px;border-top:1px solid var(--ligne);padding-top:16px;text-align:left;font-size:17px;line-height:1.45}
+  .infos b{color:var(--or-clair);font-weight:600}
+  .pied{text-align:center;font:500 10px "Archivo",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gris);margin-top:20px}
+  .pied b{color:var(--or);font-weight:600}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="carte"><div>
+    <div class="caps">NBD Distribution</div>
+    <p class="it" data-t="convie"></p>
+    <div class="gala" data-t="gala"></div>
+    <img class="logo" src="/gala/invitation/logo-or.svg" alt="NISHMAN" />
+    <div class="orn"><i></i><b></b><i></i></div>
+    <p class="it" data-t="avec"></p>
+    <p class="josh">Josh Lamonaca</p>
+    <p class="date" data-t="date"></p>
+    <div class="caps" style="color:var(--gris)" data-t="heure"></div>
+    <div class="pour" id="pour" style="display:none">
+      <div class="caps" style="color:var(--gris)" data-t="perso"></div>
+      <p class="nom" id="nom"></p>
+    </div>
+
+    <form id="f" style="display:none" novalidate>
+      <div class="ligne"><div><label for="prenom" data-t="prenom"></label><input id="prenom" type="text" autocomplete="given-name" required /></div>
+      <div><label for="nomf" data-t="nomf"></label><input id="nomf" type="text" autocomplete="family-name" required /></div></div>
+      <label for="email" data-t="email"></label><input id="email" type="email" autocomplete="email" required />
+      <label for="tel" data-t="tel"></label><input id="tel" type="tel" autocomplete="tel" required />
+      <p class="petit" data-t="pourquoi"></p>
+      <div id="avec-plus">
+        <label class="case"><input type="checkbox" id="plus" /> <span data-t="accompagne"></span></label>
+        <div id="bloc-plus">
+          <div class="ligne"><div><label for="pprenom" data-t="pprenom"></label><input id="pprenom" type="text" /></div>
+          <div><label for="pnom" data-t="pnom"></label><input id="pnom" type="text" /></div></div>
+          <label for="pemail" data-t="pemail"></label><input id="pemail" type="email" />
+          <p class="petit" data-t="pnote"></p>
+        </div>
+      </div>
+      <div class="msg" id="msg"></div>
+      <button class="or" type="submit" id="oui" data-t="confirmer"></button>
+      <button class="lien" type="button" id="non" data-t="decliner"></button>
+    </form>
+
+    <div class="etat" id="etat"></div>
+
+    <div class="infos" id="infos" style="display:none">
+      <p><b data-t="lieuT"></b><br>Showroom NISHMAN<br>Avenue Léopold III 21 · 7134 Bray (Binche)</p>
+      <p><b data-t="tenueT"></b><br><span data-t="tenue"></span></p>
+    </div>
+  </div></div>
+  <p class="pied"><b>NBD Distribution</b> · <span data-t="importateur"></span></p>
+</div>
+<script>
+(function(){
+  var T={
+    fr:{convie:"a le plaisir de vous convier au",gala:"Gala",avec:"en présence de",date:"Samedi 23 janvier 2027",heure:"19 h 30 · Showroom NISHMAN · Binche",perso:"Invitation personnelle",
+      prenom:"Prénom",nomf:"Nom",email:"E-mail",tel:"Téléphone",pourquoi:"Votre billet nominatif vous sera envoyé à cette adresse.",
+      accompagne:"Je viendrai accompagné(e)",pprenom:"Prénom de votre accompagnant(e)",pnom:"Son nom",pemail:"Son e-mail (facultatif)",pnote:"Si vous indiquez son e-mail, il ou elle recevra son propre billet.",
+      confirmer:"Confirmer ma présence",decliner:"Je ne pourrai malheureusement pas venir",
+      lieuT:"Lieu",tenueT:"Tenue",tenue:"Chic tendance",importateur:"Importateur officiel NISHMAN · Belgique · France · Luxembourg",
+      confirmeT:"Votre présence est confirmée",confirmeP:"Merci ! Votre billet nominatif vient de vous être envoyé par e-mail. Présentez-le à l'entrée, sur votre téléphone ou imprimé.",
+      voir:"Voir le billet de ",declineT:"Merci de nous avoir prévenus",declineP:"Nous regrettons de ne pas vous compter parmi nous. Si vos projets changent, vous pouvez encore confirmer ici jusqu'au 22 janvier.",
+      changer:"Finalement, je viendrai",introuvable:"Cette invitation n'existe pas ou n'est plus valable. Pour toute question : contact@nishman.be.",
+      clos:"Les réponses sont closes. Pour toute question : contact@nishman.be.",complet:"La soirée est malheureusement complète. Écrivez-nous à contact@nishman.be.",
+      deja:"Cette invitation a déjà été confirmée.",annuleeNbd:"Cette invitation n'est plus active. Pour toute question : contact@nishman.be.",
+      requis:"Merci de remplir votre prénom, votre nom, votre e-mail et votre téléphone.",plusRequis:"Merci d'indiquer le prénom et le nom de votre accompagnant(e).",
+      erreur:"Une erreur est survenue. Réessayez dans un instant.",enCours:"Votre confirmation est en cours d'enregistrement. Vérifiez votre boîte mail dans quelques minutes."},
+    en:{convie:"is delighted to invite you to the",gala:"Gala",avec:"featuring",date:"Saturday 23 January 2027",heure:"7:30 pm · NISHMAN Showroom · Binche",perso:"Personal invitation",
+      prenom:"First name",nomf:"Last name",email:"Email",tel:"Phone",pourquoi:"Your personal ticket will be sent to this address.",
+      accompagne:"I will bring a guest",pprenom:"Your guest's first name",pnom:"Last name",pemail:"Email (optional)",pnote:"If you give their email, they will receive their own ticket.",
+      confirmer:"Confirm my attendance",decliner:"Unfortunately I won't be able to attend",
+      lieuT:"Venue",tenueT:"Dress code",tenue:"Smart and stylish",importateur:"Official NISHMAN importer · Belgium · France · Luxembourg",
+      confirmeT:"Your attendance is confirmed",confirmeP:"Thank you! Your personal ticket has just been emailed to you. Show it at the entrance, on your phone or printed.",
+      voir:"View the ticket of ",declineT:"Thank you for letting us know",declineP:"We are sorry you can't join us. If your plans change, you can still confirm here until 22 January.",
+      changer:"Actually, I will come",introuvable:"This invitation does not exist or is no longer valid. Any question: contact@nishman.be.",
+      clos:"Replies are now closed. Any question: contact@nishman.be.",complet:"Unfortunately the evening is full. Write to us at contact@nishman.be.",
+      deja:"This invitation has already been confirmed.",annuleeNbd:"This invitation is no longer active. Any question: contact@nishman.be.",
+      requis:"Please fill in your first name, last name, email and phone.",plusRequis:"Please give your guest's first and last name.",
+      erreur:"Something went wrong. Please try again in a moment.",enCours:"Your confirmation is being recorded. Check your inbox in a few minutes."}
+  };
+  T.nl=T.en;
+  var q=new URLSearchParams(location.search), code=q.get("i")||"", l=(q.get("lang")||"fr"), inv=null;
+  if(!T[l]) l="fr";
+  var $=function(id){return document.getElementById(id);};
+  function appliquer(){ var t=T[l]; document.documentElement.lang=l; document.querySelectorAll("[data-t]").forEach(function(e){ e.textContent=t[e.getAttribute("data-t")]; }); }
+  function etat(titre,texte,billets,bouton){
+    $("f").style.display="none"; var e=$("etat"); e.style.display="block"; e.innerHTML="";
+    if(titre){ var h=document.createElement("h2"); h.textContent=titre; e.appendChild(h); }
+    var p=document.createElement("p"); p.textContent=texte; e.appendChild(p);
+    if(billets&&billets.length){ var ul=document.createElement("ul"); ul.className="billets";
+      billets.forEach(function(b){ var li=document.createElement("li"), a=document.createElement("a"); a.href="/gala/billet/?c="+encodeURIComponent(b.code)+"&lang="+l; a.textContent=T[l].voir+((b.prenom||"")+" "+(b.nom||"")).trim(); li.appendChild(a); ul.appendChild(li); });
+      e.appendChild(ul); }
+    if(bouton){ var bt=document.createElement("button"); bt.className="lien"; bt.type="button"; bt.textContent=T[l].changer; bt.onclick=function(){ e.style.display="none"; $("f").style.display="block"; }; e.appendChild(bt); }
+  }
+  function erreurMsg(x){ var m=$("msg"); m.style.display="block"; m.textContent=x; }
+  appliquer();
+  if(!code){ etat("",T[l].introuvable); return; }
+  $("plus").onchange=function(){ $("bloc-plus").style.display=this.checked?"block":"none"; };
+  fetch("/api/gala-invitation?i="+encodeURIComponent(code)).then(function(r){return r.json().then(function(j){return [r.status,j];});}).then(function(a){
+    if(a[0]!==200){ etat("",T[l].introuvable); return; }
+    inv=a[1];
+    if(!q.get("lang")&&T[inv.langue]){ l=inv.langue; appliquer(); }
+    $("pour").style.display="block"; $("nom").textContent=inv.prenom+" "+inv.nom;
+    $("infos").style.display="block";
+    $("prenom").value=inv.prenom; $("nomf").value=inv.nom;
+    if(!inv.accompagnant) $("avec-plus").style.display="none";
+    if(inv.statut==="confirmee"){ etat(T[l].confirmeT,T[l].confirmeP,inv.billets); return; }
+    if(inv.statut==="annulee_nbd"){ etat("",T[l].annuleeNbd); return; }
+    if(inv.statut==="confirmation"){ etat("",T[l].enCours); return; }
+    if(!inv.ouvert){ etat("",T[l].clos); return; }
+    if(inv.statut==="declinee"){ $("f").style.display="block"; etat(T[l].declineT,T[l].declineP,null,true); return; }
+    $("f").style.display="block";
+  }).catch(function(){ etat("",T[l].erreur); });
+
+  function envoyer(corps,bouton){
+    bouton.disabled=true; $("msg").style.display="none";
+    fetch("/api/gala-invitation",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(corps)})
+    .then(function(r){return r.json().then(function(j){return [r.status,j];});}).then(function(a){
+      bouton.disabled=false; var j=a[1];
+      if(a[0]===200&&j.statut==="confirmee"){ etat(T[l].confirmeT,T[l].confirmeP,j.billets); window.scrollTo(0,0); return; }
+      if(a[0]===200&&j.statut==="declinee"){ etat(T[l].declineT,T[l].declineP,null,true); return; }
+      var c=(j&&j.code)||""; erreurMsg(T[l][c==="clos"?"clos":c==="complet"?"complet":c==="deja"?"deja":c==="plus_nom"?"plusRequis":"erreur"]);
+    }).catch(function(){ bouton.disabled=false; erreurMsg(T[l].erreur); });
+  }
+  $("f").addEventListener("submit",function(e){
+    e.preventDefault();
+    var d={i:code,reponse:"oui",prenom:$("prenom").value.trim(),nom:$("nomf").value.trim(),email:$("email").value.trim(),telephone:$("tel").value.trim(),plus:null};
+    if(!d.prenom||!d.nom||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)||d.telephone.replace(/[^0-9]/g,"").length<8){ erreurMsg(T[l].requis); return; }
+    if(inv&&inv.accompagnant&&$("plus").checked){
+      d.plus={prenom:$("pprenom").value.trim(),nom:$("pnom").value.trim(),email:$("pemail").value.trim()};
+      if(!d.plus.prenom||!d.plus.nom){ erreurMsg(T[l].plusRequis); return; }
+    }
+    envoyer(d,$("oui"));
+  });
+  $("non").onclick=function(){ envoyer({i:code,reponse:"non"},this); };
+})();
+</script>
+</body>
+</html>

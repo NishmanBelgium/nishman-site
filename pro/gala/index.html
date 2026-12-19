@@ -42,6 +42,7 @@
     <button data-v="reserve" class="actif">Réservés</button>
     <button data-v="attente">En attente</button>
     <button data-v="tous">Tous</button>
+    <button data-v="invitations">Invitations</button>
   </div>
   <table><thead><tr><th>Nom</th><th>Formule</th><th>Statut</th><th class="cache">Contact</th><th class="cache">Salon</th><th>Gestes</th></tr></thead><tbody id="liste"></tbody></table>
 </div>
@@ -69,10 +70,25 @@
       return '<ul class="billets">'+B.map(function(b){ var nom=((b.prenom||"")+" "+(b.nom||"")).trim()||"<i>nom à compléter</i>";
         var etat=b.statut!=="actif"?" · annulé":b.arrive_23?" · entré":b.type==="cadeau"&&!b.envoye_le?(b.envoi==="date"?" · envoi le "+esc((b.envoi_le||"").slice(0,10)):b.envoi==="main"?" · remis en main propre":" · à envoyer"):"";
         return "<li>"+b.rang+". "+(nom.indexOf("<i>")===0?nom:esc(nom))+" <small>("+TYPE[b.type]+etat+")</small><button class=\"btn\" data-g=\"billet\" data-id=\""+x.id+"\" data-b=\""+b.id+"\">corriger</button></li>"; }).join("")+"</ul>"; }
+    if(vue==="invitations"){
+      var V=donnees.invitations||[], RI={envoyee:"Pas encore répondu",confirmation:"Confirmation en cours",confirmee:"Présence confirmée",declinee:"A décliné",annulee:"Annulée"};
+      var CL={envoyee:"interesse",confirmation:"paiement",confirmee:"reserve",declinee:"annule",annulee:"annule"};
+      var ok=V.filter(function(x){return x.statut==="confirmee";}).length, non=V.filter(function(x){return x.statut==="declinee";}).length;
+      document.getElementById("liste").innerHTML = V.length ? '<tr><td colspan="6"><small>'+V.length+" invitations · "+ok+" confirmées · "+non+" déclinées · "+(V.length-ok-non)+" sans réponse</small></td></tr>"+V.map(function(x){
+        var places=(parInsc[x.inscription_id]||[]).filter(function(b){return b.statut==="actif";});
+        return "<tr><td><b>"+esc(x.prenom+" "+x.nom)+"</b><br><small>"+esc((x.langue||"").toUpperCase())+(x.accompagnant?" · accompagnant permis":"")+"</small></td>"+
+          "<td>Invitation n° "+x.id+(places.length?'<ul class="billets">'+places.map(function(b){return "<li>"+b.rang+". "+esc(((b.prenom||"")+" "+(b.nom||"")).trim())+"</li>";}).join("")+"</ul>":"")+"</td>"+
+          '<td><span class="tag '+(CL[x.statut]||"")+'">'+(RI[x.statut]||esc(x.statut))+"</span>"+(x.repondu_le?"<br><small>le "+esc(x.repondu_le.slice(0,10))+"</small>":"")+"</td>"+
+          '<td class="cache">'+(x.email?'<a href="mailto:'+esc(x.email)+'">'+esc(x.email)+"</a>":"")+"</td>"+
+          '<td class="cache">'+esc(x.societe||"")+"</td>"+
+          "<td><small>"+(x.vue_le?"Lien ouvert le "+esc(x.vue_le.slice(0,10)):"Lien pas encore ouvert")+"</small></td></tr>";
+      }).join("") : '<tr><td colspan="6" class="vide">Aucune invitation pour l\'instant.</td></tr>';
+      return;
+    }
     var rows=L.filter(function(x){ return vue==="tous"||(vue==="reserve"?x.statut==="reserve":["interesse","paiement","liste_attente"].indexOf(x.statut)>=0); });
     document.getElementById("liste").innerHTML = rows.length ? rows.map(function(x){
       return "<tr><td><b>"+esc(x.prenom+" "+x.nom)+"</b><br><small>"+esc((x.cree_le||"").slice(0,10))+" · "+esc(x.langue.toUpperCase())+"</small></td>"+
-        "<td>"+(x.formule==="pack"?"Pack 400 €":x.formule==="gala"?"Formule A 80 €":"À choisir")+(x.formule!=="a_definir"?"<br><small>"+(x.places||1)+" place"+((x.places||1)>1?"s":"")+"</small>":"")+places(x)+"</td>"+
+        "<td>"+(x.campagne==="invitation"?"Invité (offert)":x.formule==="pack"?"Pack 400 €":x.formule==="gala"?"Formule A 80 €":"À choisir")+(x.formule!=="a_definir"?"<br><small>"+(x.places||1)+" place"+((x.places||1)>1?"s":"")+"</small>":"")+places(x)+"</td>"+
         '<td><span class="tag '+x.statut+'">'+LIB[x.statut]+"</span>"+(x.statut==="reserve"&&x.montant!=null?"<br><small>"+String(x.montant).replace(".",",")+" €</small>":"")+"</td>"+
         '<td class="cache"><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a><br><a href="tel:'+esc(x.telephone)+'">'+esc(x.telephone)+"</a></td>"+
         '<td class="cache">'+esc(x.salon||"")+(x.ville?"<br><small>"+esc(x.ville)+"</small>":"")+"</td>"+

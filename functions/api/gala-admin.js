@@ -14,6 +14,7 @@
 import { json, erreur, compteAdmin, origineSure } from "../_commun.js";
 import { FORMULES, preparerGala, placesPrises, envoyerMail, nomFormule } from "../_gala.js";
 import { preparerBillets, apresPaiement, listeBillets, creerBillets, codeBillet, envoyerBillet } from "../_gala_billets.js";
+import { preparerInvitations, envoyerConfirmation } from "../_gala_invitations.js";
 
 const LIB = { reserve: "Réservé", paiement: "Paiement en cours", interesse: "En attente (intéressé)", liste_attente: "Liste d'attente (complet)", annule: "Annulé" };
 
@@ -42,7 +43,7 @@ export async function onRequestGet({ request, env }) {
   if (new URL(request.url).searchParams.get("export") === "csv") {
     const tete = ["Statut", "Formule", "Places", "Prénom", "Nom", "E-mail", "Téléphone", "Salon", "Ville", "Langue", "Montant payé", "Payé le", "Inscrit le"];
     const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const corps = lignes.map((x) => [LIB[x.statut] || x.statut, x.formule === "pack" ? "Pack 400 €" : x.formule === "gala" ? "Formule A 80 €" : "À choisir", x.places || 1, x.prenom, x.nom, x.email, x.telephone, x.salon, x.ville, x.langue,
+    const corps = lignes.map((x) => [LIB[x.statut] || x.statut, x.campagne === "invitation" ? "Invité (offert)" : x.formule === "pack" ? "Pack 400 €" : x.formule === "gala" ? "Formule A 80 €" : "À choisir", x.places || 1, x.prenom, x.nom, x.email, x.telephone, x.salon, x.ville, x.langue,
       x.montant != null && x.statut === "reserve" ? String(x.montant).replace(".", ",") : "", (x.paye_le || "").slice(0, 16).replace("T", " "), (x.cree_le || "").slice(0, 16).replace("T", " ")].map(q).join(";"));
     return new Response("﻿" + [tete.map(q).join(";")].concat(corps).join("\r\n"), {
       headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="gala-23-janvier-inscriptions.csv"', "cache-control": "no-store" },
@@ -51,7 +52,9 @@ export async function onRequestGet({ request, env }) {
   const encaisse = lignes.filter((x) => x.statut === "reserve").reduce((a, x) => a + Number(x.montant || 0), 0);
   const rb = await env.DB.prepare("SELECT id, inscription_id, rang, code, type, prenom, nom, email, envoi, envoi_le, envoye_le, statut, arrive_23, arrive_24 FROM gala_billets ORDER BY inscription_id, rang").all();
   const billets = (rb && rb.results) || [];
-  return json({ places: await placesPrises(env.DB), formules: FORMULES, encaisse, lignes, billets });
+  await preparerInvitations(env.DB);
+  const ri = await env.DB.prepare("SELECT id, prenom, nom, societe, langue, accompagnant, statut, email, inscription_id, cree_le, vue_le, repondu_le FROM gala_invitations ORDER BY nom, prenom").all();
+  return json({ places: await placesPrises(env.DB), formules: FORMULES, encaisse, lignes, billets, invitations: (ri && ri.results) || [] });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -88,7 +91,11 @@ export async function onRequestPost({ request, env }) {
     const type = i.statut === "reserve" ? "resa" : i.statut === "liste_attente" ? "attente" : "infos";
     let extra = "";
     if (type === "resa") { try { extra = listeBillets(await creerBillets(env.DB, i), i, origine); } catch (e) { /* sans la liste */ } }
-    try { await envoyerMail(env, i, type, origine, extra); } catch (e) { return json({ ok: false, message: "Le mail n'est pas parti : " + String(e.message || e).slice(0, 120) }, 502); }
+    try {
+      // Un invité (place offerte) reçoit sa confirmation, pas un mail de paiement à 0 €.
+      if (type === "resa" && i.campagne === "invitation") await envoyerConfirmation(env, i, extra);
+      else await envoyerMail(env, i, type, origine, extra);
+    } catch (e) { return json({ ok: false, message: "Le mail n'est pas parti : " + String(e.message || e).slice(0, 120) }, 502); }
     await env.DB.prepare("UPDATE gala_inscriptions SET " + (type === "resa" ? "mail_resa_le" : "mail_infos_le") + "=? WHERE id=?").bind(maintenant, i.id).run();
     return json({ ok: true, type, formule: nomFormule("fr", i.formule) });
   }
