@@ -30,6 +30,7 @@ import { configureSendcloud, pointRelais, decouperRue } from "./_sendcloud.js";
 import { poidsCommande, creerEtiquetteRelais, creerEtiquetteDomicile, noterSuiviDansOdoo } from "./_etiquette.js";
 import { envoyerConfirmation } from "./_confirmation.js";
 import { ajouterImpression } from "./_impressions.js";
+import { inviterTrustpilot } from "./_trustpilot.js";
 
 /** Un petit journal, pour pouvoir raconter ce qui s'est passé. */
 function ligne(journal, quoi, ok, detail) {
@@ -684,6 +685,9 @@ export async function poursuivre(env, db, p) {
         await envoyerConfirmation(env, p, journal);
         conf = " Confirmation consommateur envoyée.";
       }
+
+      // Invitation Trustpilot (19/12) : ne lève jamais, n'arrête rien.
+      await inviterTrustpilot(env, p.odoo_order_id, journal);
 
       etape = "envoyee";
       await noterEtape(db, p.mollie_id, etape, {

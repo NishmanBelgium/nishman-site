@@ -309,6 +309,18 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
     return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
+  const tpDe = String(u.searchParams.get("inviter-tp") || "").trim();
+  if (/^S\d{4,}$/.test(tpDe)) {
+    // Invitation Trustpilot à la main pour une commande (19/12) — une seule fois par commande.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const { inviterTrustpilot } = await import("../_trustpilot.js");
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", tpDe]], ["id"]], { limit: 1 });
+    if (!so || !so[0]) return erreur("Commande introuvable.", 404, "introuvable");
+    const journal = [];
+    await inviterTrustpilot(env, so[0].id, journal);
+    return json({ ok: true, afs: !!env.TRUSTPILOT_AFS, journal });
+  }
   const champsDe = String(u.searchParams.get("champs") || "").trim();
   if (/^[a-z_.]{3,40}$/.test(champsDe)) {
     // Liste des champs d'un modèle Odoo (diagnostic, lecture seule).
