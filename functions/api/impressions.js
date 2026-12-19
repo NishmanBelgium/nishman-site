@@ -309,6 +309,15 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "stock.move", "read", [[mv[0].id], ["reference", "product_uom_qty", "location_id", "location_dest_id", "date"]], {});
     return json({ ok: true, avant: mv[0], apres: apres && apres[0] });
   }
+  const champsDe = String(u.searchParams.get("champs") || "").trim();
+  if (/^[a-z_.]{3,40}$/.test(champsDe)) {
+    // Liste des champs d'un modèle Odoo (diagnostic, lecture seule).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const f = await appel(env, champsDe, "fields_get", [], { attributes: ["type", "string"] });
+    const filtre = String(u.searchParams.get("filtre") || "");
+    return json(Object.fromEntries(Object.entries(f || {}).filter(([k]) => !filtre || k.includes(filtre)).map(([k, v]) => [k, v.type + " — " + v.string])));
+  }
   const cherche = String(u.searchParams.get("chercher") || "").trim();
   if (/^[\w\/ -]{3,30}$/.test(cherche)) {
     // Retrouve un bon ou une facture par son numéro (19/12 : « 00516 »).
