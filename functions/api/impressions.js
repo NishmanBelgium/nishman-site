@@ -158,6 +158,52 @@ async function lireGet({ request, env, waitUntil }) {
     }
     return json(sortie);
   }
+  const sfDe = String(u.searchParams.get("sortie-facture") || "").trim();
+  if (/^INV\/\d{4}\/\d+$/.test(sfDe)) {
+    // Bon de sortie après coup pour une facture faite sans commande (19/12 :
+    // INV/2026/00516 Delannoy Line — le stock n'avait pas bougé). Le suivi du
+    // colis est écrit AVANT la validation, sinon le rattrapage achèterait une
+    // seconde étiquette pour ce bon. &essai=1 : rien n'est écrit.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const essai = !!u.searchParams.get("essai");
+    const suivi = String(u.searchParams.get("suivi") || "").trim().slice(0, 200);
+    if (!suivi && !essai) return erreur("suivi requis (sinon le rattrapage referait une étiquette)", 400, "parametres");
+    const fa = await appel(env, "account.move", "search_read", [[["name", "=", sfDe]], ["id", "name", "partner_id", "partner_shipping_id", "invoice_origin"]], { limit: 1 });
+    if (!fa || !fa[0]) return erreur("Facture introuvable.", 404, "introuvable");
+    if (fa[0].invoice_origin) return json({ ok: false, motif: "facture liée à une commande : le bon existe déjà", origine: fa[0].invoice_origin });
+    const deja = await appel(env, "stock.picking", "search_read", [[["origin", "=", sfDe], ["state", "!=", "cancel"]], ["id", "name", "state"]], {});
+    if (deja.length) return json({ ok: false, motif: "bon déjà créé", deja });
+    const partenaire = (fa[0].partner_shipping_id && fa[0].partner_shipping_id[0]) || fa[0].partner_id[0];
+    const types = await appel(env, "stock.picking.type", "search_read", [[["code", "=", "outgoing"]], ["id", "name", "default_location_src_id", "default_location_dest_id"]], { limit: 5 });
+    if (!types.length) return erreur("pas de type de livraison", 500, "type");
+    const ty = types[0];
+    const src = ty.default_location_src_id && ty.default_location_src_id[0];
+    let dst = ty.default_location_dest_id && ty.default_location_dest_id[0];
+    if (!dst) { const c = await appel(env, "stock.location", "search_read", [[["usage", "=", "customer"]], ["id"]], { limit: 1 }); dst = c[0] && c[0].id; }
+    if (!src || !dst) return erreur("emplacements introuvables", 500, "lieux");
+    const li = await appel(env, "account.move.line", "search_read", [[["move_id", "=", fa[0].id], ["display_type", "=", "product"]], ["product_id", "quantity"]], { limit: 400 });
+    const ids = [...new Set(li.filter((l) => l.product_id).map((l) => l.product_id[0]))];
+    const pr = ids.length ? await appel(env, "product.product", "read", [ids, ["type", "is_storable", "display_name"]], {}) : [];
+    const stockable = {}; for (const p of pr) stockable[p.id] = p.is_storable !== false && p.type !== "service";
+    const voulu = {};
+    for (const l of li) if (l.product_id && stockable[l.product_id[0]]) voulu[l.product_id[0]] = (voulu[l.product_id[0]] || 0) + Number(l.quantity || 0);
+    const lignes = Object.keys(voulu).map(Number).filter((id) => voulu[id] > 0).map((id) => ({ product_id: id, q: voulu[id] }));
+    if (essai) return json({ ok: true, essai: true, lignes: lignes.map((l) => ({ produit: (pr.find((p) => p.id === l.product_id) || {}).display_name, q: l.q })) });
+    if (!lignes.length) return json({ ok: false, motif: "aucune ligne de marchandise" });
+    const pid = await appel(env, "stock.picking", "create", [{ picking_type_id: ty.id, location_id: src, location_dest_id: dst,
+      partner_id: partenaire, origin: sfDe, carrier_tracking_ref: suivi,
+      move_ids: lignes.map((l) => [0, 0, { product_id: l.product_id, product_uom_qty: l.q, location_id: src, location_dest_id: dst }]) }], {});
+    const bonId = Array.isArray(pid) ? pid[0] : pid;
+    await appel(env, "stock.picking", "action_confirm", [[bonId]], {});
+    await appel(env, "stock.picking", "action_assign", [[bonId]], {});
+    const mv = await appel(env, "stock.move", "search_read", [[["picking_id", "=", bonId]], ["id", "product_uom_qty"]], { limit: 500 });
+    for (const m of mv) await appel(env, "stock.move", "write", [[m.id], { quantity: m.product_uom_qty, picked: true }], {});
+    let r; try { r = await appel(env, "stock.picking", "button_validate", [[bonId]], {}); } catch (e) { r = String(e.message || e).slice(0, 300); }
+    try { await appel(env, "stock.picking", "message_post", [[bonId]], { body: "Bon créé après coup : la facture " + sfDe + " avait été faite sans commande, le stock n'avait pas été déduit (demande NBD du 19/12/2026)." }); } catch (e) {}
+    const b = await appel(env, "stock.picking", "read", [[bonId], ["name", "state", "carrier_tracking_ref"]], {});
+    return json({ ok: b && b[0] && b[0].state === "done", bon: b && b[0], validation: r && r.res_model ? r.res_model : r, lignes });
+  }
   const vsDe = String(u.searchParams.get("vers-showroom") || "").trim();
   if (/^S\d{4,}$/.test(vsDe)) {
     // Transfert interne WH/Stock → WH/PRESENTATION à partir des lignes d'un devis,
