@@ -118,6 +118,16 @@
     cta.focus();
   }
 
+  // Lien de simulation (19/12, pour NBD) : ?test-avis=1 sur la page de
+  // commande affiche la fenêtre sans commande, à chaque chargement.
+  try {
+    if (new URLSearchParams(window.location.search).has("test-avis")) {
+      var pub = /boutique/.test(window.location.pathname);
+      var go = function () { setTimeout(function () { ouvrir("simulation", { public: pub }); }, DELAI_MS); };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+    }
+  } catch (e) {}
+
   window.NishmanAvis = {
     /** À appeler quand le paiement est confirmé. Sans effet la 2e fois. */
     proposer: function (ref, options) {
