@@ -609,6 +609,7 @@
 
     // Enregistrée : le panier n'a plus de raison d'être.
     viderPanier();
+    if (window.NishmanAvis && d.ref) window.NishmanAvis.proposer(d.ref);
     const texte = $("cmd-fini-texte");
     const offert = d.offre_p1 && d.offre_p1.ligne && P1()
       ? " " + P1().cmdFini(d.offre_p1.ligne.parfum) : "";
@@ -713,6 +714,7 @@
       // Payé et traité : c'est fini, et on peut le dire sans réserve.
       if (d.traite === true) {
         viderPanier();
+        if (window.NishmanAvis) window.NishmanAvis.proposer(ref);
         peindreRetour({
           icone: "&#10003;",
           titre: t("ret_ok_titre"),
@@ -740,6 +742,7 @@
       // encaissé, la commande existe — et on continue à suivre.
       if (d.statut === "paye") {
         viderPanier();
+        if (window.NishmanAvis) window.NishmanAvis.proposer(ref);
         peindreRetour({
           icone: "&#10003;",
           titre: t("ret_ok_titre"),
@@ -758,6 +761,7 @@
 
     if (dernierEtat && dernierEtat.statut === "paye") {
       viderPanier();
+      if (window.NishmanAvis) window.NishmanAvis.proposer(ref);
       peindreRetour({
         icone: "&#10003;",
         titre: t("ret_ok_titre"),

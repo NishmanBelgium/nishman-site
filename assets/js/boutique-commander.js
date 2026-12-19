@@ -515,6 +515,7 @@
 
       if (d.traite === true) {
         viderPanier();
+        if (window.NishmanAvis) window.NishmanAvis.proposer(ref, { public: true });
         peindre({
           icone: "&#10003;",
           titre: "Merci, c'est payé",
@@ -540,6 +541,7 @@
       if (d.statut === "paye") {
         mesurerAchat(d);
         viderPanier();
+        if (window.NishmanAvis) window.NishmanAvis.proposer(ref, { public: true });
         peindre({
           icone: "&#10003;",
           titre: "Merci, c'est payé",
@@ -558,6 +560,7 @@
     if (fin && fin.statut === "paye") {
       mesurerAchat(fin);
       viderPanier();
+      if (window.NishmanAvis) window.NishmanAvis.proposer(ref, { public: true });
       peindre({
         icone: "&#10003;",
         titre: "Merci, c'est payé",
