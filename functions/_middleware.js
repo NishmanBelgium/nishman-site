@@ -63,5 +63,18 @@ export async function onRequest(contexte) {
     return Response.redirect(cible.toString(), 302);
   }
 
-  return contexte.next();
+  const reponse = await contexte.next();
+
+  /* Bandeau Trustpilot en bas des pages publiques (NBD, 19/12/2026) : un seul script, ajouté ici plutôt que
+   * dans chaque page, pour que les pages générées (fiches boutique) l'aient aussi. Le script ne fait rien
+   * sur une page sans pied de page. Outils internes exclus. */
+  const type = reponse.headers.get("content-type") || "";
+  if (type.includes("text/html") && !/^\/(carnet|impression|outils|pro\/espace|essais)\//.test(chemin)) {
+    try {
+      return new HTMLRewriter().on("body", {
+        element(e) { e.append('<script src="/assets/js/trustpilot-bandeau.js?v=1" defer></script>', { html: true }); },
+      }).transform(reponse);
+    } catch (e) { return reponse; }
+  }
+  return reponse;
 }
