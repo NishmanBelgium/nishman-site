@@ -44,7 +44,7 @@ const FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59
 /* LES FÊTES : −25 % DU 16 AU 25 DÉCEMBRE, PUIS RETOUR À −20 %.
  *
  * Décision de Dilhan du 16/12/2026 (21 h 28) : « On part sur moins 25 % »
- * pour les fêtes, campagne poussée jusqu'au 25 décembre.
+ * pour les fêtes, campagne poussée jusqu'au 25 décembre ; prolongée jusqu'au 30 décembre 23 h 59 le 19/12 (Dilhan).
  *
  * Même opération, palier plus fort : le prix de référence reste le prix
  * plein (exception des réductions qui AUGMENTENT par paliers, sur moins de
@@ -58,7 +58,7 @@ const FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59
  * −20 % (décision « spatules comprises » du 27/11). */
 export const TAUX_FETES = 0.25;
 export const FETES_DEBUT = Date.UTC(2026, 11, 16, 21, 0, 0);  // 16 déc. 22h00
-export const FETES_FIN   = Date.UTC(2026, 11, 25, 23, 0, 0);  // 25 déc. 23h59'59
+export const FETES_FIN   = Date.UTC(2026, 11, 30, 23, 0, 0);  // 30 déc. 23h59'59 (prolongé le 19/12, Dilhan : « jusqu'au 30 décembre »)
 
 /** Le taux en vigueur à cet instant (0,25 pendant les fêtes, 0,20 sinon). */
 export function tauxA(maintenant) {

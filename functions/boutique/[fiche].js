@@ -37,7 +37,7 @@ function operationEnCours() {
 /* La date de fin suit le palier : −25 % s'arrête le 25 (on revient ensuite
    à −20 % jusqu'au 31). Annoncer « jusqu'au 31 » sous un −25 % serait faux. */
 function finOperation() {
-  if (fetesActives()) return "jusqu'au 25 décembre";
+  if (fetesActives()) return "jusqu'au 30 décembre";
   return decembreActif() ? "jusqu'au 31 décembre" : "jusqu'au 30 novembre";
 }
 

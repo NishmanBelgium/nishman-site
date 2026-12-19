@@ -32,11 +32,11 @@
   var DEBUT = Date.UTC(2026, 10, 30, 23, 0, 0);  // 1er déc. 00h00
   var FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59
 
-  /* Les fêtes : −25 % du 16 déc. 22 h au 25 déc. 23 h 59, puis −20 %.
+  /* Les fêtes : −25 % du 16 déc. 22 h au 30 déc. 23 h 59 (prolongé le 19/12), puis −20 % le 31.
      Miroir exact de TAUX_FETES / FETES_DEBUT / FETES_FIN côté serveur. */
   var TAUX_FETES = 0.25;
   var FETES_DEBUT = Date.UTC(2026, 11, 16, 21, 0, 0);  // 16 déc. 22h00
-  var FETES_FIN   = Date.UTC(2026, 11, 25, 23, 0, 0);  // 25 déc. 23h59'59
+  var FETES_FIN   = Date.UTC(2026, 11, 30, 23, 0, 0);  // 30 déc. 23h59'59 (prolongé le 19/12)
 
   function tauxA(t) {
     t = Number(t || Date.now());
@@ -143,7 +143,7 @@
       titre: f ? 'Aanbod voor de <span class="bf-or">feestdagen</span>' : 'Aanbod van <span class="bf-or">december</span>',
       taux: f ? "−25" : "−20",
       sous: "op de hele Nishman-shop",
-      dates: f ? "Tot en met 25 december 2026" : "Tot en met 31 december 2026",
+      dates: f ? "Tot en met 30 december 2026" : "Tot en met 31 december 2026",
       bouton: "Ontdek de shop",
       livraison: f ? livraisonNl() : "Gratis levering vanaf € 29,90",
       ticker: f ? "FEESTDAGEN   −25 % OP DE HELE SHOP   " : "DECEMBER   −20 % OP DE HELE SHOP   ",
@@ -153,7 +153,7 @@
       titre: f ? 'Offre des <span class="bf-or">Fêtes</span>' : 'Offre de <span class="bf-or">Décembre</span>',
       taux: f ? "−25" : "−20",
       sous: "sur toute la boutique Nishman",
-      dates: f ? "Jusqu'au 25 décembre 2026" : "Jusqu'au 31 décembre 2026",
+      dates: f ? "Jusqu'au 30 décembre 2026" : "Jusqu'au 31 décembre 2026",
       bouton: f ? "J'en profite" : "Voir la boutique",
       livraison: f ? livraisonFr() : "Toute la gamme · Livraison offerte dès 29,90 €",
       ticker: f ? "LES FÊTES   −25 % SUR TOUT LE SITE   " : "DÉCEMBRE   −20 % SUR TOUT LE SITE   ",
