@@ -107,11 +107,21 @@ export function estEligible() { return true; }
  */
 const PRIX_ARRETES = { 3500: 30 };
 
+/* PRIX RONDS — décision de Dilhan du 19/12/2026 (12 h 28) : « un petit pas d'écart à la règle pour avoir plutôt
+ * des prix ronds » — 5,90 au lieu de 5,92, 9,70 au lieu de 9,67, 7,40 au lieu de 7,42 : « un meilleur gage de
+ * confiance et ça facilitera le visuel ». Règle : le prix remisé est arrondi aux 10 centimes les plus proches.
+ * Garde-fou : si cet arrondi vers le haut ferait afficher un badge plus faible que le taux annoncé (« −24 % » sous
+ * une bannière « −25 % »), on arrondit vers le bas. Au 19/12, seule la spatule à 2,90 € est concernée (2,10 € au
+ * lieu de 2,20 €). Tout est calculé en centimes entiers, pour qu'aucun 9,6749999 ne tombe du mauvais côté. */
 export function prixRemise(ttc, maintenant) {
-  const arrete = PRIX_ARRETES[Math.round(Number(ttc) * 100)];
+  const plein = Math.round(Number(ttc) * 100);
+  const arrete = PRIX_ARRETES[plein];
   if (arrete !== undefined) return arrete;
-  const brut = Number(ttc) * (1 - tauxA(maintenant));
-  return Math.floor(Math.round(brut * 10000) / 100) / 100;
+  const taux = tauxA(maintenant);
+  const exact = plein * (1 - taux);                       // en centimes, avec décimales
+  let dizaines = Math.round(exact / 10 + 1e-9);           // aux 10 centimes les plus proches
+  if (Math.round((plein - dizaines * 10) / plein * 100) < Math.round(taux * 100)) dizaines = Math.floor(exact / 10 + 1e-9);
+  return dizaines / 10;
 }
 
 /** La remise est-elle en cours ? C'est elle qui touche les prix. */

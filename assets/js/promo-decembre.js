@@ -58,11 +58,17 @@
      générale, −20 % au centime inférieur. */
   var PRIX_ARRETES = { 3500: 30 };
 
+  /* Prix ronds (Dilhan, 19/12) : arrondi aux 10 centimes les plus proches, vers le bas si l'arrondi vers le haut
+     ferait afficher un badge plus faible que le taux annoncé. Miroir exact de functions/_promo_decembre.js. */
   function prixRemise(ttc, t) {
-    var arrete = PRIX_ARRETES[Math.round(Number(ttc) * 100)];
+    var plein = Math.round(Number(ttc) * 100);
+    var arrete = PRIX_ARRETES[plein];
     if (arrete !== undefined) return arrete;
-    var brut = Number(ttc) * (1 - tauxA(t));
-    return Math.floor(Math.round(brut * 10000) / 100) / 100;
+    var taux = tauxA(t);
+    var exact = plein * (1 - taux);
+    var dizaines = Math.round(exact / 10 + 1e-9);
+    if (Math.round((plein - dizaines * 10) / plein * 100) < Math.round(taux * 100)) dizaines = Math.floor(exact / 10 + 1e-9);
+    return dizaines / 10;
   }
 
   function remiseActive(t) {
