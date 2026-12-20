@@ -65,6 +65,19 @@ async function lireGet({ request, env, waitUntil }) {
     try { const c = await appel(env, "res.company", "search_read", [[], ["name", "account_peppol_proxy_state"]], { limit: 1 }); societe = c && c[0]; } catch (e) { societe = String(e.message || e).slice(0, 200); }
     return json({ fiches, factures, societe });
   }
+  if (u.searchParams.get("impayees")) {
+    // Factures clients ouvertes (non payées ou partiellement), avec de quoi relancer.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const f = await appel(env, "account.move", "search_read",
+      [[["move_type", "=", "out_invoice"], ["state", "=", "posted"], ["payment_state", "in", ["not_paid", "partial", "in_payment"]]],
+       ["name", "invoice_date", "invoice_date_due", "partner_id", "amount_total_signed", "amount_residual_signed", "amount_tax_signed", "payment_state", "invoice_origin", "payment_reference"]],
+      { limit: 1000, order: "invoice_date asc, name asc" });
+    const ids = [...new Set(f.map((x) => x.partner_id && x.partner_id[0]).filter(Boolean))];
+    const pa = ids.length ? await appel(env, "res.partner", "read", [ids, ["name", "phone", "email", "city", "zip", "country_id", "vat"]], {}) : [];
+    const parId = {}; for (const p of pa) parId[p.id] = p;
+    return json({ factures: f.map((x) => ({ ...x, client: parId[x.partner_id && x.partner_id[0]] || null })) });
+  }
   if (u.searchParams.get("factures")) {
     // Total facturé depuis une date (factures et avoirs clients comptabilisés).
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
