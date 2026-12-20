@@ -28,7 +28,7 @@
 
 import { appel } from "./_odoo.js";
 import { configureSendcloud, adresseExpediteur, optionsVersPointRelais,
-         annoncerEnvoi, suiviDansReponse,
+         annoncerEnvoi, suiviDansReponse, pointRelais, pointsRelaisAutour,
          optionsDomicile, annoncerEnvoiDomicile, suivisDansReponse } from "./_sendcloud.js";
 
 /* Poids d'emballage : le carton, le calage, le ruban. Sous-déclarer fait
@@ -175,22 +175,54 @@ export async function creerEtiquetteRelais(env, { destinataire, relais, poidsKg,
       + " au lieu de " + relais.id);
   }
 
-  const { suivi, lien, etiquette } = suiviDansReponse(envoi);
+  let { suivi, lien, etiquette } = suiviDansReponse(envoi);
+  let remplacement = null;
+  let envoiFinal = envoi, optionFinale = option;
+  if (!suivi && /^bpost/i.test(String(option.code))) {
+    // REPLI (NBD, 20/12/2026) : bpost refusait toutes les étiquettes depuis le
+    // 18/12 au soir (incident SendCloud). Plutôt que d'attendre, on envoie au
+    // point Mondial Relay le plus proche du point bpost choisi par le client.
+    try {
+      const bp = await pointRelais(env, relais.id);
+      const lat = Number(bp && bp.latitude), lng = Number(bp && bp.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        const proches = (await pointsRelaisAutour(env, { pays, latitude: lat, longitude: lng, transporteur: "mondial_relay", rayon: 10000 }))
+          .filter((x) => x && x.id && x.is_active !== false)
+          .sort((a, b) => Number(a.distance || 0) - Number(b.distance || 0));
+        for (const mr of proches.slice(0, 3)) {
+          const opts = (await optionsVersPointRelais(env, { expediteur, destinataire: { ...dest, post_number: "" }, pointId: mr.id, poidsKg }))
+            .filter((o) => /^mondial_relay/i.test(String(o && o.code)));
+          if (!opts.length) continue;
+          const opt2 = meilleureOption(opts);
+          const env2 = await annoncerEnvoi(env, { expediteur, destinataire: { ...dest, post_number: "" }, pointId: mr.id, poidsKg, code: opt2.code, reference });
+          const s2 = suiviDansReponse(env2);
+          if (s2.suivi) {
+            ({ suivi, lien, etiquette } = s2);
+            envoiFinal = env2; optionFinale = opt2;
+            remplacement = { de: (bp && bp.name) || String(relais.id), vers: mr.name || String(mr.id),
+              adresse: [mr.street, mr.house_number, mr.postal_code, mr.city].filter(Boolean).join(" "), pointId: mr.id };
+            break;
+          }
+        }
+      }
+    } catch (e) { /* repli impossible : on garde l'erreur d'origine */ }
+  }
   if (!suivi) {
     throw new Error("envoi " + ((envoi && envoi.id) || "?") + " créé mais sans numéro de suivi "
       + "— à terminer à la main dans SendCloud");
   }
 
   return {
-    envoiId: (envoi && envoi.id) || null,
+    remplacement,
+    envoiId: (envoiFinal && envoiFinal.id) || null,
     suivi,
     lien_suivi: lien,
-    transporteur: (envoi && envoi.carrier && (envoi.carrier.name || envoi.carrier.code))
-                  || option.transporteur,
-    methode: option.nom,
-    prix: option.prix,
+    transporteur: (envoiFinal && envoiFinal.carrier && (envoiFinal.carrier.name || envoiFinal.carrier.code))
+                  || optionFinale.transporteur,
+    methode: optionFinale.nom,
+    prix: optionFinale.prix,
     etiquette_url: etiquette,
-    options_proposees: option.combien,
+    options_proposees: optionFinale.combien,
   };
 }
 
@@ -256,17 +288,22 @@ export async function creerEtiquetteDomicile(env, { destinataire, pays, poidsKg,
     if ((pa === null) !== (pb === null)) return pa === null ? 1 : -1;
     return OPTIONS_DOMICILE.indexOf(a.code) - OPTIONS_DOMICILE.indexOf(b.code);
   });
-  const choisie = options[0];
-
-  const envoi = await annoncerEnvoiDomicile(env, {
-    expediteur, destinataire: dest, colisKg, code: choisie.code, reference,
-  });
-  const suivis = suivisDansReponse(envoi);
+  // REPLI (NBD, 20/12/2026) : si le transporteur le moins cher refuse
+  // l'étiquette (bpost en panne du 18 au 20/12), on essaie le suivant. Une
+  // annonce refusée n'est pas facturée.
+  let choisie = null, envoi = null, suivis = [], premier = null;
+  for (const o of options) {
+    const e = await annoncerEnvoiDomicile(env, { expediteur, destinataire: dest, colisKg, code: o.code, reference });
+    const s2 = suivisDansReponse(e);
+    if (!premier) premier = e;
+    if (s2.length) { choisie = o; envoi = e; suivis = s2; break; }
+  }
   if (!suivis.length) {
-    throw new Error("envoi " + ((envoi && envoi.id) || "?") + " créé mais sans numéro de suivi "
+    throw new Error("envoi " + ((premier && premier.id) || "?") + " créé mais sans numéro de suivi "
       + "— à terminer à la main dans SendCloud");
   }
   return {
+    repli: choisie !== options[0] ? String(options[0].code) + " a refusé, envoyé en " + String(choisie.code) : null,
     envoiId: (envoi && envoi.id) || null,
     suivis,
     colisKg,

@@ -510,6 +510,8 @@ async function expedier(env, p, journal) {
   });
 
   const detail = "Étiquette créée par le site.\n"
+    + (etiquette.remplacement ? "⚠ bpost a refusé l'étiquette : colis envoyé au point Mondial Relay le plus proche du point choisi ("
+        + etiquette.remplacement.vers + ", " + etiquette.remplacement.adresse + ") au lieu de " + etiquette.remplacement.de + ".\n" : "")
     + "Transporteur : " + etiquette.transporteur + " — " + etiquette.methode + "\n"
     + "Point relais : " + (point.name || "") + ", "
     + [point.street, point.house_number].filter(Boolean).join(" ") + ", "

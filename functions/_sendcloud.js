@@ -122,6 +122,24 @@ export async function pointRelais(env, id) {
   return d;
 }
 
+/**
+ * Les points relais d'un transporteur autour d'une position (20/12/2026 :
+ * repli Mondial Relay quand bpost refuse les étiquettes). Ne lève pas.
+ */
+export async function pointsRelaisAutour(env, { pays, latitude, longitude, transporteur, rayon }) {
+  try {
+    if (!configureSendcloud(env)) return [];
+    const q = new URLSearchParams({ country: String(pays || "BE").toUpperCase(), carrier: transporteur,
+      latitude: String(latitude), longitude: String(longitude), radius: String(rayon || 10000) });
+    const r = await fetch("https://servicepoints.sendcloud.sc/api/v2/service-points?" + q.toString(), {
+      headers: { authorization: autorisation(env), accept: "application/json" },
+    });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return Array.isArray(d) ? d : [];
+  } catch (e) { return []; }
+}
+
 /** Les méthodes d'expédition disponibles, pour un pays donné. */
 export async function methodesSendcloud(env, pays) {
   const q = pays ? ("?to_country=" + encodeURIComponent(String(pays).toUpperCase())) : "";
