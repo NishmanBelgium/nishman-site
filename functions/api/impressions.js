@@ -87,6 +87,28 @@ async function lireGet({ request, env, waitUntil }) {
       { limit: Math.min(500, Number(u.searchParams.get("limite") || 50)), order: u.searchParams.get("ordre") || "id desc" });
     return json({ n: r.length, lignes: r });
   }
+  if (u.searchParams.get("enregistrer-paiement")) {
+    // Enregistre le paiement du reste dû d'une facture (assistant « Enregistrer un paiement »).
+    // journal=ID (défaut 13 Bank), date=AAAA-MM-JJ (défaut date de facture), memo=texte, essai=1.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("enregistrer-paiement")).trim();
+    const fa = await appel(env, "account.move", "search_read", [[["name", "=", nom], ["move_type", "=", "out_invoice"], ["state", "=", "posted"]],
+      ["name", "invoice_date", "amount_residual", "payment_state", "partner_id"]], { limit: 1 });
+    if (!fa.length) return erreur("Facture introuvable.", 404, "facture");
+    const f = fa[0];
+    if (!["not_paid", "partial"].includes(f.payment_state)) return json({ facture: f, rien: "déjà payée ou en paiement" });
+    const journal = Number(u.searchParams.get("journal") || 13);
+    const date = String(u.searchParams.get("date") || f.invoice_date).slice(0, 10);
+    const memo = String(u.searchParams.get("memo") || f.name).slice(0, 120);
+    if (u.searchParams.get("essai")) return json({ essai: true, facture: f, journal, date, memo, montant: f.amount_residual });
+    const ctx = { context: { active_model: "account.move", active_ids: [f.id] } };
+    const wid = await appel(env, "account.payment.register", "create", [{ journal_id: journal, payment_date: date, communication: memo, amount: f.amount_residual }], ctx);
+    await appel(env, "account.payment.register", "action_create_payments", [[wid]], ctx);
+    const apres = await appel(env, "account.move", "read", [[f.id], ["name", "payment_state", "amount_residual"]], {});
+    await appel(env, "account.move", "message_post", [[f.id]], { body: "Paiement enregistré via l'outil NBD (" + memo + "), confirmé par la direction le " + new Date().toISOString().slice(0, 10) + "." });
+    return json({ ok: true, avant: f, apres: apres[0] });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
