@@ -142,17 +142,17 @@ async function lireGet({ request, env, waitUntil }) {
     if (!pk.length) return erreur("Bon validé introuvable.", 404, "bon");
     const mv = await appel(env, "stock.move", "read", [pk[0].move_ids, ["product_id", "quantity", "product_uom_qty"]], {});
     if (u.searchParams.get("essai")) return json({ essai: true, bon: pk[0], mouvements: mv });
-    const ctx = { context: { active_id: pk[0].id, active_ids: [pk[0].id], active_model: "stock.picking" } };
-    const wid = await appel(env, "stock.return.picking", "create", [{ picking_id: pk[0].id }], ctx);
-    const w = await appel(env, "stock.return.picking", "read", [[wid], ["product_return_moves"]], ctx);
-    const rl = await appel(env, "stock.return.picking.line", "read", [w[0].product_return_moves, ["move_id", "quantity"]], {});
-    for (const l of rl) {
-      const m = mv.find((x) => l.move_id && x.id === l.move_id[0]);
-      if (m) await appel(env, "stock.return.picking.line", "write", [[l.id], { quantity: m.quantity }], {});
-    }
-    const act = await appel(env, "stock.return.picking", "action_create_returns", [[wid]], ctx);
-    const rid = act && act.res_id;
-    if (!rid) return json({ erreur: "pas de retour créé", act });
+    // L'assistant stock.return.picking n'existe pas dans cette version d'Odoo (vu le 21/12) :
+    // on crée le bon de retour à la main, lieux inversés, lié au bon d'origine.
+    const p0 = (await appel(env, "stock.picking", "read", [[pk[0].id], ["picking_type_id", "location_id", "location_dest_id", "partner_id"]], {}))[0];
+    const ty = (await appel(env, "stock.picking.type", "read", [[p0.picking_type_id[0]], ["return_picking_type_id"]], {}))[0];
+    let typeRetour = ty.return_picking_type_id && ty.return_picking_type_id[0];
+    if (!typeRetour) { const t = await appel(env, "stock.picking.type", "search_read", [[["code", "=", "incoming"]], ["id"]], { limit: 1 }); typeRetour = t[0] && t[0].id; }
+    const src = p0.location_dest_id[0], dst = p0.location_id[0];
+    const rid = await appel(env, "stock.picking", "create", [{ picking_type_id: typeRetour, location_id: src, location_dest_id: dst,
+      partner_id: p0.partner_id ? p0.partner_id[0] : false, origin: "Retour de " + pk[0].name + (pk[0].origin ? " (" + pk[0].origin + ")" : ""), return_id: pk[0].id,
+      move_ids: mv.map((m) => [0, 0, { product_id: m.product_id[0], product_uom_qty: m.quantity, location_id: src, location_dest_id: dst, origin_returned_move_id: m.id }]) }], {});
+    await appel(env, "stock.picking", "action_confirm", [[rid]], {});
     const rm = await appel(env, "stock.move", "search_read", [[["picking_id", "=", rid]], ["id", "product_uom_qty"]], {});
     for (const m of rm) await appel(env, "stock.move", "write", [[m.id], { quantity: m.product_uom_qty, picked: true }], {});
     let val = null; try { val = await appel(env, "stock.picking", "button_validate", [[rid]], {}); } catch (e) { val = String(e.message || e).slice(0, 300); }
