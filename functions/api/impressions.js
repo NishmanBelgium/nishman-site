@@ -77,6 +77,16 @@ async function lireGet({ request, env, waitUntil }) {
     const journaux = await appel(env, "account.journal", "search_read", [[["type", "in", ["bank", "cash", "credit"]]], ["name", "type", "code"]], { limit: 50 });
     return json({ factures: fa.map((x) => ({ name: x.name, id: x.id, payment_state: x.payment_state, reste: x.amount_residual, total: x.amount_total })), paiements: pay, journaux });
   }
+  if (u.searchParams.get("lecture")) {
+    // Lecture seule générique (diagnostic) : lecture=modele&domaine=[...]&lus=a,b&limite=N&ordre=
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    let dom = []; try { dom = JSON.parse(u.searchParams.get("domaine") || "[]"); } catch (e) { return erreur("domaine JSON invalide", 400, "parametres"); }
+    const lus = String(u.searchParams.get("lus") || "display_name").split(",").filter(Boolean);
+    const r = await appel(env, String(u.searchParams.get("lecture")), "search_read", [dom, lus],
+      { limit: Math.min(500, Number(u.searchParams.get("limite") || 50)), order: u.searchParams.get("ordre") || "id desc" });
+    return json({ n: r.length, lignes: r });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
