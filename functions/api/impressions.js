@@ -65,6 +65,35 @@ async function lireGet({ request, env, waitUntil }) {
     try { const c = await appel(env, "res.company", "search_read", [[], ["name", "account_peppol_proxy_state"]], { limit: 1 }); societe = c && c[0]; } catch (e) { societe = String(e.message || e).slice(0, 200); }
     return json({ fiches, factures, societe });
   }
+  if (u.searchParams.get("paiements-factures")) {
+    // Diagnostic : paiements rattachés à des factures (état, journal), et journaux de paiement.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const noms = String(u.searchParams.get("paiements-factures")).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 60);
+    const fa = await appel(env, "account.move", "search_read", [[["name", "in", noms], ["move_type", "=", "out_invoice"]],
+      ["name", "payment_state", "amount_residual", "amount_total", "invoice_payments_widget"]], { limit: 60 });
+    const pay = await appel(env, "account.payment", "search_read", [[["invoice_ids", "in", fa.map((x) => x.id)]],
+      ["name", "state", "date", "amount", "journal_id", "payment_method_line_id", "memo", "is_reconciled", "is_matched", "outstanding_account_id", "invoice_ids", "move_id"]], { limit: 200 });
+    const journaux = await appel(env, "account.journal", "search_read", [[["type", "in", ["bank", "cash", "credit"]]], ["name", "type", "code"]], { limit: 50 });
+    return json({ factures: fa.map((x) => ({ name: x.name, id: x.id, payment_state: x.payment_state, reste: x.amount_residual, total: x.amount_total })), paiements: pay, journaux });
+  }
+  if (u.searchParams.get("valider-paiements")) {
+    // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
+    // essai=1 : liste sans rien changer.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const noms = String(u.searchParams.get("valider-paiements")).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 60);
+    const fa = await appel(env, "account.move", "search_read", [[["name", "in", noms], ["move_type", "=", "out_invoice"], ["state", "=", "posted"]], ["name"]], { limit: 60 });
+    const pay = await appel(env, "account.payment", "search_read", [[["invoice_ids", "in", fa.map((x) => x.id)], ["state", "=", "in_process"]], ["name", "amount", "invoice_ids"]], { limit: 200 });
+    const resultats = [];
+    for (const p of pay) {
+      if (u.searchParams.get("essai")) { resultats.push({ paiement: p.name, montant: p.amount, essai: true }); continue; }
+      try { await appel(env, "account.payment", "action_validate", [[p.id]], {}); resultats.push({ paiement: p.name, montant: p.amount, ok: true }); }
+      catch (e) { resultats.push({ paiement: p.name, erreur: String(e.message || e).slice(0, 300) }); }
+    }
+    const apres = await appel(env, "account.move", "search_read", [[["id", "in", fa.map((x) => x.id)]], ["name", "payment_state"]], { limit: 60 });
+    return json({ resultats, factures: apres });
+  }
   if (u.searchParams.get("impayees")) {
     // Factures clients ouvertes (non payées ou partiellement), avec de quoi relancer.
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
