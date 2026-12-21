@@ -109,6 +109,56 @@ async function lireGet({ request, env, waitUntil }) {
     await appel(env, "account.move", "message_post", [[f.id]], { body: "Paiement enregistré via l'outil NBD (" + memo + "), confirmé par la direction le " + new Date().toISOString().slice(0, 10) + "." });
     return json({ ok: true, avant: f, apres: apres[0] });
   }
+  if (u.searchParams.get("avoir-facture")) {
+    // Note de crédit totale d'une facture client, comptabilisée et lettrée avec elle. essai=1 : rien ne change.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("avoir-facture")).trim();
+    const motif = String(u.searchParams.get("motif") || "Annulation").slice(0, 200);
+    const fa = await appel(env, "account.move", "search_read", [[["name", "=", nom], ["move_type", "=", "out_invoice"], ["state", "=", "posted"]],
+      ["name", "amount_total", "amount_residual", "payment_state", "journal_id", "partner_id"]], { limit: 1 });
+    if (!fa.length) return erreur("Facture introuvable.", 404, "facture");
+    const f = fa[0];
+    if (f.payment_state !== "not_paid") return json({ facture: f, refus: "facture déjà (partiellement) payée ou en paiement : à traiter à la main" });
+    if (u.searchParams.get("essai")) return json({ essai: true, facture: f, motif });
+    const ctx = { context: { active_model: "account.move", active_ids: [f.id] } };
+    const wid = await appel(env, "account.move.reversal", "create", [{ move_ids: [[6, 0, [f.id]]], journal_id: f.journal_id[0], reason: motif, date: new Date().toISOString().slice(0, 10) }], ctx);
+    const act = await appel(env, "account.move.reversal", "refund_moves", [[wid]], ctx);
+    const avoirId = act && act.res_id;
+    if (!avoirId) return json({ erreur: "pas de note de crédit renvoyée", act });
+    const av = await appel(env, "account.move", "read", [[avoirId], ["state", "name"]], {});
+    if (av[0].state === "draft") await appel(env, "account.move", "action_post", [[avoirId]], {});
+    const lignes = await appel(env, "account.move.line", "search_read", [[["move_id", "=", avoirId], ["account_id.account_type", "=", "asset_receivable"], ["reconciled", "=", false]], ["id"]], { limit: 5 });
+    for (const l of lignes) { try { await appel(env, "account.move", "js_assign_outstanding_line", [[f.id], l.id], {}); } catch (e) { /* vu dans le résultat */ } }
+    const apres = await appel(env, "account.move", "read", [[f.id, avoirId], ["name", "state", "payment_state", "amount_residual", "amount_total"]], {});
+    return json({ ok: true, apres });
+  }
+  if (u.searchParams.get("retour-bon")) {
+    // Retour en stock complet d'un bon de sortie validé (assistant Retour d'Odoo), puis validation. essai=1 : rien ne change.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("retour-bon")).trim();
+    const pk = await appel(env, "stock.picking", "search_read", [[["name", "=", nom], ["state", "=", "done"]], ["name", "origin", "move_ids"]], { limit: 1 });
+    if (!pk.length) return erreur("Bon validé introuvable.", 404, "bon");
+    const mv = await appel(env, "stock.move", "read", [pk[0].move_ids, ["product_id", "quantity", "product_uom_qty"]], {});
+    if (u.searchParams.get("essai")) return json({ essai: true, bon: pk[0], mouvements: mv });
+    const ctx = { context: { active_id: pk[0].id, active_ids: [pk[0].id], active_model: "stock.picking" } };
+    const wid = await appel(env, "stock.return.picking", "create", [{ picking_id: pk[0].id }], ctx);
+    const w = await appel(env, "stock.return.picking", "read", [[wid], ["product_return_moves"]], ctx);
+    const rl = await appel(env, "stock.return.picking.line", "read", [w[0].product_return_moves, ["move_id", "quantity"]], {});
+    for (const l of rl) {
+      const m = mv.find((x) => l.move_id && x.id === l.move_id[0]);
+      if (m) await appel(env, "stock.return.picking.line", "write", [[l.id], { quantity: m.quantity }], {});
+    }
+    const act = await appel(env, "stock.return.picking", "action_create_returns", [[wid]], ctx);
+    const rid = act && act.res_id;
+    if (!rid) return json({ erreur: "pas de retour créé", act });
+    const rm = await appel(env, "stock.move", "search_read", [[["picking_id", "=", rid]], ["id", "product_uom_qty"]], {});
+    for (const m of rm) await appel(env, "stock.move", "write", [[m.id], { quantity: m.product_uom_qty, picked: true }], {});
+    let val = null; try { val = await appel(env, "stock.picking", "button_validate", [[rid]], {}); } catch (e) { val = String(e.message || e).slice(0, 300); }
+    const r = await appel(env, "stock.picking", "read", [[rid], ["name", "state", "origin"]], {});
+    return json({ ok: true, retour: r[0], validation: val, lignes: rm });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
