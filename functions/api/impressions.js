@@ -159,6 +159,19 @@ async function lireGet({ request, env, waitUntil }) {
     const r = await appel(env, "stock.picking", "read", [[rid], ["name", "state", "origin"]], {});
     return json({ ok: true, retour: r[0], validation: val, lignes: rm });
   }
+  if (u.searchParams.get("prix-achat")) {
+    // Corrige le coût (standard_price) d'articles : prix-achat=id1,id2&valeur=1.10[&essai=1]
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const ids = String(u.searchParams.get("prix-achat")).split(",").map(Number).filter((x) => x > 0).slice(0, 50);
+    const v = Number(u.searchParams.get("valeur"));
+    if (!ids.length || !(v > 0) || v > 10000) return erreur("ids et valeur > 0 attendus.", 400, "parametres");
+    const avant = await appel(env, "product.product", "read", [ids, ["name", "standard_price"]], {});
+    if (u.searchParams.get("essai")) return json({ essai: true, avant, valeur: v });
+    await appel(env, "product.product", "write", [ids, { standard_price: v }], {});
+    const apres = await appel(env, "product.product", "read", [ids, ["name", "standard_price"]], {});
+    return json({ ok: true, avant, apres });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
