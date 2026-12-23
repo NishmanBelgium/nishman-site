@@ -257,7 +257,7 @@ async function lireGet({ request, env, waitUntil }) {
         const w = await appel(env, "account.move.send.wizard", "read", [[wid], ["subject", "body"]], ctx);
         const corps = msg ? "<p>" + msg.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]).replace(/…|\.\.\./g, f.name) + "</p>" + (w[0].body || "") : (w[0].body || "");
         if (u.searchParams.get("essai")) { res.push({ facture: f.name, client: f.partner_id[1], sujet: w[0].subject, debut: corps.slice(0, 400) }); continue; }
-        await appel(env, "account.move.send.wizard", "write", [[wid], { body: corps, subject: "Facture corrigée " + f.name + " — " + (w[0].subject || "") }], ctx);
+        await appel(env, "account.move.send.wizard", "write", [[wid], { body: corps, subject: "Nbd Distribution — Facture corrigée " + f.name }], ctx);
         await appel(env, "account.move.send.wizard", "action_send_and_print", [[wid]], ctx);
         res.push({ facture: f.name, client: f.partner_id[1], ok: true });
       } catch (e) { res.push({ facture: f.name, erreur: String(e.message || e).slice(0, 300) }); }
