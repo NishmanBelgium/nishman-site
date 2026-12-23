@@ -189,6 +189,58 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "sale.order", "read", [[so[0].id], ["amount_untaxed", "amount_total"]], {});
     return json({ ok: true, avant: so[0].amount_untaxed, apres: apres[0] });
   }
+  if (u.searchParams.get("rattacher-client")) {
+    // Rattache des documents à une fiche client, et la crée si besoin. Aucune donnée client ici :
+    // tout arrive par la requête. rattacher-client={json fiche}&commandes=S1,S2&factures=INV/..
+    // [&remise=15&intracom=1 pour les devis non confirmés] [&essai=1]
+    // Ne touche jamais la fiche de la société (partner 1) et ne rattache que des documents
+    // aujourd'hui adressés à la société elle-même (incident du 21/12/2026).
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    let fiche = {};
+    try { fiche = JSON.parse(u.searchParams.get("rattacher-client")); } catch (e) { return erreur("fiche JSON invalide", 400, "parametres"); }
+    const champs = ["name", "vat", "company_registry", "street", "zip", "city", "email", "phone"];
+    const vals = { is_company: true };
+    for (const k of champs) if (fiche[k]) vals[k] = String(fiche[k]).slice(0, 120);
+    if (!vals.name || !vals.vat) return erreur("name et vat requis", 400, "parametres");
+    if (fiche.pays) { const c = await appel(env, "res.country", "search_read", [[["code", "=", String(fiche.pays).toUpperCase()]], ["id"]], { limit: 1 }); if (c[0]) vals.country_id = c[0].id; }
+    const essai = !!u.searchParams.get("essai");
+    const noms = String(u.searchParams.get("commandes") || "").split(",").filter(Boolean).slice(0, 10);
+    const facts = String(u.searchParams.get("factures") || "").split(",").filter(Boolean).slice(0, 10);
+    const so = noms.length ? await appel(env, "sale.order", "search_read", [[["name", "in", noms]], ["id", "name", "state", "partner_id"]], { limit: 10 }) : [];
+    const inv = facts.length ? await appel(env, "account.move", "search_read", [[["name", "in", facts]], ["id", "name", "state", "partner_id", "payment_state"]], { limit: 10 }) : [];
+    const existe = await appel(env, "res.partner", "search_read", [[["vat", "=", vals.vat], ["id", "!=", 1]], ["id", "name"]], { limit: 1 });
+    const intra = await appel(env, "account.fiscal.position", "search_read", [[["name", "ilike", "intra"]], ["id", "name"]], { limit: 3 });
+    if (essai) return json({ essai: true, vals, existe, so, inv, intra });
+    const journal = [];
+    let pid = existe.length ? existe[0].id : null;
+    if (!pid) { pid = await appel(env, "res.partner", "create", [vals], {}); journal.push("fiche créée " + pid); }
+    for (const o of so) {
+      if (!o.partner_id || o.partner_id[0] !== 1) { journal.push(o.name + " ignorée (pas adressée à la société)"); continue; }
+      await appel(env, "sale.order", "write", [[o.id], { partner_id: pid, partner_invoice_id: pid, partner_shipping_id: pid }], {});
+      journal.push(o.name + " rattachée");
+      if (["draft", "sent"].includes(o.state) && (u.searchParams.get("remise") || u.searchParams.get("intracom"))) {
+        const pos = intra[0];
+        if (u.searchParams.get("intracom") && pos) await appel(env, "sale.order", "write", [[o.id], { fiscal_position_id: pos.id }], {});
+        const lignes = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", o.id], ["display_type", "=", false]], ["id"]], { limit: 300 });
+        const w = {};
+        if (u.searchParams.get("remise")) w.discount = Math.min(50, Math.max(0, Number(u.searchParams.get("remise")) || 0));
+        if (u.searchParams.get("intracom")) w.tax_ids = [[6, 0, [15]]];
+        if (lignes.length) await appel(env, "sale.order.line", "write", [lignes.map((l) => l.id), w], {});
+        journal.push(o.name + " : " + JSON.stringify(w) + (pos ? " · " + pos.name : ""));
+      }
+    }
+    for (const f of inv) {
+      if (!f.partner_id || f.partner_id[0] !== 1 || f.payment_state !== "not_paid") { journal.push(f.name + " ignorée"); continue; }
+      await appel(env, "account.move", "button_draft", [[f.id]], {});
+      await appel(env, "account.move", "write", [[f.id], { partner_id: pid }], {});
+      await appel(env, "account.move", "action_post", [[f.id]], {});
+      journal.push(f.name + " rattachée et revalidée");
+    }
+    const apresSo = so.length ? await appel(env, "sale.order", "read", [so.map((o) => o.id), ["name", "partner_id", "fiscal_position_id", "amount_untaxed", "amount_tax", "amount_total"]], {}) : [];
+    const apresInv = inv.length ? await appel(env, "account.move", "read", [inv.map((f) => f.id), ["name", "partner_id", "state", "amount_total", "peppol_move_state"]], {}) : [];
+    return json({ ok: true, partenaire: pid, journal, apresSo, apresInv });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
