@@ -43,6 +43,7 @@ export const INDISPONIBLES = new Set([
   "8684736673589", // BEARD & MUSTACHE CARE SET
   "8682035084846", // GIFT BOX NEW GOLD SET
   "8682035084839", // GIFT BOX NEW YELLOW SET
+  "8684736675064", // EAU DE COLOGNE 18 VANILLA 100 ML — NBD, 23/12/2026 : « retire la vanille 100 ml du site pour le moment, mets-la en indispo »
 ]);
 const EMPLACEMENT = "WH/Stock";
 const CACHE_MS = 45 * 1000;
