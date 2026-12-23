@@ -241,6 +241,29 @@ async function lireGet({ request, env, waitUntil }) {
     const apresInv = inv.length ? await appel(env, "account.move", "read", [inv.map((f) => f.id), ["name", "partner_id", "state", "amount_total", "peppol_move_state"]], {}) : [];
     return json({ ok: true, partenaire: pid, journal, apresSo, apresInv });
   }
+  if (u.searchParams.get("renvoyer-factures")) {
+    // Renvoie des factures déjà envoyées, par l'assistant « Envoyer » d'Odoo (PDF régénéré),
+    // avec une phrase d'explication en tête du message. renvoyer-factures=INV/..,..&message=..[&essai=1]
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const noms = String(u.searchParams.get("renvoyer-factures")).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20);
+    const msg = String(u.searchParams.get("message") || "").slice(0, 600);
+    const fa = await appel(env, "account.move", "search_read", [[["name", "in", noms], ["state", "=", "posted"]], ["id", "name", "partner_id"]], { limit: 20 });
+    const res = [];
+    for (const f of fa) {
+      const ctx = { context: { active_model: "account.move", active_ids: [f.id] } };
+      try {
+        const wid = await appel(env, "account.move.send.wizard", "create", [{ move_id: f.id }], ctx);
+        const w = await appel(env, "account.move.send.wizard", "read", [[wid], ["subject", "body"]], ctx);
+        const corps = msg ? "<p>" + msg.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]).replace(/…|\.\.\./g, f.name) + "</p>" + (w[0].body || "") : (w[0].body || "");
+        if (u.searchParams.get("essai")) { res.push({ facture: f.name, client: f.partner_id[1], sujet: w[0].subject, debut: corps.slice(0, 400) }); continue; }
+        await appel(env, "account.move.send.wizard", "write", [[wid], { body: corps, subject: "Facture corrigée " + f.name + " — " + (w[0].subject || "") }], ctx);
+        await appel(env, "account.move.send.wizard", "action_send_and_print", [[wid]], ctx);
+        res.push({ facture: f.name, client: f.partner_id[1], ok: true });
+      } catch (e) { res.push({ facture: f.name, erreur: String(e.message || e).slice(0, 300) }); }
+    }
+    return json({ resultats: res, absentes: noms.filter((n) => !fa.some((f) => f.name === n)) });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
