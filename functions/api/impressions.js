@@ -172,6 +172,23 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "product.product", "read", [ids, ["name", "standard_price"]], {});
     return json({ ok: true, avant, apres });
   }
+  if (u.searchParams.get("prix-lignes")) {
+    // Change le prix unitaire de lignes d'un devis (brouillon ou envoyé) : prix-lignes=Sxxxxx&p=ligneId:prix,...[&essai=1]
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("prix-lignes")).trim();
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", nom]], ["state", "amount_untaxed"]], { limit: 1 });
+    if (!so.length) return erreur("Commande introuvable.", 404, "commande");
+    if (!["draft", "sent"].includes(so[0].state)) return erreur("Seul un devis (brouillon ou envoyé) peut être modifié ici.", 409, "etat");
+    const paires = String(u.searchParams.get("p") || "").split(",").map((x) => x.split(":").map(Number)).filter((x) => x[0] > 0 && x[1] >= 0 && x[1] < 10000);
+    const lignes = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", so[0].id]], ["id", "product_id", "price_unit", "product_uom_qty"]], { limit: 300 });
+    const ids = new Set(lignes.map((l) => l.id));
+    if (!paires.length || paires.some(([id]) => !ids.has(id))) return erreur("Lignes absentes de ce devis.", 400, "lignes");
+    if (u.searchParams.get("essai")) return json({ essai: true, avant: lignes, nouveaux: paires });
+    for (const [id, prix] of paires) await appel(env, "sale.order.line", "write", [[id], { price_unit: prix }], {});
+    const apres = await appel(env, "sale.order", "read", [[so[0].id], ["amount_untaxed", "amount_total"]], {});
+    return json({ ok: true, avant: so[0].amount_untaxed, apres: apres[0] });
+  }
   if (u.searchParams.get("valider-paiements")) {
     // Passe en « payé » les paiements « en cours » des factures données (bouton Valider d'Odoo).
     // essai=1 : liste sans rien changer.
