@@ -546,6 +546,48 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "stock.quant", "read", [[q[0].id], ["quantity", "reserved_quantity"]], {});
     return json({ ok: true, produit: pr[0], avant: total, apres: apres && apres[0] });
   }
+  const lotDe = String(u.searchParams.get("inventaire-lot") || "").trim();
+  if (lotDe) {
+    // Inventaire complet en un passage (26/12 : comptage du 24/12, ~110 réfs).
+    // Format : REF:avant:nouveau,REF:avant:nouveau… (default_code, WH/Stock).
+    // Tout est vérifié AVANT d'écrire : si une seule ligne ne colle pas
+    // (stock actuel différent, sous le réservé, réf inconnue), rien n'est écrit.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const lignes = lotDe.split(",").map(x => x.split(":")).map(([r, a, n]) => ({ r, a: Number(a), n: Number(n) }));
+    if (!lignes.length || lignes.length > 300 || lignes.some(l => !/^[A-Z]-\d\d$/.test(l.r) || !(l.n >= 0) || !Number.isFinite(l.a)))
+      return erreur("format : REF:avant:nouveau,…", 400, "parametres");
+    const essai = u.searchParams.get("essai") === "1";
+    const motif = String(u.searchParams.get("motif") || "").trim().slice(0, 60);
+    const prods = await appel(env, "product.product", "search_read", [[["default_code", "in", lignes.map(l => l.r)]], ["id", "default_code"]], { limit: 400 });
+    const pid = Object.fromEntries(prods.map(p => [p.default_code, p.id]));
+    const quants = await appel(env, "stock.quant", "search_read", [[["product_id", "in", prods.map(p => p.id)], ["location_id", "=", 5]],
+      ["id", "product_id", "quantity", "reserved_quantity"]], { limit: 1000 });
+    const parP = {};
+    for (const q of quants) (parP[q.product_id[0]] = parP[q.product_id[0]] || []).push(q);
+    const refus = [];
+    for (const l of lignes) {
+      const id = pid[l.r];
+      if (!id) { refus.push([l.r, "réf inconnue"]); continue; }
+      const qs = parP[id] || [];
+      const tot = qs.reduce((t, x) => t + (Number(x.quantity) || 0), 0);
+      if (qs.length > 1) refus.push([l.r, "plusieurs lignes de stock"]);
+      else if (Math.abs(tot - l.a) > 0.001) refus.push([l.r, "stock actuel " + tot]);
+      else if (qs[0] && l.n < (Number(qs[0].reserved_quantity) || 0)) refus.push([l.r, "sous le réservé " + qs[0].reserved_quantity]);
+      l.id = id; l.q = qs[0];
+    }
+    if (refus.length || essai) return json({ ok: !refus.length, essai, refus, n: lignes.length });
+    const ids = [];
+    for (const l of lignes) {
+      if (l.q) { await appel(env, "stock.quant", "write", [[l.q.id], { inventory_quantity: l.n }], {}); ids.push(l.q.id); }
+      else ids.push(await appel(env, "stock.quant", "create", [{ product_id: l.id, location_id: 5, inventory_quantity: l.n }], {}));
+    }
+    await appel(env, "stock.quant", "action_apply_inventory", [ids], motif ? { context: { inventory_name: motif } } : {});
+    const apres = await appel(env, "stock.quant", "read", [ids, ["product_id", "quantity"]], {});
+    const qa = Object.fromEntries(apres.map(a => [a.product_id[0], Number(a.quantity) || 0]));
+    const ko = lignes.filter(l => Math.abs((qa[l.id] || 0) - l.n) > 0.001).map(l => [l.r, qa[l.id]]);
+    return json({ ok: !ko.length, n: lignes.length, ecarts_apres: ko });
+  }
   const libDe = String(u.searchParams.get("libeller") || "").trim();
   if (/^\d{8,14}$/.test(libDe)) {
     // Donne un motif (« Perte »…) au dernier ajustement d'inventaire d'un
