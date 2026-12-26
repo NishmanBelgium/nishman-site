@@ -189,6 +189,33 @@ async function lireGet({ request, env, waitUntil }) {
     const apres = await appel(env, "sale.order", "read", [[so[0].id], ["amount_untaxed", "amount_total"]], {});
     return json({ ok: true, avant: so[0].amount_untaxed, apres: apres[0] });
   }
+  if (u.searchParams.get("tva-devis")) {
+    // Met la TVA belge (21 %, position Domestic) et/ou une remise sur toutes les lignes d'un devis
+    // non confirmé (brouillon ou envoyé), à la demande de NBD (26/12, S00923).
+    // tva-devis=Sxxxxx[&tva=21][&remise=0][&essai=1]
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("tva-devis")).trim();
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", nom]], ["id", "state", "fiscal_position_id", "amount_untaxed", "amount_tax", "amount_total"]], { limit: 1 });
+    if (!so.length) return erreur("Commande introuvable.", 404, "commande");
+    if (!["draft", "sent"].includes(so[0].state)) return erreur("Seul un devis (brouillon ou envoyé) peut être modifié ici.", 409, "etat");
+    const w = {};
+    let pos = null;
+    if (u.searchParams.get("tva") === "21") {
+      const t = await appel(env, "account.tax", "search_read", [[["type_tax_use", "=", "sale"], ["amount", "=", 21], ["amount_type", "=", "percent"], ["country_id.code", "=", "BE"]], ["id", "name"]], { limit: 5 });
+      const p = await appel(env, "account.fiscal.position", "search_read", [[["name", "=", "Domestic"]], ["id", "name"]], { limit: 1 });
+      if (t.length !== 1 || !p.length) return json({ ok: false, motif: "taxe 21 % ou position Domestic introuvable", taxes: t, positions: p });
+      w.tax_ids = [[6, 0, [t[0].id]]]; pos = p[0];
+    }
+    if (u.searchParams.has("remise")) w.discount = Math.min(50, Math.max(0, Number(u.searchParams.get("remise")) || 0));
+    if (!Object.keys(w).length) return erreur("tva=21 ou remise attendu", 400, "parametres");
+    const lignes = await appel(env, "sale.order.line", "search_read", [[["order_id", "=", so[0].id], ["display_type", "=", false]], ["id", "name", "discount", "tax_ids"]], { limit: 300 });
+    if (u.searchParams.get("essai")) return json({ essai: true, avant: so[0], lignes, ecrire: w, position: pos });
+    if (pos) await appel(env, "sale.order", "write", [[so[0].id], { fiscal_position_id: pos.id }], {});
+    if (lignes.length) await appel(env, "sale.order.line", "write", [lignes.map((l) => l.id), w], {});
+    const apres = await appel(env, "sale.order", "read", [[so[0].id], ["fiscal_position_id", "amount_untaxed", "amount_tax", "amount_total"]], {});
+    return json({ ok: true, avant: so[0], apres: apres[0] });
+  }
   if (u.searchParams.get("rattacher-client")) {
     // Rattache des documents à une fiche client, et la crée si besoin. Aucune donnée client ici :
     // tout arrive par la requête. rattacher-client={json fiche}&commandes=S1,S2&factures=INV/..
