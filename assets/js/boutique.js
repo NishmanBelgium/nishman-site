@@ -75,7 +75,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=364")
+  fetch("/assets/data/boutique.json?v=365")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       /* La remise en cours, appliquée dès la lecture : la grille, la
