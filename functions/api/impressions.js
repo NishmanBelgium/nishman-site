@@ -202,7 +202,7 @@ async function lireGet({ request, env, waitUntil }) {
     const w = {};
     let pos = null;
     if (u.searchParams.get("tva") === "21") {
-      const t = await appel(env, "account.tax", "search_read", [[["type_tax_use", "=", "sale"], ["amount", "=", 21], ["amount_type", "=", "percent"], ["country_id.code", "=", "BE"]], ["id", "name"]], { limit: 5 });
+      const t = await appel(env, "account.tax", "search_read", [[["type_tax_use", "=", "sale"], ["name", "=", "21%"], ["amount", "=", 21], ["price_include", "=", false]], ["id", "name"]], { limit: 5 });
       const p = await appel(env, "account.fiscal.position", "search_read", [[["name", "=", "Domestic"]], ["id", "name"]], { limit: 1 });
       if (t.length !== 1 || !p.length) return json({ ok: false, motif: "taxe 21 % ou position Domestic introuvable", taxes: t, positions: p });
       w.tax_ids = [[6, 0, [t[0].id]]]; pos = p[0];
