@@ -7,6 +7,7 @@ import { json, compteConnecte, prolongerSiBesoin, estAdresseAdmin } from "../_co
 import { balayerSiDu } from "../_tva_balai.js";
 import { veillerSiDu } from "../_vigie.js";
 import { relancerSiDu } from "../_relances_comptes.js";
+import { tourner as tournerAutomatiques } from "../_automatiques_moteur.js";
 
 export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.DB) return json({ connecte: false, souci: "base" });
@@ -21,6 +22,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
     /* Les relances des comptes pro sans commande (J0, J+3, J+7), au plus une
      * fois toutes les dix minutes. Interrupteur dans _relances_comptes.js. */
     try { waitUntil(relancerSiDu(env).catch(() => {})); } catch (e) { /* tant pis */ }
+    /* Les commandes automatiques du jour, en filet du réveil du matin (le
+     * verrou et le passage unique du mois empêchent tout doublon). */
+    try { waitUntil(tournerAutomatiques(env).catch(() => {})); } catch (e) { /* tant pis */ }
   }
 
   const c = await compteConnecte(request, env.DB);

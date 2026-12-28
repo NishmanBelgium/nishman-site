@@ -173,3 +173,22 @@ export async function passages(db, automatiqueId, limite = 12) {
   ).bind(automatiqueId, limite).all();
   return (r && r.results) || [];
 }
+
+/* La vue d'administration (/pro/stats/) : seulement le nom du salon, pas
+   ses identifiants de paiement ; la table des comptes n'est lue que pour
+   cette colonne. */
+export async function listeAdmin(db) {
+  await preparer(db);
+  const r = await db.prepare(
+    "SELECT a.id, a.compte_id, a.jour, a.statut, a.prochaine, a.mandat_type, a.echecs, a.cree_le, c.salon " +
+    "FROM automatiques a LEFT JOIN comptes c ON c.id = a.compte_id ORDER BY a.statut, a.prochaine"
+  ).all();
+  const lignes = (r && r.results) || [];
+  for (const l of lignes) {
+    const p = await db.prepare(
+      "SELECT date_prevue, etape, odoo_nom, montant, note FROM automatiques_passages WHERE automatique_id = ? ORDER BY date_prevue DESC LIMIT 3"
+    ).bind(l.id).all();
+    l.passages = (p && p.results) || [];
+  }
+  return lignes;
+}
