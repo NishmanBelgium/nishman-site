@@ -35,7 +35,7 @@ export async function verifierPremier(db, compte, sousTotal, { actif = ouverte()
   if (!e.ok) {
     return { statut: 400, code: "auto_franco",
       message: "La commande automatique demande au moins " + e.seuil + " € HT de produits. Il manque "
-        + String(e.manque).replace(".", ",") + " €." };
+        + Number(e.manque).toFixed(2).replace(".", ",") + " €." };
   }
   const exist = await lireParCompte(db, compte.id);
   if (exist && (exist.statut === "active" || exist.statut === "pause")) {

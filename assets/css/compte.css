@@ -503,3 +503,30 @@
 .dernieres-suite { margin: 8px 0 0; }
 .dernieres .bouton-court { margin-left: auto; }
 #lien-chiffres { color: var(--ink); border-color: var(--line); }
+
+/* Ma commande automatique (compte-automatique.js) */
+.bloc-auto { border-color: #ed9b24; }
+.auto-etat { margin: 0 0 10px; font-size: 14.5px; }
+.auto-pastille { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+.auto-pastille.active { background: #e9f6ee; color: #14633a; }
+.auto-pastille.pause { background: var(--bg-soft); color: var(--ink-soft); }
+.auto-jour-espace { margin: 0 0 12px; font-size: 14.5px; }
+.bloc .auto-jour-espace select { width: auto; display: inline-block; min-height: 0; margin: 0 4px; padding: 6px 8px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.auto-lignes { list-style: none; margin: 0; padding: 0; }
+.auto-lignes li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.auto-nom { flex: 1 1 150px; min-width: 0; }
+.auto-nom small { display: block; font-size: 12.5px; color: var(--ink-soft); }
+.auto-qte { display: inline-flex; gap: 6px; }
+.auto-qte button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 17px; line-height: 1; cursor: pointer; }
+.auto-qte .auto-retirer { color: var(--ink-soft); }
+.auto-montant { margin-left: auto; min-width: 80px; text-align: right; font-variant-numeric: tabular-nums; }
+.auto-totaux { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.auto-totaux div { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14.5px; }
+.auto-totaux div:last-child { font-weight: 700; }
+.auto-totaux dd { margin: 0; font-variant-numeric: tabular-nums; }
+.auto-note-espace { margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); }
+.auto-alerte { margin: 10px 0 0; font-size: 13.5px; color: #8e4a00; }
+.auto-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.pill-claire { padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.auto-attente { opacity: .55; pointer-events: none; }
+.auto-vide { margin: 0; color: var(--ink-soft); }
