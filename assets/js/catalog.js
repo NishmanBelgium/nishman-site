@@ -1425,6 +1425,9 @@
         if (window.NishmanP1) {
           window.NishmanP1.poserDansTiroir(list, totalHT(), () => renderDrawer());
         }
+        // Janvier 2027 : la jauge des trois paliers (300, 500, 700 € HT) et
+        // les produits offerts déjà gagnés (offre-janvier.js).
+        if (window.NishmanJanvier) window.NishmanJanvier.poserDansTiroir(list, totalHT());
       }
     }
 

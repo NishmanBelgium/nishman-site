@@ -11,6 +11,7 @@
    ========================================================================== */
 
 import { evaluerOffre } from "./_offre_p1.js";
+import { evaluerOffre as evaluerOffreJanvier } from "./_offre_janvier.js";
 import { tauxB2C } from "./_oss.js";
 
 /* --- Barèmes ------------------------------------------------------------ */
@@ -320,10 +321,15 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
   // touche à aucun montant : la ligne offerte vit à part, dans offre_p1,
   // et `lignes` reste la liste de ce qui se paie.
   const offreP1 = evaluerOffre(sousTotal, cadeau, produits, maintenant);
+  // Janvier 2027 : jusqu'à trois lignes offertes par palier (_offre_janvier.js),
+  // sur le même montant et avec la même règle : elles vivent à part, dans
+  // offre_janvier, et `lignes` reste la liste de ce qui se paie.
+  const offreJanvier = evaluerOffreJanvier(sousTotal, cadeau, produits, maintenant);
 
   return {
     lignes, ignorees,
     offre_p1: offreP1,
+    offre_janvier: offreJanvier,
     sous_total: sousTotal,
     promo: special ? special.code : (promoOk ? PROMO.code : ""),
     // Le taux appliqué, pour que la page l'affiche au lieu de l'écrire en

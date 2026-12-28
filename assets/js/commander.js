@@ -67,6 +67,7 @@
     });
     // Le parfum offert suit le panier : la prochaine commande le redemande.
     if (window.NishmanP1) window.NishmanP1.oublier();
+    if (window.NishmanJanvier) window.NishmanJanvier.oublier();
   }
 
   /* --- Black Friday pro : le carton de 12 poudres P1 offert ------------ */
@@ -78,6 +79,17 @@
   }
 
   function P1() { return window.NishmanP1 ? window.NishmanP1.textes() : null; }
+
+  /* --- Offre pro de janvier 2027 : jusqu'à trois lignes offertes -------- */
+
+  function JV() { return window.NishmanJanvier || null; }
+
+  /* Ce qui part au serveur dans « cadeau » : le parfum P1 (Black Friday,
+     fermé depuis le 30/11) et les parfums choisis pour janvier, séparés par
+     des virgules. Sans choix, le serveur prend lui-même le parfum par défaut. */
+  function choixCadeaux() {
+    return [choixP1(), JV() ? JV().choix() : ""].filter(Boolean).join(",");
+  }
 
   /* --- État de la page ------------------------------------------------ */
 
@@ -267,7 +279,7 @@
       mode: mode(),
       promo: promoAppliquee,
       langue: LANG,
-      cadeau: choixP1(),
+      cadeau: choixCadeaux(),
     };
 
     const rep = await demander("/api/panier", corps, "panier");
@@ -319,7 +331,7 @@
         + '<td class="num">' + euros(l.prix_unitaire) + "</td>"
         + '<td class="num">' + euros(l.total) + "</td>"
         + "</tr>";
-    }).join("") + ligneOffreP1(d);
+    }).join("") + ligneOffreP1(d) + lignesOffreJanvier(d);
 
     const n = (d.ignorees || []).length;
     const el = $("cmd-ecartees");
@@ -432,6 +444,71 @@
     });
   }
 
+  /* Les lignes offertes de janvier, telles que le SERVEUR les a validées. */
+  function lignesOffreJanvier(d) {
+    const o = d && d.offre_janvier;
+    const j = JV();
+    if (!o || !o.lignes || !o.lignes.length || !j) return "";
+    const x = j.textes();
+    return o.lignes.map((l) => '<tr class="janv-ligne">'
+      + '<td><span class="janv-ligne-nom"><img src="' + j.image(l.ean) + '" alt="" />'
+      + "<span>" + echapper(l.nom) + '<br /><span class="janv-ligne-tag">' + echapper(x.ligne) + "</span></span></span></td>"
+      + '<td class="num">' + l.pieces + "</td>"
+      + '<td class="num">' + euros(0) + "</td>"
+      + '<td class="num janv-offert">' + echapper(x.offert) + "</td>"
+      + "</tr>").join("");
+  }
+
+  /* Le bloc de janvier : la jauge des trois paliers, ce qui manque, et le
+     choix du parfum de chaque cadeau gagné (déjà ajouté par défaut). */
+  function rendreOffreJanvier(d, erreur) {
+    const zone = $("cmd-janvier");
+    if (!zone) return;
+    const o = d && d.offre_janvier;
+    const j = JV();
+    if (!o || !o.ouverte || !j) { zone.hidden = true; zone.innerHTML = ""; return; }
+    const x = j.textes();
+    const montant = Number(o.montant || 0);
+    const max = 700;
+    const jauge = '<span class="janv-jauge" aria-hidden="true"><span class="janv-jauge-plein" style="width:'
+      + Math.max(3, Math.min(100, Math.round((montant / max) * 100))) + '%"></span>'
+      + (o.paliers || []).map((p) => '<span class="janv-cran' + (p.atteint ? " est-atteint" : "") + '" style="left:'
+        + Math.round((p.seuil / max) * 100) + '%"><span>' + p.seuil + "</span></span>").join("") + "</span>";
+    const manque = o.prochain
+      ? '<p class="janv-cmd-manque">' + echapper(x.manque(euros(o.prochain.manque), o.prochain.pieces, x.produit[(o.paliers.find((p) => p.seuil === o.prochain.seuil) || {}).cle] || o.prochain.produit))
+        + ' <a href="/produits/">' + echapper(x.completer) + "</a></p>"
+      : '<p class="janv-cmd-manque">' + echapper(x.tout) + "</p>";
+    const blocs = (o.paliers || []).filter((p) => p.atteint).map((p) => '<div class="janv-cmd-palier">'
+      + "<p>" + echapper(x.choisir(x.produit[p.cle] || p.produit)) + "</p>"
+      + '<div class="janv-parfums" role="radiogroup">'
+      + (p.parfums || []).map((f) => '<button type="button" role="radio" aria-checked="' + (f.ean === p.choix) + '"'
+        + ' class="janv-parfum' + (f.ean === p.choix ? " est-choisi" : "") + '" data-cle="' + echapper(p.cle) + '" data-ean="' + echapper(f.ean) + '">'
+        + '<img src="' + j.image(f.ean) + '" alt="" loading="lazy" /><span>' + echapper(f.parfum) + "</span></button>").join("")
+      + "</div></div>").join("");
+    zone.hidden = false;
+    zone.classList.toggle("est-en-defaut", !!erreur);
+    zone.innerHTML = '<p class="janv-cmd-titre">' + echapper(x.titre) + "</p>" + jauge + manque + blocs
+      + (erreur ? '<p class="janv-cmd-erreur">' + echapper(erreur) + "</p>" : "");
+    zone.querySelectorAll(".janv-parfum").forEach((b) => {
+      b.addEventListener("click", async () => {
+        if (envoiEnCours) return;
+        j.retenir(b.getAttribute("data-cle"), b.getAttribute("data-ean"));
+        const r = await recalculer();
+        if (r) rendre(r);
+      });
+    });
+  }
+
+  /* Un parfum offert manque en stock : on le dit dans le bloc de janvier. */
+  function janvierEnDefaut() {
+    const j = JV();
+    if (!j || !dernier || !dernier.offre_janvier || !dernier.offre_janvier.ouverte) return false;
+    rendreOffreJanvier(dernier, j.textes().stock);
+    const zone = $("cmd-janvier");
+    if (zone) zone.scrollIntoView({ behavior: "smooth", block: "center" });
+    return true;
+  }
+
   /** Avant d'envoyer : le seuil est atteint mais aucun parfum n'est choisi. */
   function p1AChoisir(message) {
     const o = dernier && dernier.offre_p1;
@@ -451,6 +528,7 @@
     rendreIdentite(d);
     rendreLignes(d);
     rendreOffreP1(d);
+    rendreOffreJanvier(d);
     rendreTotaux(d);
     montrer("cmd-livraison-zone", !d.retrait);
   }
@@ -483,7 +561,7 @@
       promo: promoAppliquee,
       langue: LANG,
       cgv: true,
-      cadeau: choixP1(),
+      cadeau: choixCadeaux(),
     };
     if (enLivraison) {
       if (memeAdresse()) corps.livraison_identique = true;
@@ -553,6 +631,7 @@
     if (d.ok !== true || !d.paiement_url) {
       verrouiller(false);
       const code = d.code || d.motif || "";
+      if (code === "cadeau_stock" && janvierEnDefaut()) return;
       if (code === "cadeau_stock" && P1()) { p1AChoisir(P1().cmdStock); return; }
       afficherErreur(err[code] || d.message || d.erreur || err.refus);
       if (code === "session") renvoyerVersConnexion();
@@ -600,6 +679,7 @@
       // Un code connu donne un message traduit ; sinon on reprend celui du
       // serveur, qui est déjà en français et lisible.
       const code = d.code || d.motif || "";
+      if (code === "cadeau_stock" && janvierEnDefaut()) return;
       if (code === "cadeau_stock" && P1()) { p1AChoisir(P1().cmdStock); return; }
       afficherErreur(err[code] || d.message || d.erreur || err.refus);
       // Session perdue en route : le panier reste, on renvoie se connecter.

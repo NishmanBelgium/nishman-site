@@ -24,7 +24,7 @@ import { noterParcours } from "../_parcours.js";
 import { verifierStockPro, messageRupture, detailRupture } from "../_stock.js";
 import { aDejaCommande, produitsParEan } from "../_odoo.js";
 import { avertirSiPlusieursColisParNom } from "../_etiquette.js";
-import { selectionAvecCadeau, ruptureDuCadeau, ligneScript } from "../_offre_p1.js";
+import { lignesOffertes, selectionAvecCadeaux, cadeauxEnRupture, ligneScriptCadeau, resumeCadeau } from "../_cadeaux.js";
 import { assurerCadeauDansDevis } from "../_commande_odoo.js";
 import { noterIncident } from "../_incidents.js";
 
@@ -118,7 +118,7 @@ function chargeUtile({ ref, compte, resultat, langue, livraison, tva, env }) {
     // Le carton offert du Black Friday pro voyage avec les autres lignes,
     // au format du carton d'Aqua Wax de l'offre MCB, que le script écrit
     // déjà à 0 € dans Odoo. Le devis envoyé au client le montre donc.
-    lines: resultat.lignes.map((l) => (l.offert ? ligneScript(l) : {
+    lines: resultat.lignes.map((l) => (l.offert ? ligneScriptCadeau(l) : {
       ean: l.ean,
       name: l.nom,
       units: l.unites,
@@ -216,10 +216,12 @@ export async function onRequestPost(ctx) {
   // Le carton offert du Black Friday pro, s'il est gagné : son seuil ne
   // dépend que du montant commandé avant remise, on peut donc le connaître
   // dès maintenant, sans attendre la question du code de bienvenue.
-  const offreP1 = calculer({
+  // Même chose pour les produits offerts de janvier : tous les cadeaux
+  // gagnés sont connus avant la question du code (_cadeaux.js).
+  const offertsAvant = lignesOffertes(calculer({
     selection, produits, prix, pays: compte.pays, tvaValide: tva.valide,
     mode, promo: "", dejaCommande: true, cadeau: corps.cadeau,
-  }).offre_p1;
+  }));
 
   // Le stock, avant d'engager quoi que ce soit.
   //
@@ -229,12 +231,15 @@ export async function onRequestPost(ctx) {
   // que ça se décide, avec le stock d'Odoo au moment présent. Le carton
   // offert y est compté : il sort du même rayon.
   try {
-    const stock = await verifierStockPro(env, selectionAvecCadeau(selection, offreP1), produits,
+    const stock = await verifierStockPro(env, selectionAvecCadeaux(selection, offertsAvant), produits,
       { attendre: attendre });
-    if (ruptureDuCadeau(stock, offreP1)) {
+    const enRupture = cadeauxEnRupture(stock, offertsAvant);
+    if (enRupture) {
       return json({
         ok: false, motif: "cadeau_stock",
-        message: "Le parfum choisi pour vos poudres offertes n'est plus disponible en quantité suffisante. "
+        cadeaux: enRupture.map((l) => l.ean),
+        message: "Un produit offert choisi (" + enRupture.map((l) => l.parfum).join(", ")
+               + ") n'est plus disponible en quantité suffisante. "
                + "Choisissez-en un autre : le reste de votre panier est intact.",
       }, 409);
     }
@@ -285,7 +290,7 @@ export async function onRequestPost(ctx) {
 
   if (!resultat.lignes.length) return erreur("Aucun produit reconnu.", 400, "vide");
 
-  const offert = resultat.offre_p1 && resultat.offre_p1.ligne ? resultat.offre_p1.ligne : null;
+  const offerts = lignesOffertes(resultat);
 
   // 4) Envoi, lu pour de vrai.
   // L'adresse du registre, avec le MÊME repli que partout ailleurs.
@@ -312,7 +317,7 @@ export async function onRequestPost(ctx) {
   //
   // Le carton offert prend sa place dans ce parcours : il se prend dans le
   // même rayon que les autres P1.
-  const aRanger = offert ? resultat.lignes.concat([offert]) : resultat.lignes;
+  const aRanger = offerts.length ? resultat.lignes.concat(offerts) : resultat.lignes;
   let aEnvoyer = Object.assign({}, resultat, { lignes: aRanger });
   try {
     const refs = await produitsParEan(env, aRanger.map((l) => l.ean));
@@ -361,22 +366,21 @@ export async function onRequestPost(ctx) {
    * écrit comme prévu (12 pièces à 0 €) et on corrige sinon. Ce n'est
    * pas au client d'attendre cette relecture, mais si elle échoue, NBD
    * doit le savoir : le journal d'incidents le dit, avec le numéro. */
-  if (offert) {
+  for (const offert of offerts) {
     const signaler = (detail) => noterIncident(env.DB, {
       etape: "devis", cause: "serveur", compte_id: compte.id, pays: compte.pays,
-      detail: "Black Friday pro — " + detail,
+      detail: offert.operation + " — " + detail,
     }).catch(() => {});
     if (!reponse.devis) {
-      attendre(signaler("devis sans numéro (" + ref + ") : vérifier à la main les "
-        + offert.pieces + " × P1 " + offert.parfum + " offertes"));
+      attendre(signaler("devis sans numéro (" + ref + ") : vérifier à la main les " + resumeCadeau(offert) + " offertes"));
     } else {
       attendre(assurerCadeauDansDevis(env, reponse.devis, offert, resultat)
         .then((r) => {
-          if (!r.ok) return signaler(r.motif + " — " + offert.pieces + " × P1 " + offert.parfum + " à ajouter à la main");
-          if (r.repare) return signaler("carton offert remis d'aplomb sur " + reponse.devis + " (le script l'avait mal écrit)");
+          if (!r.ok) return signaler(r.motif + " — " + resumeCadeau(offert) + " à ajouter à la main");
+          if (r.repare) return signaler("ligne offerte remise d'aplomb sur " + reponse.devis + " (le script l'avait mal écrite)");
           return null;
         })
-        .catch((e) => signaler("relecture du carton offert impossible sur " + reponse.devis
+        .catch((e) => signaler("relecture de la ligne offerte impossible sur " + reponse.devis
           + " : " + String((e && e.message) || e).slice(0, 120))));
     }
   }

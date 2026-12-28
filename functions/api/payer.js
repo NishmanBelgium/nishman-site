@@ -31,7 +31,7 @@ import { noterParcours } from "../_parcours.js";
 import { verifierStockPro, messageRupture, detailRupture } from "../_stock.js";
 import { noterIncident } from "../_incidents.js";
 import { avertirSiPlusieursColis } from "../_etiquette.js";
-import { selectionAvecCadeau, ruptureDuCadeau } from "../_offre_p1.js";
+import { lignesOffertes, selectionAvecCadeaux, cadeauxEnRupture } from "../_cadeaux.js";
 
 /** Référence lisible, fabriquée ici : le navigateur n'en choisit pas. */
 function reference() {
@@ -118,10 +118,10 @@ export async function onRequestPost(ctx) {
   // Le carton offert du Black Friday pro, s'il est gagné : son seuil ne
   // dépend que du montant commandé avant remise, on peut donc le connaître
   // dès maintenant, sans attendre la question du code de bienvenue.
-  const offreP1 = calculer({
+  const offertsAvant = lignesOffertes(calculer({
     selection, produits, prix, pays: compte.pays, tvaValide: tva.valide,
     mode, promo: "", dejaCommande: true, cadeau: corps.cadeau,
-  }).offre_p1;
+  }));
 
   // Le stock, avant d'engager quoi que ce soit.
   //
@@ -131,13 +131,16 @@ export async function onRequestPost(ctx) {
   // que ça se décide, avec le stock d'Odoo au moment présent. Le carton
   // offert y est compté : il sort du même rayon.
   try {
-    const stock = await verifierStockPro(env, selectionAvecCadeau(selection, offreP1), produits,
+    const stock = await verifierStockPro(env, selectionAvecCadeaux(selection, offertsAvant), produits,
       { attendre: attendre });
-    if (ruptureDuCadeau(stock, offreP1)) {
+    const enRupture = cadeauxEnRupture(stock, offertsAvant);
+    if (enRupture) {
       await bloque("cadeau_stock");
       return json({
         ok: false, motif: "cadeau_stock",
-        message: "Le parfum choisi pour vos poudres offertes n'est plus disponible en quantité suffisante. "
+        cadeaux: enRupture.map((l) => l.ean),
+        message: "Un produit offert choisi (" + enRupture.map((l) => l.parfum).join(", ")
+               + ") n'est plus disponible en quantité suffisante. "
                + "Choisissez-en un autre : le reste de votre panier est intact.",
       }, 409);
     }

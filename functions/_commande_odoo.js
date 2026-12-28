@@ -30,7 +30,7 @@ import { appel, produitsParEan, partenaireParEmail, partenaireParTva } from "./_
 import { positionFiscale, nomsPossibles } from "./_fiscal.js";
 import { champsOrigine } from "./_utm.js";
 import { rangerParDepot } from "./_commun.js";
-import { libelleOdoo, noteOdoo } from "./_offre_p1.js";
+import { lignesOffertes, resumeCadeau } from "./_cadeaux.js";
 
 /* --- Noms réglables ------------------------------------------------------
    Odoo compare les noms caractère par caractère ; NBD les renomme parfois.
@@ -281,16 +281,19 @@ export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref,
   //    mais il n'arrête rien : une commande payante ne se refuse pas parce
   //    qu'un cadeau est introuvable. Il manquerait alors au devis, et la
   //    note interne le dit en toutes lettres pour que NBD l'ajoute.
-  const offert = resultat.offre_p1 && resultat.offre_p1.ligne ? resultat.offre_p1.ligne : null;
-  const aChercher = offert && !eans.includes(offert.ean) ? eans.concat([offert.ean]) : eans;
+  //    Depuis janvier 2027, il peut y avoir plusieurs lignes offertes
+  //    (_cadeaux.js) : chacune suit cette même règle.
+  const offerts = lignesOffertes(resultat);
+  const aChercher = eans.concat(offerts.map((o) => o.ean).filter((e) => !eans.includes(e)));
   const produits = await produitsParEan(env, aChercher);
   const manquants = eans.filter((e) => !produits[e]);
   if (manquants.length) {
     throw echec("produits_inconnus",
       "Certaines références n'existent pas dans Odoo.", manquants);
   }
-  const cadeau = offert && produits[offert.ean] ? offert : null;
-  const cadeauPerdu = !!offert && !cadeau;
+  const cadeaux = offerts.filter((o) => produits[o.ean]);
+  const perdus = offerts.filter((o) => !produits[o.ean]);
+  const cadeauPerdu = perdus.length > 0;
 
   // 3) Les lignes, RANGÉES DANS L'ORDRE DU DÉPÔT.
   //
@@ -325,7 +328,7 @@ export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref,
   //    le bon de livraison et la facture. Ligne de stock ordinaire, il sort
   //    du stock à la validation du bon de livraison, comme le reste.
   const rangees = rangerParDepot(
-    cadeau ? resultat.lignes.concat([cadeau]) : resultat.lignes,
+    cadeaux.length ? resultat.lignes.concat(cadeaux) : resultat.lignes,
     (l) => produits[l.ean].ref,
     (l) => produits[l.ean].nom || l.nom);
   //    « sequence » est posée explicitement plutôt que laissée à Odoo :
@@ -340,7 +343,7 @@ export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref,
         product_uom_qty: l.pieces,
         price_unit: 0,
         discount: 0,
-        name: libelleOdoo(l),
+        name: l.libelle_odoo,
       }
     : {
         sequence: (i + 1) * 10,
@@ -426,7 +429,7 @@ export async function creerCommandeOdoo(env, { compte, resultat, livraison, ref,
   // étiquettes, l'objet est vide et la commande part sans elles.
   Object.assign(valeurs, await champsOrigine(env, origine));
 
-  const note = noteInterne({ resultat, livraison, tva, cadeau, cadeauPerdu });
+  const note = noteInterne({ resultat, livraison, tva, cadeaux, perdus });
   if (note) valeurs.note = note;
 
   const id = await appel(env, "sale.order", "create", [valeurs], {});
@@ -501,7 +504,7 @@ export async function assurerCadeauDansDevis(env, nomDevis, offert, resultat) {
   }
 
   if (cmd.state !== "draft" && cmd.state !== "sent") {
-    return { ok: false, motif: "devis " + nomDevis + " déjà confirmé, carton offert absent" };
+    return { ok: false, motif: "devis " + nomDevis + " déjà confirmé, ligne offerte absente" };
   }
 
   const ops = [];
@@ -520,7 +523,7 @@ export async function assurerCadeauDansDevis(env, nomDevis, offert, resultat) {
     product_uom_qty: pieces,
     price_unit: 0,
     discount: 0,
-    name: libelleOdoo(offert),
+    name: offert.libelle_odoo,
   }]);
 
   await appel(env, "sale.order", "write", [[cmd.id], { order_line: ops }], {});
@@ -532,13 +535,12 @@ export async function assurerCadeauDansDevis(env, nomDevis, offert, resultat) {
  * et la preuve de contrôle du numéro de TVA. Ce sont les deux choses qu'on
  * regrette de ne pas trouver quand on rouvre une commande six mois après.
  */
-function noteInterne({ resultat, livraison, tva, cadeau, cadeauPerdu }) {
+function noteInterne({ resultat, livraison, tva, cadeaux, perdus }) {
   const bouts = [];
-  if (cadeau) bouts.push(noteOdoo(cadeau));
-  if (cadeauPerdu) {
-    const o = resultat.offre_p1.ligne;
-    bouts.push("À AJOUTER À LA MAIN : " + o.pieces + " × P1 " + o.parfum
-      + " offertes (Black Friday pro) — la fiche " + o.ean + " est introuvable dans Odoo.");
+  for (const c of cadeaux || []) bouts.push(c.note);
+  for (const o of perdus || []) {
+    bouts.push("À AJOUTER À LA MAIN : " + resumeCadeau(o) + " offertes (" + o.operation
+      + ") — la fiche " + o.ean + " est introuvable dans Odoo.");
   }
   if (livraison) {
     bouts.push("Livraison : " + [

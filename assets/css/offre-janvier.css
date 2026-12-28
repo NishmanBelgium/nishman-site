@@ -1,0 +1,146 @@
+/* Offre pro de janvier 2027 — jauge du panier, bandeau du catalogue, bloc de
+   la page de commande. Charte « Fondu » : noir #101010, orange #ED9B24 en
+   accent seulement, jamais en fond. */
+
+.janv-tiroir {
+  margin: 14px 0 4px;
+  padding: 14px 14px 12px;
+  border: 1px solid #2a2a2a;
+  border-left: 3px solid #ED9B24;
+  border-radius: 6px;
+  background: #101010;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.janv-titre {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: 11px;
+  color: #8E8A8B;
+}
+.janv-jauge {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: 6px 0 18px;
+  border-radius: 3px;
+  background: #2a2a2a;
+}
+.janv-jauge-plein {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  border-radius: 3px;
+  background: #ED9B24;
+  transition: width .3s ease;
+}
+.janv-cran {
+  position: absolute;
+  top: -3px;
+  width: 12px; height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: #2a2a2a;
+  border: 2px solid #101010;
+}
+.janv-cran.est-atteint { background: #ED9B24; }
+.janv-cran > span {
+  position: absolute;
+  top: 14px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #8E8A8B;
+  white-space: nowrap;
+}
+.janv-cran:last-child { margin-left: -12px; }
+.janv-cran:last-child > span { left: auto; right: 0; transform: none; }
+.janv-manque { font-weight: 600; }
+.janv-manque.est-fini { color: #ED9B24; }
+.janv-gagne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.janv-gagne img { width: 32px; height: 32px; object-fit: contain; background: #fff; border-radius: 4px; }
+.janv-gagne > span:nth-child(2) { flex: 1; }
+.janv-zero { color: #ED9B24; font-weight: 700; white-space: nowrap; }
+
+/* Le bandeau du catalogue */
+.janv-bandeau {
+  margin: 0 0 20px;
+  padding: 22px 24px;
+  background: #101010;
+  color: #fff;
+  border-bottom: 3px solid #ED9B24;
+  border-radius: 6px;
+}
+.janv-bandeau-sur {
+  margin: 0 0 6px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: #8E8A8B;
+}
+.janv-bandeau-titre {
+  margin: 0 0 8px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -.02em;
+  font-size: clamp(20px, 3.2vw, 30px);
+  line-height: .98;
+}
+.janv-bandeau-paliers { margin: 0 0 4px; font-size: 14px; }
+.janv-bandeau-note { margin: 0; font-size: 13px; color: #8E8A8B; }
+
+/* La page de commande */
+.janv-cmd {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #e3e3e3;
+  border-left: 3px solid #ED9B24;
+  border-radius: 6px;
+  background: #fff;
+}
+.janv-cmd-titre {
+  margin: 0 0 8px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-size: 15px;
+}
+.janv-cmd .janv-jauge { background: #e9e9e9; }
+.janv-cmd .janv-cran { background: #e9e9e9; border-color: #fff; }
+.janv-cmd .janv-cran.est-atteint { background: #ED9B24; }
+.janv-cmd-palier { margin: 14px 0 0; }
+.janv-cmd-palier > p { margin: 0 0 8px; font-weight: 600; font-size: 14px; }
+.janv-parfums { display: flex; flex-wrap: wrap; gap: 6px; }
+.janv-parfum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid #d6d6d6;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.janv-parfum img { width: 26px; height: 26px; object-fit: contain; }
+.janv-parfum.est-choisi { border-color: #101010; box-shadow: inset 0 0 0 1px #101010; font-weight: 700; }
+.janv-cmd.est-en-defaut { border-color: #c0392b; }
+.janv-cmd-erreur { color: #c0392b; margin: 10px 0 0; font-weight: 600; }
+.janv-cmd-manque a { color: inherit; font-weight: 700; }
+.janv-ligne-nom { display: inline-flex; align-items: center; gap: 8px; }
+.janv-ligne-nom img { width: 34px; height: 34px; object-fit: contain; }
+.janv-ligne-tag { font-size: 12px; color: #ED9B24; font-weight: 700; }
+.janv-offert { color: #ED9B24; font-weight: 700; }

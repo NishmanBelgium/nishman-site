@@ -26,6 +26,7 @@ import { etatPromo, ELIGIBLES } from "../_promo_bf.js";
 import { etatPromo as etatDecembre } from "../_promo_decembre.js";
 import { PROMO, tauxPremiere, plancherPremiere, remisePourTous, codeReconnu } from "../_calcul.js";
 import { etatOffre as etatOffreP1 } from "../_offre_p1.js";
+import { etatOffre as etatOffreJanvier } from "../_offre_janvier.js";
 /* Le `catalogue` importé plus haut est celui du tunnel professionnel.
    La promotion Black Friday ne concerne que la boutique grand public,
    qui a son propre catalogue — d'où ce second import, nommé. */
@@ -606,6 +607,7 @@ async function rapport({ request, env }) {
     decembre: decembre,
     // Black Friday pro : le carton de 12 poudres P1 offert dès 300 € HT.
     black_friday_pro: etatOffreP1(),
+    offre_janvier: etatOffreJanvier(),
     /* LE CODE FIRST10, TEL QUE LE SERVEUR LE VOIT MAINTENANT.
        Quatre fichiers du navigateur répètent cette règle pour l'afficher
        (quote.js, catalog.js, commander-langues.js, commander.js) et le

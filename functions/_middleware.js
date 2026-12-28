@@ -38,6 +38,12 @@ export async function onRequest(contexte) {
   const url = new URL(contexte.request.url);
   const hote = url.hostname.toLowerCase();
 
+  /* L'offre pro de janvier 2027 s'ouvre en avance sur les adresses de
+   * prévisualisation, pour qu'on puisse la regarder et la tester avant le
+   * 1er janvier (_offre_janvier.js). Jamais sur nishman.be : une
+   * prévisualisation et la production ne partagent pas le même isolat. */
+  if (hote.endsWith(".nishman-site.pages.dev")) globalThis.__ESSAI_OFFRE_JANVIER__ = true;
+
   if (!aLaisser(hote)) {
     url.hostname = CANONIQUE;
     url.protocol = "https:";
