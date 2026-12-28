@@ -199,8 +199,15 @@ export async function onRequestGet({ request, env }) {
       mollie: c.mollie,
       odoo: c.odoo,
       souci: c.souci,
-      // Une reprise n'a de sens que si les deux bouts tiennent encore.
-      reprenable: c.mollie !== "injoignable" && !c.souci,
+      // Une reprise n'a de sens que si les deux bouts tiennent encore,
+      // et si la chaîne n'est pas simplement en train de tourner : le
+      // 27/12, le veilleur a lu WEB-…3L3QB98L4K une minute après le paiement,
+      // a demandé sa reprise, s'est vu répondre « déjà en cours ailleurs »
+      // et a écrit « commande payée bloquée » — elle était finie une minute
+      // plus tard. Une chaîne de moins de DELAI_MS n'est pas en souffrance.
+      en_cours: (Date.now() - (Date.parse(p.cree_le || "") || 0)) < DELAI_MS,
+      reprenable: c.mollie !== "injoignable" && !c.souci
+        && (Date.now() - (Date.parse(p.cree_le || "") || 0)) >= DELAI_MS,
     });
   }
 
