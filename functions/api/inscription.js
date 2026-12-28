@@ -151,6 +151,7 @@ async function inscrire(ctx) {
       await db.prepare("UPDATE comptes SET campagne = ? WHERE id = ?").bind(campagne, compteId).run();
     } catch (e) { /* tant pis pour la mesure, le compte est créé */ }
   }
+  await noterConnu(db, compteId, corps.connu);
   const jeton = await ouvrirSession(db, compteId);
 
   // Le registre européen, interrogé une fois le compte créé. Un numéro
@@ -361,6 +362,7 @@ async function inscrireSansEntreprise(ctx, db, corps, pays) {
     try { await db.exec("ALTER TABLE comptes ADD COLUMN campagne TEXT"); } catch (e) { /* déjà là */ }
     try { await db.prepare("UPDATE comptes SET campagne = ? WHERE id = ?").bind(campagne, id).run(); } catch (e) { /* tant pis */ }
   }
+  await noterConnu(db, id, corps.connu);
 
   const origine = new URL(request.url).origin;
   const envoi = prevenirNBD(env, origine, {
@@ -370,6 +372,17 @@ async function inscrireSansEntreprise(ctx, db, corps, pays) {
   try { ctx.waitUntil(envoi); } catch (e) { await envoi; }
 
   return json({ ok: true, en_attente: true }, 201);
+}
+
+/* « Comment nous avez-vous connus ? » (plan de janvier 2027) : 53 des 66
+ * nouveaux salons de décembre n'avaient aucune origine connue. Une valeur de
+ * la liste ou rien ; jamais de quoi faire échouer une inscription. */
+const CONNU = ["instagram", "facebook", "google", "collegue", "salon", "commercial", "autre"];
+async function noterConnu(db, id, valeur) {
+  const v = String(valeur || "").trim().toLowerCase();
+  if (!CONNU.includes(v)) return;
+  try { await db.exec("ALTER TABLE comptes ADD COLUMN connu TEXT"); } catch (e) { /* déjà là */ }
+  try { await db.prepare("UPDATE comptes SET connu = ? WHERE id = ?").bind(v, id).run(); } catch (e) { /* tant pis */ }
 }
 
 export async function onRequest() {

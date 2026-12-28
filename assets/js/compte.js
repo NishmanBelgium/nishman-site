@@ -314,6 +314,7 @@
           ville: $("#i-ville").value.trim(),
           email: $("#i-email").value.trim(),
           motdepasse: $("#i-mdp").value,
+          connu: ($("#i-connu") || {}).value || "",
           campagne: (function () { try { return sessionStorage.getItem("nishman-c") || ""; } catch (e) { return ""; } })(),
         }).then(function (r) {
           if (r.ok) {
@@ -345,6 +346,8 @@
         // le temps de la visite. Posée sur son compte, elle suit ensuite
         // toutes ses commandes : c'est ce qui dit ce qu'une campagne a
         // rapporté en salons et en euros, pas seulement en clics.
+        // « Comment nous avez-vous connus ? » : facultatif, une seule valeur de la liste.
+        connu: ($("#i-connu") || {}).value || "",
         campagne: (function () { try { return sessionStorage.getItem("nishman-c") || ""; } catch (e) { return ""; } })(),
       }).then(function (r) {
         if (r.ok) {
@@ -901,6 +904,7 @@
         "<th>" + echappe(t("t_date")) + "</th>" +
         "<th>" + echappe(t("t_etat")) + "</th>" +
         '<th class="nombre">' + echappe(t("t_total")) + "</th>" +
+        "<th></th>" +
         "</tr></thead><tbody>";
 
       for (var i = 0; i < lignes.length; i++) {
@@ -919,11 +923,16 @@
           "><td>" + echappe(c.reference) + "</td>" +
           "<td>" + dateCourte(c.date) + "</td>" +
           "<td>" + echappe(etat) + "</td>" +
-          '<td class="nombre">' + euros(c.total_ht) + "</td></tr>";
+          '<td class="nombre">' + euros(c.total_ht) + "</td>" +
+          // Recommander en un clic, sans déplier le détail (plan de janvier 2027).
+          "<td>" + (ouvrable
+            ? '<button type="button" class="bouton-plein bouton-court" data-recommander-vite="' + echappe(c.id) + '">'
+              + echappe(t("det_recommander")) + "</button>"
+            : "") + "</td></tr>";
 
         if (ouvrable) {
           html += '<tr class="cmd-detail" data-detail="' + echappe(c.id) +
-                  '" hidden><td colspan="4"></td></tr>';
+                  '" hidden><td colspan="5"></td></tr>';
         }
       }
       return html + "</tbody></table>";
@@ -936,9 +945,29 @@
     var zoneCmd = $("#commandes");
 
     zoneCmd.addEventListener("click", function (e) {
+      var vite = e.target.closest("[data-recommander-vite]");
+      if (vite) { e.stopPropagation(); recommanderVite(vite); return; }
       var tr = e.target.closest("tr.cmd-ouvrable");
       if (tr) basculerDetail(tr);
     });
+
+    /* Un clic sur « Commander à nouveau » dans la liste : le panier est
+       rempli avec la commande (cadeaux à 0 € exceptés), puis on ouvre la
+       page de commande. Rien ne part sans que le client valide. */
+    function recommanderVite(bouton) {
+      var id = bouton.getAttribute("data-recommander-vite");
+      bouton.disabled = true;
+      fetch("/api/commande?id=" + encodeURIComponent(id), { headers: { accept: "application/json" }, credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.pret || !d.lignes || !d.lignes.length) { bouton.disabled = false; return; }
+          var zone = document.createElement("p");
+          recommander(d.lignes, zone);
+          if (/succes/.test(zone.className)) window.location.href = "/commander/";
+          else { bouton.disabled = false; bouton.title = zone.textContent; }
+        })
+        .catch(function () { bouton.disabled = false; });
+    }
 
     // Une ligne qui se déplie à la souris doit se déplier au clavier.
     zoneCmd.addEventListener("keydown", function (e) {
@@ -1026,6 +1055,10 @@
         var l = lignes[i];
         var qte = Math.round(Number(l.quantite) || 0);
         if (!l.ean || qte <= 0) { ignores++; continue; }
+        // Une ligne à 0 € est un cadeau (carton P1, produits offerts de
+        // janvier) : la remettre au panier la ferait payer. Le cadeau, lui,
+        // revient tout seul si la nouvelle commande atteint son palier.
+        if (Number(l.prix_unitaire) === 0) continue;
         var actuel = panier[l.ean] || { u: 0, b: 0 };
         if (typeof actuel === "number") actuel = { u: actuel, b: 0 };
         // Les quantités reviennent d'Odoo en pièces : on les remet à l'unité,
