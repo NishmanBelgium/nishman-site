@@ -281,6 +281,8 @@
       langue: LANG,
       cadeau: choixCadeaux(),
     };
+    const auto = window.NishmanAuto && window.NishmanAuto.demande();
+    if (auto) corps.automatique = auto;
 
     const rep = await demander("/api/panier", corps, "panier");
     const d = rep.d;
@@ -348,7 +350,9 @@
 
     montrer("row-remise", d.remise > 0);
     if (d.remise > 0) {
-      txt("lab-remise", t("tot_remise") + (d.promo ? " (" + d.promo + ")" : ""));
+      txt("lab-remise", d.automatique && d.automatique.appliquee && window.NishmanAuto
+        ? window.NishmanAuto.libelleRemise() + " (−5 %)"
+        : t("tot_remise") + (d.promo ? " (" + d.promo + ")" : ""));
       txt("tot-remise", "− " + euros(d.remise));
     }
 
@@ -531,6 +535,9 @@
     rendreOffreJanvier(d);
     rendreTotaux(d);
     montrer("cmd-livraison-zone", !d.retrait);
+    if (window.NishmanAuto) {
+      window.NishmanAuto.rendre(d, async () => { const r = await recalculer(); if (r) rendre(r); });
+    }
   }
 
   function afficherErreur(message) {
@@ -563,6 +570,8 @@
       cgv: true,
       cadeau: choixCadeaux(),
     };
+    const auto = window.NishmanAuto && window.NishmanAuto.demande();
+    if (auto) corps.automatique = auto;
     if (enLivraison) {
       if (memeAdresse()) corps.livraison_identique = true;
       else corps.livraison = adresseSaisie();

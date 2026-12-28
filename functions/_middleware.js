@@ -43,6 +43,8 @@ export async function onRequest(contexte) {
    * 1er janvier (_offre_janvier.js). Jamais sur nishman.be : une
    * prévisualisation et la production ne partagent pas le même isolat. */
   if (hote.endsWith(".nishman-site.pages.dev")) globalThis.__ESSAI_OFFRE_JANVIER__ = true;
+  // Même chose pour la commande automatique (_automatiques.js, ouverte()).
+  if (hote.endsWith(".nishman-site.pages.dev")) globalThis.__ESSAI_AUTOMATIQUE__ = true;
 
   if (!aLaisser(hote)) {
     url.hostname = CANONIQUE;

@@ -27,6 +27,7 @@ import { noterParcours } from "../_parcours.js";
 import { configureMollie, appelMollie } from "../_mollie.js";
 import { lire, majStatut, prendreLaMain, rendreLaMain } from "../_paiements.js";
 import { poursuivre, abandonner } from "../_apres_paiement.js";
+import { activerSiPremier } from "../_automatiques_paiement.js";
 
 const ETATS = {
   paid: "paye",
@@ -115,6 +116,9 @@ export async function onRequestPost({ request, env }) {
   // 6) Payé : on enchaîne la suite — confirmation, facture, expédition.
   //    Une seule exécution à la fois, et une reprise possible ensuite.
   if (etat !== "paid") return recu();
+  // Premier mois d'une commande automatique : le mandat existe, on l'active.
+  // Ne lève jamais, et passe avant la suite pour ne pas dépendre d'elle.
+  await activerSiPremier(env.DB, paiement);
   if (String(enregistre.etape || "rien") === "fini") return recu();
   if (!configureOdoo(env)) return recu();
 

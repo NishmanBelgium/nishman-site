@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/assets/css/commander.css?v=300" />
   <link rel="stylesheet" href="/assets/css/bf-pro.css?v=424" />
   <link rel="stylesheet" href="/assets/css/offre-janvier.css?v=1" />
+  <link rel="stylesheet" href="/assets/css/commande-automatique.css?v=1" />
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 </head>
 <body class="quote-body">
@@ -190,6 +191,10 @@
         <p class="cmd-num">4</p>
         <h2 class="cmd-titre" data-t="valid_titre">Validation</h2>
 
+        <!-- Commande automatique mensuelle : rempli par commande-automatique.js
+             d'après /api/panier ; caché tant qu'elle n'est pas ouverte. -->
+        <div class="cmd-auto" id="cmd-auto" hidden></div>
+
         <label class="cmd-case">
           <input type="checkbox" id="cmd-cgv" />
           <span data-t-html="valid_cgv">
@@ -262,7 +267,8 @@
   <script src="/assets/js/offre-p1.js?v=425"></script>
   <script src="/assets/js/offre-janvier.js?v=1"></script>
   <script src="/assets/js/avis-trustpilot.js?v=2"></script>
-  <script src="/assets/js/commander.js?v=433"></script>
+  <script src="/assets/js/commande-automatique.js?v=1"></script>
+  <script src="/assets/js/commander.js?v=434"></script>
 <script src="/assets/js/consentement.js?v=395" defer></script>
 <script src="/assets/js/mesure.js?v=436" defer></script>
 </body>

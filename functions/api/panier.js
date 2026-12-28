@@ -13,6 +13,9 @@
 import { json, erreur, compteConnecte } from "../_commun.js";
 import { noterParcours } from "../_parcours.js";
 import { codeUnique } from "../_codes_uniques.js";
+import { ouverte as autoOuverte, eligible as autoEligible, codeAuto } from "../_automatiques.js";
+import { lireDemande as demandeAuto } from "../_automatiques_paiement.js";
+import { lireParCompte as aboDuCompte } from "../_automatiques_db.js";
 import { calculer, plancherPremiere } from "../_calcul.js";
 import { catalogue, tableDePrix } from "../_tarifs.js";
 import { controlerSiBesoin } from "../_tva.js";
@@ -79,7 +82,7 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
-  const resultat = calculer({
+  const base = {
     selection, produits, prix,
     pays: pays || "BE",
     tvaValide,
@@ -87,8 +90,23 @@ export async function onRequestPost({ request, env }) {
     promo: corps.promo,
     dejaCommande,
     cadeau: corps.cadeau,
-    codeUnique: compte ? await codeUnique(env, compte, corps.promo) : null,
-  });
+  };
+  let resultat = calculer({ ...base, codeUnique: compte ? await codeUnique(env, compte, corps.promo) : null });
+
+  /* La commande automatique (_automatiques.js) : case cochée, franco atteint
+     → 5 % à la place de tout code, exactement comme payer.js le fera. */
+  let automatique = null;
+  if (compte && autoOuverte()) {
+    const demande = demandeAuto(corps);
+    const e = autoEligible(resultat.sous_total, pays || "BE");
+    let existe = null;
+    try { const a = await aboDuCompte(env.DB, compte.id); existe = a && (a.statut === "active" || a.statut === "pause") ? a.statut : null; }
+    catch (x) { /* sans table, pas d'abonnement */ }
+    const appliquee = !!(demande && e.ok && !existe);
+    if (appliquee) resultat = calculer({ ...base, promo: "", codeUnique: codeAuto() });
+    automatique = { ouverte: true, demandee: !!demande, eligible: e.ok, seuil: e.seuil, manque: e.manque,
+      appliquee, existe };
+  }
 
   /* Où en est ce salon de son achat (voir _parcours.js). */
   if (compte && resultat.lignes.length) {
@@ -127,6 +145,7 @@ export async function onRequestPost({ request, env }) {
     // fonctionne. Un bouton de paiement qui échoue au clic coûte plus cher
     // qu'un bouton absent.
     paiement_en_ligne: configureMollie(env) && paiementsAutorises(env) && configureOdoo(env),
+    automatique,
     tva_statut: tvaStatut,
     ...resultat,
   });

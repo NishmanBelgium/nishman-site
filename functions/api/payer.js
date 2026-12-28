@@ -32,6 +32,8 @@ import { verifierStockPro, messageRupture, detailRupture } from "../_stock.js";
 import { noterIncident } from "../_incidents.js";
 import { avertirSiPlusieursColis } from "../_etiquette.js";
 import { lignesOffertes, selectionAvecCadeaux, cadeauxEnRupture } from "../_cadeaux.js";
+import { codeAuto } from "../_automatiques.js";
+import { lireDemande, verifierPremier, ouvrirPremier, noterPremier } from "../_automatiques_paiement.js";
 
 /** Référence lisible, fabriquée ici : le navigateur n'en choisit pas. */
 function reference() {
@@ -118,10 +120,22 @@ export async function onRequestPost(ctx) {
   // Le carton offert du Black Friday pro, s'il est gagné : son seuil ne
   // dépend que du montant commandé avant remise, on peut donc le connaître
   // dès maintenant, sans attendre la question du code de bienvenue.
-  const offertsAvant = lignesOffertes(calculer({
+  const sansCode = calculer({
     selection, produits, prix, pays: compte.pays, tvaValide: tva.valide,
     mode, promo: "", dejaCommande: true, cadeau: corps.cadeau,
-  }));
+  });
+  const offertsAvant = lignesOffertes(sansCode);
+
+  /* La commande automatique (_automatiques_paiement.js) : refusée avant
+     tout engagement si elle n'est pas recevable — franco non atteint,
+     abonnement déjà en place, interrupteur fermé. */
+  const auto = lireDemande(corps);
+  if (auto) {
+    let refus;
+    try { refus = await verifierPremier(env.DB, compte, sansCode.sous_total); }
+    catch (e) { refus = { statut: 503, code: "auto_registre", message: "La commande automatique est momentanément indisponible." }; }
+    if (refus) { await bloque(refus.code); return erreur(refus.message, refus.statut, refus.code); }
+  }
 
   // Le stock, avant d'engager quoi que ce soit.
   //
@@ -172,7 +186,7 @@ export async function onRequestPost(ctx) {
   // paiement, pas seulement à l'affichage du panier. Odoo muet vaut
   // « déjà client » — une remise encaissée à tort ne se reprend pas.
   let dejaCommande = false;
-  if (String(corps.promo || "").trim()) {
+  if (!auto && String(corps.promo || "").trim()) {
     try {
       dejaCommande = await aDejaCommande(env, compte.odoo_partner_id, plancherPremiere());
     } catch (e) {
@@ -180,7 +194,8 @@ export async function onRequestPost(ctx) {
     }
   }
 
-  const special = await codeUnique(env, compte, corps.promo);
+  // Avec la commande automatique, ses 5 % remplacent tout code saisi.
+  const special = auto ? codeAuto() : await codeUnique(env, compte, corps.promo);
   const resultat = calculer({
     selection, produits, prix,
     pays: compte.pays, tvaValide: tva.valide,
@@ -234,7 +249,7 @@ export async function onRequestPost(ctx) {
   attendre(avertirSiPlusieursColis(env, commande.id));
 
   // Le code à usage unique est consommé dès que la commande existe dans Odoo.
-  if (special && resultat.promo === special.code) await consommer(env, compte, special.code, commande.nom || ref);
+  if (!auto && special && resultat.promo === special.code) await consommer(env, compte, special.code, commande.nom || ref);
 
   /* LE RATTRAPAGE DE TVA, en arrière-plan lui aussi.
    *
@@ -274,17 +289,23 @@ export async function onRequestPost(ctx) {
   const origine = new URL(request.url).origin;
   const valeur = montantMollie(resultat.total);
   let paiement;
+  let clientMollie = null;
+  const corpsPaiement = {
+    amount: { currency: "EUR", value: valeur },
+    description: "NISHMAN " + (commande.nom || ref),
+    redirectUrl: origine + "/commander/?retour=" + encodeURIComponent(ref),
+    webhookUrl: origine + "/api/mollie-notification",
+    metadata: { ref, odoo_order_id: commande.id, compte_id: compte.id },
+  };
   try {
-    paiement = await appelMollie(env, "/payments", {
-      method: "POST",
-      body: {
-        amount: { currency: "EUR", value: valeur },
-        description: "NISHMAN " + (commande.nom || ref),
-        redirectUrl: origine + "/commander/?retour=" + encodeURIComponent(ref),
-        webhookUrl: origine + "/api/mollie-notification",
-        metadata: { ref, odoo_order_id: commande.id, compte_id: compte.id },
-      },
-    });
+    if (auto) {
+      // Premier mois d'une commande automatique : client Mollie + paiement
+      // « first », qui enregistre le mandat (_automatiques_paiement.js).
+      const o = await ouvrirPremier(env, compte, corpsPaiement);
+      paiement = o.paiement; clientMollie = o.customerId;
+    } else {
+      paiement = await appelMollie(env, "/payments", { method: "POST", body: corpsPaiement });
+    }
   } catch (e) {
     // Le devis existe mais personne ne paiera : on le retire plutôt que de
     // laisser un brouillon orphelin dans Odoo.
@@ -325,6 +346,24 @@ export async function onRequestPost(ctx) {
       ok: false, motif: "registre", ref,
       message: "Votre commande n'a pas pu être enregistrée. Rien ne vous a été débité.",
     }, 503);
+  }
+
+  // L'abonnement, en attente de son mandat : il ne s'active qu'au paiement
+  // effectivement reçu (mollie-notification). Sans cette ligne, le client
+  // croirait avoir une commande automatique qu'il n'a pas : on s'arrête.
+  if (auto) {
+    try {
+      await noterPremier(env.DB, {
+        compte_id: compte.id, selection, jour: auto.jour, mode, livraison,
+        mollie_customer_id: clientMollie, premier_paiement_id: paiement.id,
+      });
+    } catch (e) {
+      await bloque("auto_registre");
+      return json({
+        ok: false, motif: "auto_registre", ref,
+        message: "La commande automatique n'a pas pu être enregistrée. Rien ne vous a été débité.",
+      }, 503);
+    }
   }
 
   await noterParcours(env.DB, compte.id, "paiement", { total: resultat.total });

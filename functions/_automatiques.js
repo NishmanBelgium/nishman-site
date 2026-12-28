@@ -18,6 +18,13 @@ import { PORT } from "./_calcul.js";
    fait rien. Les abonnements déjà enregistrés restent intacts. */
 export const ACTIVE = false;
 
+/* Ouverte : l'interrupteur, ou l'aperçu (*.nishman-site.pages.dev, voir
+   _middleware.js), où l'on peut voir la case sans qu'aucun paiement réel
+   n'y soit possible (PAIEMENTS_REELS n'y est pas posé). */
+export function ouverte() {
+  return ACTIVE || globalThis.__ESSAI_AUTOMATIQUE__ === true;
+}
+
 /* 5 % et pas 3 % : 3 % ne fait changer personne d'habitude (décision 28/12). */
 export const REMISE = 0.05;
 export const CODE_AUTO = "AUTO5";

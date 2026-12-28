@@ -1,0 +1,13 @@
+/* Commande automatique — la case de la page de commande (commande-automatique.js). */
+.cmd-auto { margin: 0 0 18px; padding: 16px 18px; border: 1px solid #ed9b24; border-radius: 12px; background: #fff8ec; }
+.cmd-auto[hidden] { display: none; }
+.auto-case { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 15px; line-height: 1.4; }
+.auto-case input { margin-top: 3px; width: 20px; height: 20px; flex: none; accent-color: #101010; }
+.auto-off { cursor: default; opacity: .7; }
+.auto-badge { display: inline-block; margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: #101010; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.auto-jour { margin: 12px 0 0 32px; font-size: 14.5px; }
+.auto-jour[hidden] { display: none; }
+.auto-jour select { margin: 0 4px; padding: 6px 8px; font: inherit; border-radius: 8px; border: 1px solid #ccc; }
+.auto-note { margin: 8px 0 0 32px; font-size: 13px; line-height: 1.5; color: #5b5b5b; }
+.auto-existe { margin: 0; font-size: 14.5px; }
+.auto-existe a { color: #101010; font-weight: 700; }
