@@ -71,7 +71,7 @@ window.NISHMAN_CMD_LANGUES = {
     ecartees: (n) => n + " article(s) de votre panier ne sont plus disponibles et ont été retirés.",
 
     valid_titre: "Validation",
-    valid_cgv_html: "J'accepte les <a href=\"/conditions-de-vente/\" target=\"_blank\" rel=\"noopener\">conditions de vente</a>.",
+    valid_cgv_html: "J'accepte les <a href=\"/cgv/\" target=\"_blank\" rel=\"noopener\">conditions de vente</a>.",
     valid_cta: "Valider ma commande",
     valid_envoi: "Enregistrement…",
     valid_note: "Votre commande est enregistrée chez nous et vous recevez le devis correspondant par e-mail. Aucun paiement n'est prélevé à cette étape.",
@@ -188,7 +188,7 @@ window.NISHMAN_CMD_LANGUES = {
     ecartees: (n) => n + " item(s) in your basket are no longer available and have been removed.",
 
     valid_titre: "Confirmation",
-    valid_cgv_html: "I accept the <a href=\"/conditions-de-vente/\" target=\"_blank\" rel=\"noopener\">terms of sale</a>.",
+    valid_cgv_html: "I accept the <a href=\"/cgv/\" target=\"_blank\" rel=\"noopener\">terms of sale</a>.",
     valid_cta: "Place my order",
     valid_envoi: "Saving…",
     valid_note: "Your order is recorded with us and you receive the matching quotation by e-mail. No payment is taken at this stage.",
@@ -304,7 +304,7 @@ window.NISHMAN_CMD_LANGUES = {
     ecartees: (n) => n + " artikel(en) in uw mandje zijn niet meer beschikbaar en werden verwijderd.",
 
     valid_titre: "Bevestiging",
-    valid_cgv_html: "Ik aanvaard de <a href=\"/conditions-de-vente/\" target=\"_blank\" rel=\"noopener\">verkoopvoorwaarden</a>.",
+    valid_cgv_html: "Ik aanvaard de <a href=\"/cgv/\" target=\"_blank\" rel=\"noopener\">verkoopvoorwaarden</a>.",
     valid_cta: "Mijn bestelling bevestigen",
     valid_envoi: "Bezig met opslaan…",
     valid_note: "Uw bestelling wordt bij ons geregistreerd en u ontvangt de bijbehorende offerte per e-mail. In deze stap wordt niets afgeschreven.",
@@ -420,7 +420,7 @@ window.NISHMAN_CMD_LANGUES = {
     ecartees: (n) => n + " Artikel in Ihrem Warenkorb sind nicht mehr verfügbar und wurden entfernt.",
 
     valid_titre: "Bestätigung",
-    valid_cgv_html: "Ich akzeptiere die <a href=\"/conditions-de-vente/\" target=\"_blank\" rel=\"noopener\">Verkaufsbedingungen</a>.",
+    valid_cgv_html: "Ich akzeptiere die <a href=\"/cgv/\" target=\"_blank\" rel=\"noopener\">Verkaufsbedingungen</a>.",
     valid_cta: "Bestellung abschicken",
     valid_envoi: "Wird gespeichert…",
     valid_note: "Ihre Bestellung wird bei uns erfasst und Sie erhalten das zugehörige Angebot per E-Mail. In diesem Schritt wird nichts abgebucht.",
@@ -536,7 +536,7 @@ window.NISHMAN_CMD_LANGUES = {
     ecartees: (n) => "Sepetinizdeki " + n + " \u00fcr\u00fcn art\u0131k mevcut de\u011fil ve kald\u0131r\u0131ld\u0131.",
 
     valid_titre: "Onay",
-    valid_cgv_html: "<a href=\"/conditions-de-vente/\" target=\"_blank\" rel=\"noopener\">Sat\u0131\u015f ko\u015fullar\u0131n\u0131</a> kabul ediyorum.",
+    valid_cgv_html: "<a href=\"/cgv/\" target=\"_blank\" rel=\"noopener\">Sat\u0131\u015f ko\u015fullar\u0131n\u0131</a> kabul ediyorum.",
     valid_cta: "Sipari\u015fimi onayla",
     valid_envoi: "Kaydediliyor…",
     valid_note: "Sipari\u015finiz taraf\u0131m\u0131zca kaydedilir ve ilgili teklifi e-posta ile al\u0131rs\u0131n\u0131z. Bu a\u015famada hi\u00e7bir \u00f6deme al\u0131nmaz.",
