@@ -28,6 +28,7 @@ import { configureMollie, appelMollie } from "../_mollie.js";
 import { lire, majStatut, prendreLaMain, rendreLaMain } from "../_paiements.js";
 import { poursuivre, abandonner } from "../_apres_paiement.js";
 import { activerSiPremier } from "../_automatiques_paiement.js";
+import { apresPaiementAuto } from "../_automatiques_moteur.js";
 
 const ETATS = {
   paid: "paye",
@@ -97,6 +98,12 @@ export async function onRequestPost({ request, env }) {
   /* Le parcours du salon : payé, ou parti sans payer (voir _parcours.js). */
   if (Number(enregistre.compte_id) > 0 && (notre === "paye" || notre === "annule" || notre === "expire" || notre === "echoue")) {
     await noterParcours(env.DB, enregistre.compte_id, notre === "paye" ? "paye" : "abandon", { motif: notre === "paye" ? null : notre });
+  }
+
+  // Un mois de commande automatique : payé → noté ; refusé → mise en pause
+  // et mail au salon (_automatiques_moteur.js). Ne lève jamais.
+  if (enregistre.automatique_id && (notre === "paye" || notre === "annule" || notre === "expire" || notre === "echoue")) {
+    await apresPaiementAuto(env, env.DB, enregistre, notre);
   }
 
   // 5) Perdu pour de bon : on retire le devis créé avant le paiement. Le
