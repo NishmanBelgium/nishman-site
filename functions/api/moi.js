@@ -6,6 +6,7 @@
 import { json, compteConnecte, prolongerSiBesoin, estAdresseAdmin } from "../_commun.js";
 import { balayerSiDu } from "../_tva_balai.js";
 import { veillerSiDu } from "../_vigie.js";
+import { relancerSiDu } from "../_relances_comptes.js";
 
 export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.DB) return json({ connecte: false, souci: "base" });
@@ -17,6 +18,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
     try { waitUntil(balayerSiDu(env).catch(() => {})); } catch (e) { /* tant pis */ }
     /* La commande d'essai de l'heure, si elle est due (voir _vigie.js). */
     try { waitUntil(veillerSiDu(env, request)); } catch (e) { /* tant pis */ }
+    /* Les relances des comptes pro sans commande (J0, J+3, J+7), au plus une
+     * fois toutes les dix minutes. Interrupteur dans _relances_comptes.js. */
+    try { waitUntil(relancerSiDu(env).catch(() => {})); } catch (e) { /* tant pis */ }
   }
 
   const c = await compteConnecte(request, env.DB);
