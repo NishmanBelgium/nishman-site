@@ -27,7 +27,7 @@ import { catalogue, tableDePrix } from "./_tarifs.js";
 import { stockVendable } from "./_stock.js";
 import { appel as appelOdoo, configure as configureOdoo } from "./_odoo.js";
 import { creerCommandeOdoo } from "./_commande_odoo.js";
-import { appelMollie, configureMollie } from "./_mollie.js";
+import { appelMollie, configureMollie, paiementsAutorises } from "./_mollie.js";
 import { enregistrer } from "./_paiements.js";
 import {
   ouverte, eligible, codeAuto, nettoyerSelection, prochaineDate, aujourdhuiBruxelles,
@@ -200,6 +200,9 @@ export async function tourner(env, { maintenant = Date.now(), essai = false, act
   const db = env && env.DB;
   if (!db) return { fait: false, pourquoi: "base" };
   if (!deps && !(configureOdoo(env) && configureMollie(env))) return { fait: false, pourquoi: "configuration" };
+  // Le même cran d'arrêt que payer.js : une clé « live_ » ne suffit pas,
+  // il faut PAIEMENTS_REELS posé à « oui » (voir _mollie.js).
+  if (!deps && !paiementsAutorises(env)) return { fait: false, pourquoi: "paiements" };
   await preparer(db);
   if (!(await prendreVerrou(db, maintenant))) return { fait: false, pourquoi: "verrou" };
 
