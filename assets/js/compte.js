@@ -890,9 +890,56 @@
           if (d.inconnu)   { zone.innerHTML = vide(t("cmd_inconnu"));   return; }
           if (!d.commandes.length) { zone.innerHTML = vide(t("cmd_vide")); return; }
           zone.innerHTML = tableau(d.commandes);
+          poserDernieres(d.commandes);
         })
         .catch(function () { zone.innerHTML = vide(t("cmd_echec")); });
     }
+
+    /* Les trois dernières commandes, en tête de l'aperçu (28/12/2026) :
+       l'historique existait, mais au quatrième onglet, où personne ne le
+       trouvait. Une ligne par commande, lisible sur téléphone, avec
+       « Commander à nouveau » ; un clic sur la référence ouvre son détail
+       dans l'onglet « Mes commandes ». Les devis non confirmés et les
+       commandes annulées ne sont pas des achats : ils restent dans la
+       liste complète, pas ici. */
+    function poserDernieres(commandes) {
+      var bloc = $("#bloc-dernieres"), zone = $("#dernieres");
+      if (!bloc || !zone) return;
+      var achats = [];
+      for (var i = 0; i < commandes.length && achats.length < 3; i++) {
+        var c = commandes[i];
+        if (c.id != null && (c.etat_code === "sale" || c.etat_code === "done")) achats.push(c);
+      }
+      if (!achats.length) { bloc.hidden = true; return; }
+      var html = '<ul class="dernieres">';
+      for (var j = 0; j < achats.length; j++) {
+        var a = achats[j];
+        html += "<li>" +
+          '<button type="button" class="d-voir d-ref" data-ouvrir="' + echappe(a.id) + '">' +
+            "<strong>" + echappe(a.reference) + "</strong>" +
+            "<span>" + dateCourte(a.date) + "</span></button>" +
+          '<span class="d-total">' + euros(a.total_ht) + "</span>" +
+          '<button type="button" class="bouton-plein bouton-court" data-recommander-vite="' + echappe(a.id) + '">' +
+            echappe(t("det_recommander")) + "</button>" +
+          "</li>";
+      }
+      zone.innerHTML = html + "</ul>";
+      bloc.hidden = false;
+    }
+
+    espace.addEventListener("click", function (e) {
+      var vite = e.target.closest("#dernieres [data-recommander-vite]");
+      if (vite) { recommanderVite(vite); return; }
+      var ouvrir = e.target.closest("#dernieres [data-ouvrir]");
+      if (ouvrir) {
+        montrerVue("commandes");
+        var tr = zoneCmd.querySelector('tr.cmd-ouvrable[data-id="' + ouvrir.getAttribute("data-ouvrir") + '"]');
+        if (tr && tr.getAttribute("aria-expanded") !== "true") basculerDetail(tr);
+        return;
+      }
+      var aller = e.target.closest("[data-aller]");
+      if (aller) montrerVue(aller.getAttribute("data-aller"));
+    });
 
     // Ces trois messages contiennent un <br /> voulu : ils viennent de la
     // table des langues, pas d'une saisie, et ne sont donc pas échappés.
@@ -920,7 +967,10 @@
               ' tabindex="0" role="button" aria-expanded="false"' +
               ' title="' + echappe(t("det_voir")) + '"'
             : "") +
-          "><td>" + echappe(c.reference) + "</td>" +
+          // Sur téléphone, la colonne date disparaît et la date passe sous
+          // la référence : sinon le bouton sortait de l'écran (vu le 28/12).
+          "><td>" + echappe(c.reference) +
+            '<span class="date-mobile">' + dateCourte(c.date) + "</span></td>" +
           "<td>" + dateCourte(c.date) + "</td>" +
           "<td>" + echappe(etat) + "</td>" +
           '<td class="nombre">' + euros(c.total_ht) + "</td>" +

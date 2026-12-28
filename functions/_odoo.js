@@ -197,7 +197,11 @@ export async function partenaireParTva(env, tva) {
 
 export async function commandesDuClient(env, partnerId, limite = 50) {
   return appel(env, "sale.order", "search_read",
-    [[["partner_id", "=", partnerId]],
+    /* child_of et non « = » : une commande saisie dans Odoo sur une adresse
+       de livraison rattachée au salon (fiche enfant) est aussi la sienne.
+       Relevé du 28/12/2026 : 1 commande sur 554 dans ce cas, aucune encore
+       chez un compte du site — c'est une protection, pas une correction. */
+    [[["partner_id", "child_of", partnerId]],
      ["id", "name", "date_order", "state", "amount_untaxed", "amount_total",
       "delivery_status", "invoice_status"]],
     { limit: limite, order: "date_order desc" });
@@ -255,7 +259,7 @@ export async function aDejaCommande(env, partnerId, depuis) {
 // dans l'adresse.
 export async function commandeDuClient(env, partnerId, commandeId) {
   const r = await appel(env, "sale.order", "search_read",
-    [[["id", "=", commandeId], ["partner_id", "=", partnerId]],
+    [[["id", "=", commandeId], ["partner_id", "child_of", partnerId]],  // même règle que la liste
      ["id", "name", "date_order", "state", "amount_untaxed", "amount_total"]],
     { limit: 1 });
   return r && r[0] ? r[0] : null;

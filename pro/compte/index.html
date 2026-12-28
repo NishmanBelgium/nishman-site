@@ -13,7 +13,7 @@
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
 <link rel="stylesheet" href="/assets/css/boutique.css?v=354" />
-<link rel="stylesheet" href="/assets/css/compte.css?v=328" />
+<link rel="stylesheet" href="/assets/css/compte.css?v=329" />
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 </head>
 <body>
@@ -47,13 +47,21 @@
        sur laquelle on travaille, au lieu d'un mur de champs. -->
   <nav class="onglets-espace" id="onglets-espace" role="tablist">
     <button role="tab" data-vue="apercu" aria-selected="true" data-t="ongl_apercu">Aperçu</button>
+    <button role="tab" data-vue="commandes" aria-selected="false" data-t="ongl_commandes">Mes commandes</button>
     <button role="tab" data-vue="coordonnees" aria-selected="false" data-t="ongl_coordonnees">Mes coordonnées</button>
     <button role="tab" data-vue="securite" aria-selected="false" data-t="ongl_securite">Connexion et sécurité</button>
-    <button role="tab" data-vue="commandes" aria-selected="false" data-t="ongl_commandes">Mes commandes</button>
   </nav>
 
   <!-- ─────────────────────────── aperçu ─────────────────────────── -->
   <section class="vue" data-vue="apercu">
+    <!-- Les dernières commandes d'abord : c'est ce qu'un salon vient
+         chercher (recommander la même chose), pas son récapitulatif.
+         Caché tant qu'il n'y a rien à montrer. -->
+    <div class="bloc" id="bloc-dernieres" hidden>
+      <h2 data-t="h_dernieres">Mes dernières commandes</h2>
+      <div id="dernieres"></div>
+      <p class="dernieres-suite"><button type="button" class="lien-sobre" data-aller="commandes" data-t="b_toutes_commandes">Voir toutes mes commandes</button></p>
+    </div>
     <div class="bloc">
       <h2 data-t="h_recap">Récapitulatif</h2>
       <dl id="infos"></dl>
@@ -219,8 +227,8 @@
 
 </main>
 
-<script src="/assets/js/compte-langues.js?v=210"></script>
-<script src="/assets/js/compte.js?v=439"></script>
+<script src="/assets/js/compte-langues.js?v=211"></script>
+<script src="/assets/js/compte.js?v=440"></script>
 <script src="/assets/js/consentement.js?v=395" defer></script>
 <script src="/assets/js/mesure.js?v=436" defer></script>
 </body>
