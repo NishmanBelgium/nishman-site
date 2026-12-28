@@ -321,6 +321,49 @@ async function lireGet({ request, env, waitUntil }) {
     const parId = {}; for (const p of pa) parId[p.id] = p;
     return json({ factures: f.map((x) => ({ ...x, client: parId[x.partner_id && x.partner_id[0]] || null })) });
   }
+  if (u.searchParams.get("facturer-sans-sortie")) {
+    // Facture une commande déjà livrée hors Odoo, SANS bouger le stock (28/12, S00707 Barber Deal Supply) :
+    // confirme le devis, annule le(s) bon(s) de sortie non faits, facture (politique « commandé »), comptabilise.
+    // &envoyer=1 : envoie la facture par l'assistant « Envoyer » d'Odoo. &essai=1 : ne change rien.
+    if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
+    const { appel } = await import("../_odoo.js");
+    const nom = String(u.searchParams.get("facturer-sans-sortie")).trim();
+    const so = await appel(env, "sale.order", "search_read", [[["name", "=", nom]],
+      ["id", "name", "state", "partner_id", "invoice_ids", "picking_ids", "amount_untaxed", "amount_total", "fiscal_position_id"]], { limit: 1 });
+    if (so.length !== 1) return erreur("Commande introuvable.", 404, "introuvable");
+    const o = so[0];
+    if (o.invoice_ids.length) return json({ refus: "déjà facturée", commande: o });
+    const bons0 = o.picking_ids.length ? await appel(env, "stock.picking", "read", [o.picking_ids, ["name", "state"]], {}) : [];
+    if (bons0.some((b) => b.state === "done")) return json({ refus: "un bon est déjà validé : le stock a bougé", bons: bons0 });
+    if (u.searchParams.get("essai")) return json({ essai: true, commande: o, bons: bons0 });
+    const journal = [];
+    if (["draft", "sent"].includes(o.state)) { await appel(env, "sale.order", "action_confirm", [[o.id]], {}); journal.push("confirmée"); }
+    const lu = await appel(env, "sale.order", "read", [[o.id], ["picking_ids"]], {});
+    const bons = lu[0].picking_ids.length ? await appel(env, "stock.picking", "read", [lu[0].picking_ids, ["name", "state"]], {}) : [];
+    const aAnnuler = bons.filter((b) => !["done", "cancel"].includes(b.state)).map((b) => b.id);
+    if (aAnnuler.length) { await appel(env, "stock.picking", "action_cancel", [aAnnuler], {}); journal.push("bon(s) annulé(s) : " + bons.filter((b) => aAnnuler.includes(b.id)).map((b) => b.name).join(", ")); }
+    const ctx = { context: { active_model: "sale.order", active_id: o.id, active_ids: [o.id] } };
+    const w = await appel(env, "sale.advance.payment.inv", "create", [{ advance_payment_method: "delivered" }], ctx);
+    await appel(env, "sale.advance.payment.inv", "create_invoices", [[w]], ctx);
+    const re = await appel(env, "sale.order", "read", [[o.id], ["invoice_ids"]], {});
+    const fids = re[0].invoice_ids;
+    if (!fids.length) return json({ erreur: "aucune facture créée", journal });
+    const brou = (await appel(env, "account.move", "read", [fids, ["state"]], {})).filter((f) => f.state === "draft").map((f) => f.id);
+    if (brou.length) await appel(env, "account.move", "action_post", [brou], {});
+    journal.push("facturée et comptabilisée");
+    let envoi = null;
+    if (u.searchParams.get("envoyer")) {
+      try {
+        const c2 = { context: { active_model: "account.move", active_ids: [fids[0]] } };
+        const sw = await appel(env, "account.move.send.wizard", "create", [{ move_id: fids[0] }], c2);
+        await appel(env, "account.move.send.wizard", "action_send_and_print", [[sw]], c2);
+        envoi = "envoyée";
+      } catch (e) { envoi = "échec envoi : " + String(e.message || e).slice(0, 300); }
+    }
+    const fa = await appel(env, "account.move", "read", [fids, ["name", "state", "amount_untaxed", "amount_tax", "amount_total", "payment_state", "is_move_sent"]], {});
+    const bonsApres = lu[0].picking_ids.length ? await appel(env, "stock.picking", "read", [lu[0].picking_ids, ["name", "state"]], {}) : [];
+    return json({ ok: true, journal, factures: fa, bons: bonsApres, envoi });
+  }
   if (u.searchParams.get("factures")) {
     // Total facturé depuis une date (factures et avoirs clients comptabilisés).
     if (!configureOdoo(env)) return erreur("Odoo n'est pas configuré.", 503, "odoo");
