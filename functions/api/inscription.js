@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { controlerEtEnregistrer, ouvreDroitAExoneration } from "../_tva.js";
-import { campagnePropre, noterRefusInscription } from "../_mesure.js";
+import { campagnePropre, noterRefusInscription, noterClic } from "../_mesure.js";
 import { resoudreFrance, motifFiscal } from "../_registre_fr.js";
 import { SITUATIONS, colonnes, prevenirNBD } from "../_demande_compte.js";
 import { freinerIp, estAdresseAdmin,
@@ -152,6 +152,7 @@ async function inscrire(ctx) {
     } catch (e) { /* tant pis pour la mesure, le compte est créé */ }
   }
   await noterConnu(db, compteId, corps.connu);
+  await noterClic(db, compteId, corps.clic);
   const jeton = await ouvrirSession(db, compteId);
 
   // Le registre européen, interrogé une fois le compte créé. Un numéro
@@ -363,6 +364,7 @@ async function inscrireSansEntreprise(ctx, db, corps, pays) {
     try { await db.prepare("UPDATE comptes SET campagne = ? WHERE id = ?").bind(campagne, id).run(); } catch (e) { /* tant pis */ }
   }
   await noterConnu(db, id, corps.connu);
+  await noterClic(db, id, corps.clic);
 
   const origine = new URL(request.url).origin;
   const envoi = prevenirNBD(env, origine, {

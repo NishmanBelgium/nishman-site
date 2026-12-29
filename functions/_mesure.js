@@ -341,6 +341,29 @@ export function campagnePropre(brut) {
   return /^[a-z0-9][a-z0-9-]*$/.test(s) ? s : null;
 }
 
+/* L'IDENTIFIANT DE CLIC de la pub qui a amené l'inscription (gclid de
+ * Google, fbclid de Meta). Il sert à une seule chose : renvoyer plus tard
+ * à Google et à Meta « ce clic a donné un salon qui commande », pour que
+ * leurs algorithmes cherchent des salons qui achètent et non des gens qui
+ * s'inscrivent. La page ne l'envoie qu'avec le « oui » aux cookies pub
+ * (compte.js). Ici on ne garde qu'une chaîne sage, ou rien. */
+const CLIC_OK = /^[A-Za-z0-9_.-]{8,255}$/;
+export function clicPropre(brut) {
+  const o = brut && typeof brut === "object" ? brut : {};
+  const garde = (v) => { const s = String(v || "").trim(); return CLIC_OK.test(s) ? s : null; };
+  return { gclid: garde(o.g), fbclid: garde(o.f) };
+}
+
+export async function noterClic(db, id, brut) {
+  const { gclid, fbclid } = clicPropre(brut);
+  if (!gclid && !fbclid) return;
+  try { await db.exec("ALTER TABLE comptes ADD COLUMN gclid TEXT"); } catch (e) { /* déjà là */ }
+  try { await db.exec("ALTER TABLE comptes ADD COLUMN fbclid TEXT"); } catch (e) { /* déjà là */ }
+  try {
+    await db.prepare("UPDATE comptes SET gclid = ?, fbclid = ? WHERE id = ?").bind(gclid, fbclid, id).run();
+  } catch (e) { /* tant pis pour la mesure, le compte est créé */ }
+}
+
 export async function noterCampagne(db, { campagne, chemin, nouvelle }) {
   await preparerCampagnes(db);
   const jour = new Date().toISOString().slice(0, 10);

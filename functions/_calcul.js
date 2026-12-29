@@ -11,7 +11,7 @@
    ========================================================================== */
 
 import { evaluerOffre } from "./_offre_p1.js";
-import { evaluerOffre as evaluerOffreJanvier } from "./_offre_janvier.js";
+import { evaluerOffre as evaluerOffreJanvier, offreOuverte } from "./_offre_janvier.js";
 import { tauxB2C } from "./_oss.js";
 
 /* --- Barèmes ------------------------------------------------------------ */
@@ -162,9 +162,14 @@ export function regimeTva(pays, tvaValide) {
   return { taux: TAUX_TVA_BE, regime: "national" };
 }
 
-export function fraisDePort(pays, montant, retrait) {
+/* Janvier 2027 : port offert dès 300 € HT en France et au Luxembourg
+ * pendant l'offre pro (go de Dilhan le 29/12/2026), pour que le premier
+ * palier — 12 eaux de Cologne — et le franco tombent sur le même montant.
+ * Mêmes bornes que l'offre (_offre_janvier.js) : il s'éteint seul le 1er février. */
+export function fraisDePort(pays, montant, retrait, maintenant) {
   if (retrait) return { port: 0, seuil: null, manque: 0 };
-  const regle = PORT[pays] || PORT.BE;
+  let regle = PORT[pays] || PORT.BE;
+  if ((pays === "FR" || pays === "LU") && offreOuverte(maintenant)) regle = { ...regle, seuil: 300 };
   if (montant >= regle.seuil) return { port: 0, seuil: regle.seuil, manque: 0 };
   return { port: regle.forfait, seuil: regle.seuil, manque: sou(regle.seuil - montant) };
 }
@@ -305,7 +310,7 @@ export function calculer({ selection, produits, prix, pays, tvaValide, mode, pro
   // sa ligne de port (_commande_odoo.js, étape 4) et n'attache aucun mode
   // de livraison quand le port est offert. Odoo enregistre ce qui a été
   // annoncé, il ne le recalcule pas.
-  const { port, seuil, manque } = fraisDePort(pays, sousTotal, retrait);
+  const { port, seuil, manque } = fraisDePort(pays, sousTotal, retrait, maintenant);
 
   // Le transport suit le sort de la marchandise : même régime, même taux.
   const baseTva = sou(marchandise + port);

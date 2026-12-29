@@ -190,11 +190,33 @@
     try { return new URL(url).origin; } catch (e) { return ""; }
   }
 
+  /* L'IDENTIFIANT DE CLIC DE LA PUB (gclid Google, fbclid Meta), gardé
+   * pour la durée de l'onglet seulement. Le premier de la visite l'emporte.
+   * On ne le retire pas de l'adresse : la balise Google et le pixel Meta
+   * le lisent eux-mêmes, après le « oui ». Il ne part au serveur qu'à
+   * l'inscription, et seulement avec le « oui » aux cookies pub
+   * (compte.js, window.nishmanClic). */
+  var CLE_CLIC = "nishman-clic";
+  function retenirClic() {
+    try {
+      if (sessionStorage.getItem(CLE_CLIC)) return;
+      var q = new URLSearchParams(location.search);
+      var g = q.get("gclid") || q.get("gbraid") || q.get("wbraid") || "";
+      var f = q.get("fbclid") || "";
+      if (g || f) sessionStorage.setItem(CLE_CLIC, JSON.stringify({ g: g, f: f }));
+    } catch (e) { /* tant pis : la mesure n'est pas une fonctionnalité */ }
+  }
+  window.nishmanClic = function () {
+    if (!consentiPub()) return null;
+    try { return JSON.parse(sessionStorage.getItem(CLE_CLIC) || "null"); } catch (e) { return null; }
+  };
+
   function annoncer() {
     /* L'ordre compte : l'étiquette est lue AVANT premiere(), qui pose le
        drapeau de session. Sinon, sur la toute première page, le nettoyage
        de l'adresse partirait après coup. */
     var c = campagne();
+    retenirClic();
     // Retenue au passage, pour la commande qui viendra peut-être plus
     // tard. Elle ne part pas dans la mesure d'audience : celle-ci compte
     // des pages, pas des euros.

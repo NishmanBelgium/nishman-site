@@ -316,6 +316,7 @@
           motdepasse: $("#i-mdp").value,
           connu: ($("#i-connu") || {}).value || "",
           campagne: (function () { try { return sessionStorage.getItem("nishman-c") || ""; } catch (e) { return ""; } })(),
+          clic: (function () { try { return window.nishmanClic ? window.nishmanClic() : null; } catch (e) { return null; } })(),
         }).then(function (r) {
           if (r.ok) {
             try { if (window.nishmanGeste) window.nishmanGeste("pro-demande-sans-entreprise"); } catch (x) {}
@@ -349,6 +350,7 @@
         // « Comment nous avez-vous connus ? » : facultatif, une seule valeur de la liste.
         connu: ($("#i-connu") || {}).value || "",
         campagne: (function () { try { return sessionStorage.getItem("nishman-c") || ""; } catch (e) { return ""; } })(),
+          clic: (function () { try { return window.nishmanClic ? window.nishmanClic() : null; } catch (e) { return null; } })(),
       }).then(function (r) {
         if (r.ok) {
           // Un numéro douteux ne bloque pas l'inscription, mais on ne le passe
