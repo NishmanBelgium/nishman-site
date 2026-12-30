@@ -8,7 +8,7 @@ ok(prixRemise(12.90, fetes) === 9.70, "mat 12,90 → 9,70 (au lieu de 9,67)");
 ok(prixRemise(9.90, fetes) === 7.40, "poudre 9,90 → 7,40 (au lieu de 7,42)");
 ok(prixRemise(2.90, fetes) === 2.10, "spatule 2,90 → 2,10 (2,20 aurait affiché −24 %)");
 ok(prixRemise(35, fetes) === 30, "coffret toujours arrêté à 30,00");
-ok(prixRemise(7.90, le31) === 6.30, "le 31 (−20 %) : 7,90 → 6,30");
+ok(prixRemise(7.90, le31) === 5.90, "le 31 (−25 % gardés) : 7,90 → 5,90");
 // Navigateur = serveur, et aucun badge sous le taux annoncé, sur tout le catalogue
 const js = fs.readFileSync(new URL("../assets/js/promo-decembre.js", import.meta.url), "utf8");
 const window = { addEventListener() {}, document: {} };
