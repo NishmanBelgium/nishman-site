@@ -38,7 +38,7 @@ function operationEnCours() {
 /* La date de fin suit le palier : −25 % s'arrête le 25 (on revient ensuite
    à −20 % jusqu'au 31). Annoncer « jusqu'au 31 » sous un −25 % serait faux. */
 function finOperation() {
-  if (fetesActives()) return "jusqu'au 30 décembre";
+  if (fetesActives()) return "jusqu'au 31 décembre";
   return decembreActif() ? "jusqu'au 31 décembre" : "jusqu'au 30 novembre";
 }
 
@@ -676,7 +676,7 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
 <script src="/assets/js/traduire-page.js?v=2" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-decembre.js?v=421"></script>
+<script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>
 <script>
