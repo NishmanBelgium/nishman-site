@@ -46,7 +46,7 @@
     if (!(plein > 0)) return null;
     var exact = plein * (1 - taux);
     var prix = Math.round(exact / 10 + 1e-9) * 10;
-    if (Math.round((plein - prix) / plein * 100) !== Math.round(taux * 100)) prix = Math.floor(exact + 1e-9);
+    if (taux === 0.5 || Math.round((plein - prix) / plein * 100) !== Math.round(taux * 100)) prix = Math.floor(exact + 1e-9);
     return { ttc: prix / 100, ttc_plein: plein / 100 };
   }
   function appliquer(produits, t) {
@@ -121,7 +121,8 @@
     var main = document.querySelector("main");
     if (!main || document.querySelector(".sld,.sld-fil")) return;
     var accueil = /^\/boutique\/?(index\.html)?$/.test(w.location.pathname);
-    main.insertBefore(accueil ? visuel() : bandeau(), main.firstChild);
+    if (accueil) main.insertBefore(visuel(), main.firstChild);
+    else main.parentNode.insertBefore(bandeau(), main);
     if (location.hash === "#sld-titre" && accueil) document.querySelector(".sld").scrollIntoView();
     /* Le pays vient de Cloudflare, sans cookie. Sans réponse, on garde « Offres ». */
     if (w.fetch) fetch("/cdn-cgi/trace").then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {

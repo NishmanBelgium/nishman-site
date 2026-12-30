@@ -77,9 +77,9 @@ export function prixSoldes(p) {
   const plein = taux === 0.5 ? Math.round(Number(p.ttc) * 100) : REFERENCES[String(p.ean)];
   if (!(plein > 0)) return null;
   const exact = plein * (1 - taux);
-  /* Prix ronds (Dilhan, 19/12), sauf si l'arrondi changeait le pourcentage affiché. */
+  /* Prix ronds (Dilhan, 19/12), sauf si l’arrondi changeait le pourcentage affiché ; à −50 %, la moitié exacte. */
   let prix = Math.round(exact / 10 + 1e-9) * 10;
-  if (Math.round((plein - prix) / plein * 100) !== Math.round(taux * 100)) prix = Math.floor(exact + 1e-9);
+  if (taux === 0.5 || Math.round((plein - prix) / plein * 100) !== Math.round(taux * 100)) prix = Math.floor(exact + 1e-9);
   return { ttc: prix / 100, ttc_plein: plein / 100 };
 }
 
