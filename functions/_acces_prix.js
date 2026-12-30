@@ -38,7 +38,7 @@ import { identifiantFrancais, sirenCoherent } from "./_registre_fr.js";
    −15 % première commande). Oubliées dans cette liste : leurs visiteurs tombaient sur le verrou ou sur la page de
    connexion. Repéré par Dilhan le 17/12 sur Instagram. Même règle que le 10/12 : toute nouvelle étiquette de pub
    salons doit être ajoutée ici AVANT de lancer la pub. */
-export const PREFIXES_OUVERTS = ["ads-comptoir", "ads-pro", "ads-compte", "ads-stock", "mail-", "ig-story-pro", "pro-", "recherche-grossiste"];
+export const PREFIXES_OUVERTS = ["ads-comptoir", "ads-pro", "ads-compte", "ads-stock", "ads-janv", "ggl-janv", "mail-", "ig-story-pro", "pro-", "recherche-grossiste"];
 
 export function campagneOuvre(c) {
   const t = String(c || "").toLowerCase().trim();
