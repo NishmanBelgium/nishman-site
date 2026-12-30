@@ -16,7 +16,7 @@
   // écran d'accueil sauté. On reprend la main.
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-  const ASSET_V = "438";
+  const ASSET_V = "440";
 
   /* ── L'OFFRE DE DÉCEMBRE, DANS LA FENÊTRE D'ACCUEIL ────────────────────
    * Miroir daté de `functions/_calcul.js`. Le serveur fait foi ; cette
@@ -526,7 +526,11 @@
 
   const CAT_I18N = {
     "Aqua Wax": { en: "Aqua Wax", nl: "Aqua Wax", de: "Aqua Wax", tr: "Aqua Wax" },
-    "Colognes": { en: "Colognes", nl: "Eau de cologne", de: "Kölnisch Wasser", tr: "Kolonyalar" },
+    "Colognes 400 ml": { en: "Colognes 400 ml", nl: "Eau de cologne 400 ml", de: "Eau de Cologne 400 ml", tr: "Kolonyalar 400 ml" },
+    "Colognes 100 ml": { en: "Colognes 100 ml", nl: "Eau de cologne 100 ml", de: "Eau de Cologne 100 ml", tr: "Kolonyalar 100 ml" },
+    "Cream Cologne": { en: "Cream Cologne", nl: "Cream Cologne", de: "Cream Cologne", tr: "Cream Cologne" },
+    "Spider": { en: "Spider", nl: "Spider", de: "Spider", tr: "Spider" },
+    "Crèmes & Brillantine": { en: "Creams & Brilliantine", nl: "Crèmes & Brillantine", de: "Cremes & Brillantine", tr: "Kremler & Briyantin" },
     "Poudres coiffantes": { en: "Styling Powders", nl: "Stylingpoeders", de: "Stylingpuder", tr: "Şekillendirici Pudralar" },
     "Mat Wax": { en: "Mat Wax", nl: "Mat Wax", de: "Mat Wax", tr: "Mat Wax" },
     "Coloration": { en: "Hair Color", nl: "Haarkleuring", de: "Haarfarbe", tr: "Saç Boyası" },
@@ -1147,8 +1151,8 @@
   function enrichirFiche(p, sheet) {
     if (!enrichissement) {
       const lire = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-      enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=1"),
-        lire("/assets/data/planches.json?v=2"), lire("/assets/data/conseils.json?v=1")]);
+      enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=2"),
+        lire("/assets/data/planches.json?v=3"), lire("/assets/data/conseils.json?v=1")]);
     }
     enrichissement.then(([G, pl, co]) => {
       const nom = sheet.querySelector(".sheet-name");
@@ -1685,8 +1689,11 @@
     try {
       const demandee = new URLSearchParams(window.location.search).get("famille");
       if (demandee) {
+        /* Les anciens liens (« Colognes ») restent valables : ils ouvrent les 400 ml. */
+        const anciennes = { "colognes": "Colognes 400 ml" };
+        const voulue = String(demandee).toLowerCase().trim();
         const connue = Object.keys(categoryCounts())
-          .find((c) => c.toLowerCase() === String(demandee).toLowerCase().trim());
+          .find((c) => c.toLowerCase() === (anciennes[voulue] || voulue).toLowerCase());
         if (connue) activeCategory = connue;
       }
     } catch (e) { /* une adresse illisible laisse le catalogue entier */ }

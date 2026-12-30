@@ -35,9 +35,9 @@ const CAT_FAMILLE = {
   "Spider": 1901,
   "Gels & Mousses": 1901,
   "Poudres coiffantes": 1901,
-  "Crèmes coiffantes": 1901,
-  "Pommades & Brillantine": 1901,
-  "Colognes": 529,                      // Shaving & Grooming > Aftershave
+  "Crèmes & Brillantine": 1901,
+  "Colognes 100 ml": 529,
+  "Colognes 400 ml": 529,                      // Shaving & Grooming > Aftershave
   "Cream Cologne": 529,
   "Rasage": 528,                        // Shaving & Grooming
   "Soins barbe": 528,
@@ -112,7 +112,7 @@ function article(p, base, dispo) {
   const nom = p.nom_court || p.nom;
   const titre = couper(["NISHMAN", nom, p.volume].filter(Boolean).join(" "), TITRE_MAX);
   const lien = base + "/boutique/" + p.slug + "/";
-  const image = base + "/assets/img/products/" + p.image;
+  const image = base + "/assets/img/products/" + String(p.image).replace("-2027", ""); // Shopping garde les packshots sur fond blanc
 
   const lignes = [
     "<g:id>" + echapper(p.ean) + "</g:id>",

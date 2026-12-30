@@ -30,10 +30,13 @@ Usage :
 """
 import io
 import json
+import os
 import re
 import sys
 
-RACINE = "/home/claude/nishman-site"
+# La copie du site où se trouve CE script, jamais une autre : le 30/12/2026, un chemin
+# écrit en dur a fait trier la copie de production depuis une branche d'essai.
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = [
     ("Boutique (particuliers)", RACINE + "/assets/data/boutique.json", "famille", "nom"),
     ("Catalogue pro (salons)", RACINE + "/assets/data/products.json", "category", "name"),
@@ -64,11 +67,11 @@ ORDRE_FAMILLES = [
     "Aqua Wax",
     "Spider",
     "Poudres coiffantes",
-    "Crèmes coiffantes",
-    "Pommades & Brillantine",
+    "Crèmes & Brillantine",
     "Gels & Mousses",
     # Après la coupe : la signature d'un barbershop
-    "Colognes",
+    "Colognes 400 ml",
+    "Colognes 100 ml",
     "Cream Cologne",
     # Le soin
     "Soins barbe",

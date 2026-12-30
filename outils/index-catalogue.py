@@ -22,7 +22,9 @@ import os
 import re
 import sys
 
-RACINE = "/home/claude/nishman-site"
+# La copie du site où se trouve CE script, jamais une autre : le 30/12/2026, un chemin
+# écrit en dur a fait trier la copie de production depuis une branche d'essai.
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = RACINE + "/boutique/index.html"
 DONNEES = RACINE + "/assets/data/boutique.json"
 DEBUT = "<!-- index-catalogue:début -->"
@@ -53,7 +55,8 @@ def echapper(t):
 # fois parce que l'une est lue par Python et l'autre par le serveur.
 # Une famille absente d'ici garde son bloc sans lien, sans rien casser.
 FAMILLE_SLUG = {
-    "Colognes": "colognes",
+    "Colognes 400 ml": "colognes",
+    "Colognes 100 ml": "colognes-100-ml",
     "Crème & Bien-être": "creme-bien-etre",
     "Mat Wax": "mat-wax",
     "Aqua Wax": "aqua-wax",
@@ -66,8 +69,7 @@ FAMILLE_SLUG = {
     "Consommables": "consommables",
     "Cream Cologne": "cream-cologne",
     "Coffrets": "coffrets",
-    "Crèmes coiffantes": "cremes-coiffantes",
-    "Pommades & Brillantine": "pommades-brillantine",
+    "Crèmes & Brillantine": "cremes-coiffantes",
     "Rasage": "rasage",
 }
 

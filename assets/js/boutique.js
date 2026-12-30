@@ -27,10 +27,10 @@
 
   // Les rayons de la page (coiffage, rasage…) : un usage, plusieurs familles.
   var RAYONS = {
-    coiffage: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Crèmes coiffantes", "Pommades & Brillantine", "Gels & Mousses"],
+    coiffage: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Crèmes & Brillantine", "Gels & Mousses"],
     cheveux: ["Shampoings & Après-shampoings"],
-    rasage: ["Rasage", "Cream Cologne", "Colognes"],
-    colognes: ["Colognes", "Cream Cologne"],
+    rasage: ["Rasage", "Cream Cologne"],
+    colognes: ["Colognes 400 ml", "Colognes 100 ml"],
     visage: ["Crème & Bien-être"],
     barbe: ["Soins barbe"],
     coloration: ["Coloration"]
@@ -87,7 +87,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=365")
+  fetch("/assets/data/boutique.json?v=367")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       /* La remise en cours, appliquée dès la lecture : la grille, la

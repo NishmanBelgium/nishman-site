@@ -31,6 +31,12 @@ async def main():
     print('NL',g.url,await g.inner_text('#rayons-titre'),'|',await g.inner_text('.chip >> nth=4'),'|',await g.get_attribute('.carte-lien >> nth=0','href'))
     await g.locator('.carte-add >> nth=0').click(); await g.wait_for_timeout(700); print(' panier',(await g.inner_text('#panier-pied')).replace('\n',' / ')[:160]); await g.screenshot(path='/tmp/panier_nl.png')
     await g.locator('#payer').click(); await g.wait_for_timeout(1500); print(' tunnel',g.url,g.er)
+    # grilles
+    g=await page(1280,900); await ouvrir(g,'/boutique/?famille=x'); await g.locator('.carte').nth(0).scroll_into_view_if_needed(); await g.wait_for_timeout(1200); await g.screenshot(path='/tmp/g_b.png')
+    for u,n in(('/boutique/famille/mat-wax/','fam'),('/boutique/famille/colognes-100-ml/','fam1'),('/','acc')):
+      await ouvrir(g,u); await g.wait_for_timeout(500)
+      if n=='acc': await g.locator('.phare').first.scroll_into_view_if_needed(); await g.wait_for_timeout(900)
+      await g.screenshot(path=f'/tmp/g_{n}.png'); print(u,g.er)
     # fiche + barre collante
     g=await page(390,844); await ouvrir(g,'/boutique/fibre-hair-sculpting-matte-look-wax-m5-8682035081098/')
     print('ordre',await g.locator('.ech li b').all_inner_texts(),'voisins',await g.locator('.fiche-gamme .voisin').count())
@@ -40,7 +46,7 @@ async def main():
     # B2B
     for w,h,n in((390,844,'m'),(1280,900,'d')):
       g=await page(w,h,True,True); await ouvrir(g,'/produits/'); await g.wait_for_timeout(800)
-      await g.screenshot(path=f'/tmp/p_{n}.png'); print('pro',n,await g.evaluate('[document.documentElement.scrollWidth,innerWidth]'),await g.locator('.product-card').count(),g.er)
+      await g.screenshot(path=f'/tmp/p_{n}.png'); await g.locator('.product-card').nth(6).scroll_into_view_if_needed(); await g.wait_for_timeout(900); await g.screenshot(path=f'/tmp/pg_{n}.png'); print('pro',n,await g.evaluate('[document.documentElement.scrollWidth,innerWidth]'),await g.locator('.product-card').count(),g.er)
       await g.locator('.gala-carte').scroll_into_view_if_needed(); await g.wait_for_timeout(500); await g.screenshot(path=f'/tmp/pc_{n}.png')
       await g.locator('[data-open="8682035086437"]').click(); await g.wait_for_timeout(1200); await g.locator('#product-sheet [data-vue="2"]').click(); await g.wait_for_timeout(800); await g.screenshot(path=f'/tmp/ps_{n}.png')
       print(' gamme',await g.locator('.pro-gamme button').all_inner_texts())

@@ -92,14 +92,13 @@
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--gris-fond, #F2F2F2);
+  background: #EEEBE5;
 }
 .phare-objet {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 24px;
   transition: opacity 0.4s ease, transform 0.6s ease;
 }
 .phare-objet img {
@@ -108,7 +107,6 @@
   width: auto;
   height: auto;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 
 /* La matière première attend derrière. Elle ne se découvre qu'au

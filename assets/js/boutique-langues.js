@@ -179,29 +179,11 @@
   "Alle",
   "Tümü"
  ],
- "Colognes": [
-  "Colognes",
-  "Eau de cologne",
-  "Eau de Cologne",
-  "Kolonyalar"
- ],
  "Poudres coiffantes": [
   "Styling powders",
   "Stylingpoeders",
   "Stylingpuder",
   "Şekillendirici pudralar"
- ],
- "Crèmes coiffantes": [
-  "Styling creams",
-  "Stylingcrèmes",
-  "Stylingcremes",
-  "Şekillendirici kremler"
- ],
- "Pommades & Brillantine": [
-  "Pomades & Brilliantine",
-  "Pommades & Brillantine",
-  "Pomaden & Brillantine",
-  "Pomatlar & Briyantin"
  ],
  "Gels & Mousses": [
   "Gels & Foams",
@@ -394,6 +376,24 @@
   "Catalogus tijdelijk niet beschikbaar.",
   "Katalog vorübergehend nicht verfügbar.",
   "Katalog geçici olarak kullanılamıyor."
+ ],
+ "Colognes 400 ml": [
+  "Colognes 400 ml",
+  "Eau de cologne 400 ml",
+  "Eau de Cologne 400 ml",
+  "Kolonyalar 400 ml"
+ ],
+ "Colognes 100 ml": [
+  "Colognes 100 ml",
+  "Eau de cologne 100 ml",
+  "Eau de Cologne 100 ml",
+  "Kolonyalar 100 ml"
+ ],
+ "Crèmes & Brillantine": [
+  "Creams & Brilliantine",
+  "Crèmes & Brillantine",
+  "Cremes & Brillantine",
+  "Kremler & Briyantin"
  ]
 };
   var l = "", q = "";

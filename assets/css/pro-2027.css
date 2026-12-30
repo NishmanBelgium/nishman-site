@@ -1,5 +1,5 @@
 /* Catalogue pro, janvier 2027 : l'affiche de Josh, la formation, la galerie. */
-.catalog-body { --encre: #161613; --encre-douce: #5f5a50; --gris: #dedad0; --gris-fond: #f2f0ea; --titre: var(--font-display); --texte: var(--font-body, "Manrope", sans-serif); }
+.catalog-body { --encre: #161613; --encre-douce: #5f5a50; --gris: #dedad0; --gris-fond: #F2F2F2; --gris-fond-appui: #EAEAEA; --titre: var(--font-display); --texte: var(--font-body, "Manrope", sans-serif); }
 .bandeau, .catalog-shell > .bandeau { background: #070707 url("/assets/img/josh-bandeau.webp") 50% 12% / cover no-repeat; }
 .bandeau-voile { background: linear-gradient(0deg, rgba(7,7,7,.92) 0, rgba(7,7,7,.55) 45%, rgba(7,7,7,0) 75%); }
 .bandeau-bouton { margin-top: 16px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 4px; background: #ED9B24; color: #101010; font: 700 1rem var(--texte); cursor: pointer; }
@@ -26,3 +26,7 @@
 .pro-conseil { margin: 16px 0 0; } .pro-conseil p { margin: 0; line-height: 1.55; }
 #sheet-overlay .gala-image img { width: 100% !important; max-width: none !important; display: block; }
 #sheet-overlay .drawer-close { position: relative; z-index: 3; background: #fff; }
+/* Les photos de la marque remplissent la case, sur leur propre décor, comme dans la boutique (Dilhan, 30/12/2026). */
+.catalog-sheet .product-image-wrap, .catalog-sheet .product-card:hover .product-image-wrap, #sheet-overlay .sheet-image:not(.gala-image) { background: #EEEBE5; }
+.catalog-sheet .product-image-wrap img { width: 100%; height: 100%; object-fit: cover; padding: 0; mix-blend-mode: normal; }
+#sheet-overlay .sheet-image:not(.gala-image) { padding: 0; overflow: hidden; } #sheet-overlay .sheet-image:not(.gala-image) img { width: 100%; max-width: none; mix-blend-mode: normal; }

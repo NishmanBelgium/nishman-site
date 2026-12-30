@@ -18,7 +18,7 @@ import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif, fetesActives } from "../_promo_decembre.js";
 import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
-import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils, ranger } from "./_galerie.js";
+import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils, ranger, numero } from "./_galerie.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
  *
@@ -218,9 +218,9 @@ const TYPE_FAMILLE = {
   "Spider": "Cire fibreuse effet toile",
   "Gels & Mousses": "Gel coiffant",
   "Poudres coiffantes": "Poudre coiffante volumatrice",
-  "Crèmes coiffantes": "Crème coiffante",
-  "Pommades & Brillantine": "Pommade coiffante",
-  "Colognes": "Eau de Cologne",
+  "Crèmes & Brillantine": "Crème coiffante",
+  "Colognes 400 ml": "Eau de Cologne",
+  "Colognes 100 ml": "Eau de Cologne",
   "Cream Cologne": "Cologne crème 2 en 1",
   "Rasage": "Rasage",
   "Soins barbe": "Soin de la barbe",
@@ -436,10 +436,10 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
-<link rel="stylesheet" href="/assets/css/boutique.css?v=354" />
+<link rel="stylesheet" href="/assets/css/boutique.css?v=452" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=2" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=4" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
                 display: grid; gap: 32px; grid-template-columns: 1fr; }
@@ -499,12 +499,11 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
   .fiche-voisins { display: grid; gap: var(--e4); grid-template-columns: 1fr 1fr; }
   @media (min-width: 720px) { .fiche-voisins { grid-template-columns: repeat(4, 1fr); } }
   .voisin { display: block; text-decoration: none; color: inherit; }
-  .voisin-img { display: grid; place-items: center; aspect-ratio: 1/1; padding: var(--e4);
-                background: var(--gris-fond); border-radius: var(--r-objet);
+  .voisin-img { display: grid; place-items: center; aspect-ratio: 1/1; overflow: hidden;
+                background: #EEEBE5; border-radius: var(--r-objet);
                 transition: background .22s ease; }
-  .voisin:hover .voisin-img { background: var(--gris-fond-appui); }
   .voisin-img img { max-width: 100%; max-height: 100%; width: auto; height: auto;
-                    object-fit: contain; mix-blend-mode: multiply; }
+                    object-fit: contain; }
   .voisin-nom { display: block; font-family: var(--titre); font-stretch: 86%; font-weight: 700;
                 font-size: .8125rem; line-height: 1.25; margin: var(--e3) 0 2px; }
   .voisin-prix { display: block; font-size: .8125rem; color: var(--encre-douce); }
@@ -548,6 +547,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
     </nav>${choixLangue(l, p.slug)}</div>
     <h1 class="fiche-titre">${echapper(nom)}</h1>
     <div class="fiche-volume">${echapper(p.volume || "")}</div>
+${extra.autreTaille ? `    <div class="tailles"><span aria-current="true">${echapper(contenance(p.volume))}</span><a href="/boutique/${echapper(extra.autreTaille.slug)}/${suf}">${echapper(contenance(extra.autreTaille.volume))} · ${euros(extra.autreTaille.ttc)}</a></div>` : ""}
 
     <div>
       <div class="fiche-prix">${p.ttc_plein
@@ -768,7 +768,14 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
 
   const usine = (await usinePromesse)[String(trouve.produit.ean)] || null;
   const [pl, tousConseils] = await enrichi;
-  const extra = { l, pl, famille, conseil: tousConseils[String(trouve.produit.ean)] || null };
+  /* La même eau de Cologne dans l'autre taille : les petites et les grandes ont
+     chacune leur gamme, ce lien évite qu'elles s'ignorent. */
+  let autreTaille = null;
+  if (/^Colognes /.test(trouve.produit.famille) && numero(trouve.produit).code) {
+    try { autreTaille = (await catalogue(request)).find((x) => /^Colognes /.test(x.famille) && x.famille !== trouve.produit.famille
+      && numero(x).code === numero(trouve.produit).code) || null; } catch (e) { /* un agrément */ }
+  }
+  const extra = { l, pl, famille, autreTaille, conseil: tousConseils[String(trouve.produit.ean)] || null };
 
   return new Response(page(trouve.produit, base, indexable, autres, enStock, usine, extra), {
     headers: {

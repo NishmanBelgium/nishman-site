@@ -21,31 +21,31 @@ export function echapper(s) {
 export const LANGUES = ["fr", "en", "nl", "de", "tr"];
 
 const UI = {
-  fr: { pot: "Le produit", ouvert: "Ouvert", planche: "La texture", tenue: "Tenue", brillance: "Brillance",
+  fr: { pot: "Le produit", boite: "La boîte", ouvert: "Ouvert", planche: "La texture", tenue: "Tenue", brillance: "Brillance",
         type: "Type", format: "Format", sur5: "sur 5", emploi: "Comment l'utiliser", choisir: "Laquelle choisir ?",
         ajouter: "Ajouter au panier", ajoute: "au panier.", panier: "Panier", accueil: "Accueil", boutique: "Boutique",
         prix: "Prix particulier, TVA comprise", famille: "Dans la même famille", echelle: "Toute la gamme, dans l'ordre",
         ruban: "Livraison offerte dès", expedie: "Expédition sous 2 jours ouvrables", pays: "Belgique, France, Luxembourg",
         bientot: "Bientôt disponible.", indispo: "Indisponible pour le moment.", tout: "Voir toute la famille", langue: "Langue" },
-  en: { pot: "The product", ouvert: "Open", planche: "The texture", tenue: "Hold", brillance: "Shine",
+  en: { pot: "The product", boite: "The box", ouvert: "Open", planche: "The texture", tenue: "Hold", brillance: "Shine",
         type: "Type", format: "Size", sur5: "out of 5", emploi: "How to use", choisir: "Which one to choose?",
         ajouter: "Add to basket", ajoute: "in your basket.", panier: "Basket", accueil: "Home", boutique: "Shop",
         prix: "Retail price, VAT included", famille: "From the same family", echelle: "The whole range, in order",
         ruban: "Free delivery from", expedie: "Dispatched within 2 working days", pays: "Belgium, France, Luxembourg",
         bientot: "Coming soon.", indispo: "Currently unavailable.", tout: "See the whole family", langue: "Language" },
-  nl: { pot: "Het product", ouvert: "Open", planche: "De textuur", tenue: "Hold", brillance: "Glans",
+  nl: { pot: "Het product", boite: "De doos", ouvert: "Open", planche: "De textuur", tenue: "Hold", brillance: "Glans",
         type: "Type", format: "Formaat", sur5: "op 5", emploi: "Hoe te gebruiken", choisir: "Welke kiezen?",
         ajouter: "In winkelmandje", ajoute: "in je winkelmandje.", panier: "Mandje", accueil: "Home", boutique: "Shop",
         prix: "Particuliere prijs, btw inbegrepen", famille: "Uit dezelfde reeks", echelle: "De hele reeks, op volgorde",
         ruban: "Gratis levering vanaf", expedie: "Verzonden binnen 2 werkdagen", pays: "België, Frankrijk, Luxemburg",
         bientot: "Binnenkort beschikbaar.", indispo: "Momenteel niet beschikbaar.", tout: "Bekijk de hele reeks", langue: "Taal" },
-  de: { pot: "Das Produkt", ouvert: "Offen", planche: "Die Textur", tenue: "Halt", brillance: "Glanz",
+  de: { pot: "Das Produkt", boite: "Die Box", ouvert: "Offen", planche: "Die Textur", tenue: "Halt", brillance: "Glanz",
         type: "Typ", format: "Größe", sur5: "von 5", emploi: "Anwendung", choisir: "Welches passt?",
         ajouter: "In den Warenkorb", ajoute: "im Warenkorb.", panier: "Warenkorb", accueil: "Start", boutique: "Shop",
         prix: "Privatkundenpreis inkl. MwSt.", famille: "Aus derselben Serie", echelle: "Die ganze Serie, der Reihe nach",
         ruban: "Kostenlose Lieferung ab", expedie: "Versand innerhalb von 2 Werktagen", pays: "Belgien, Frankreich, Luxemburg",
         bientot: "Bald verfügbar.", indispo: "Derzeit nicht verfügbar.", tout: "Ganze Serie ansehen", langue: "Sprache" },
-  tr: { pot: "Ürün", ouvert: "Açık", planche: "Doku", tenue: "Tutuş", brillance: "Parlaklık",
+  tr: { pot: "Ürün", boite: "Kutu", ouvert: "Açık", planche: "Doku", tenue: "Tutuş", brillance: "Parlaklık",
         type: "Tür", format: "Boyut", sur5: "/ 5", emploi: "Nasıl kullanılır", choisir: "Hangisini seçmeli?",
         ajouter: "Sepete ekle", ajoute: "sepette.", panier: "Sepet", accueil: "Ana sayfa", boutique: "Mağaza",
         prix: "Perakende fiyat, KDV dahil", famille: "Aynı seriden", echelle: "Tüm seri, sırayla",
@@ -79,10 +79,11 @@ export function galerie(p, pl, l) {
   const f = (pl.produits || {})[String(p.ean)];
   const u = mots(l);
   const vues = [{ cle: "pot", nom: u.pot, img: `/assets/img/products/${p.image}`,
-    html: `<img src="/assets/img/products/${echapper(p.image)}" alt="${echapper(p.nom || p.name)}" width="900" height="900" fetchpriority="high" />` }];
-  if (f && f.pot) vues.push({ cle: "ouvert", nom: u.ouvert, img: `/assets/img/pots-ouverts/${p.ean}.webp`,
-    html: `<img src="/assets/img/pots-ouverts/${echapper(p.ean)}.webp" alt="${echapper(p.nom_court || p.nom || p.name)} — ${echapper(u.ouvert)}" width="726" height="726" loading="lazy" decoding="async" />` });
-  if (f) {
+    html: `<img src="/assets/img/products/${echapper(p.image)}" alt="${echapper(p.nom || p.name)}" width="800" height="800" fetchpriority="high" />` }];
+  // Les autres vues de la marque : pot ouvert, boîte. Même décor, même taille.
+  for (const v of (f && f.v) || []) vues.push({ cle: v, nom: u[v], img: `/assets/img/vues/${p.ean}-${v}.webp`,
+    html: `<img src="/assets/img/vues/${echapper(p.ean)}-${v}.webp" alt="${echapper(p.nom_court || p.nom || p.name)} — ${echapper(u[v])}" width="800" height="800" loading="lazy" decoding="async" />` });
+  if (f && f.t) {
     const [g, h, s, b] = f.t.map((c) => mot(pl, c, l));
     const t = titrePlanche(p);
     vues.push({ cle: "planche", nom: u.planche, img: `/assets/img/matiere/${f.m}.webp`,

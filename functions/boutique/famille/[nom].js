@@ -35,8 +35,8 @@ import { INDISPONIBLES } from "../../_stock.js";
  */
 const FAMILLES = {
   "colognes": {
-    nom: "Colognes",
-    h1: "Les eaux de Cologne NISHMAN",
+    nom: "Colognes 400 ml",
+    h1: "Les eaux de Cologne NISHMAN, 400 ml",
     /* Le mot « après-rasage » ne paraît plus à l'écran : la marque dit
        eau de Cologne. Il reste une fois dans le titre de recherche, et
        une seule, parce que « nishman after shave cologne » est l'une des
@@ -49,13 +49,20 @@ const FAMILLES = {
       "rasoir — la touche finale du barbershop.",
     retirer: /\b(?:after\s*shave\s+cologne|eau\s+de\s+cologne|after\s*shave|cologne)\b|\bno[:.]?\s*(?=\d)/gi,
   },
+  "colognes-100-ml": {
+    nom: "Colognes 100 ml",
+    h1: "Les eaux de Cologne NISHMAN, 100 ml",
+    titre: "Eau de Cologne NISHMAN 100 ml — le petit format",
+    intro: "Le petit format des eaux de Cologne NISHMAN : à glisser dans un sac, " +
+      "à emporter, ou pour essayer une fragrance avant le 400 ml.",
+    retirer: /\b(?:after\s*shave\s+cologne|eau\s+de\s+cologne|after\s*shave|cologne)\b|\bno[:.]?\s*(?=\d)/gi,
+  },
   "mat-wax": {
     nom: "Mat Wax",
     h1: "Cires mates NISHMAN — Mat Wax",
     titre: "NISHMAN Mat Wax — cire coiffante effet mat",
     intro: "Les Mat Wax coiffent sans brillance : fini mat, tenue marquée, " +
-      "texture travaillable. La famille comprend aussi les cires colorantes, " +
-      "qui coiffent et intensifient la couleur en un seul geste.",
+      "texture travaillable. De la M7, la plus souple, à la M4, la plus ferme.",
   },
   "aqua-wax": {
     nom: "Aqua Wax",
@@ -140,18 +147,11 @@ const FAMILLES = {
       "routine — pour offrir, ou pour découvrir la gamme.",
   },
   "cremes-coiffantes": {
-    nom: "Crèmes coiffantes",
-    h1: "Crèmes coiffantes NISHMAN",
-    titre: "NISHMAN crème coiffante — tenue souple, rendu naturel",
+    nom: "Crèmes & Brillantine",
+    h1: "Crèmes coiffantes et brillantine NISHMAN",
+    titre: "NISHMAN crème coiffante et brillantine — tenue souple",
     intro: "Les crèmes coiffantes disciplinent sans rigidifier : le cheveu reste " +
       "mobile et le toucher reste doux sur la journée.",
-  },
-  "pommades-brillantine": {
-    nom: "Pommades & Brillantine",
-    h1: "Pommades et brillantine NISHMAN",
-    titre: "NISHMAN pommade et brillantine — styles rétro",
-    intro: "Brillance intense et contrôle souple, pour les coiffures rétro et " +
-      "les finitions élégantes.",
   },
   "rasage": {
     nom: "Rasage",
@@ -180,8 +180,8 @@ const FAMILLES = {
  */
 const ORDRE_AFFICHAGE = [
   "mat-wax", "aqua-wax", "spider", "poudres-coiffantes",
-  "cremes-coiffantes", "pommades-brillantine", "gels-mousses",
-  "colognes", "cream-cologne",
+  "cremes-coiffantes", "gels-mousses",
+  "colognes", "colognes-100-ml", "cream-cologne",
   "soins-barbe", "rasage", "shampoings-apres-shampoings",
   "coloration", "creme-bien-etre",
   "consommables", "coffrets",
@@ -376,7 +376,7 @@ function page(slug, f, produits, base, indexable) {
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
-<link rel="stylesheet" href="/assets/css/boutique.css?v=354" />
+<link rel="stylesheet" href="/assets/css/boutique.css?v=452" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
 <style>
@@ -400,7 +400,7 @@ function page(slug, f, produits, base, indexable) {
      navigateur sait faire. Au survol, elle glisse d'une demi-largeur.
      Les deux mécanismes ne se marchent pas dessus : le défilement est
      coupé là où le survol existe. */
-  .fam-img { position: relative; background: #f4f1ea; border-radius: 14px;
+  .fam-img { position: relative; background: #EEEBE5; border-radius: 14px;
              overflow: hidden; margin-bottom: 10px; }
   .fam-piste { display: flex; width: 100%; }
   .fam-carte.a-odeur .fam-img { overflow-x: auto; scroll-snap-type: x mandatory;
@@ -495,6 +495,9 @@ ${pied()}
 
 export async function onRequestGet({ request, params, env }) {
   const slug = String(params.nom || "").toLowerCase();
+  /* La brillantine a rejoint les crèmes le 30/12/2026 : l'ancienne adresse suit. */
+  if (slug === "pommades-brillantine")
+    return new Response(null, { status: 301, headers: { location: "/boutique/famille/cremes-coiffantes/" } });
   const f = FAMILLES[slug];
   /* Une famille inconnue renvoie vers la boutique plutôt qu'un 404 : les
      seules adresses possibles sont celles de ce fichier, donc une adresse

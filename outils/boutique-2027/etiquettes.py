@@ -361,7 +361,7 @@ E={l.split()[0]:l.split()[1:] for l in E.split('\n')}
 import os
 G='81074:4,0 86437:5,1 81081:5,0 81098:5,0 81326:4,0 85072:3,1 85089:3,4 85096:5,1 87991:5,0'
 G={x.split(':')[0]:list(map(int,x.split(':')[1].split(','))) for x in G.split()}
-P={};used=set()
+P={};used=set();VU=json.load(open(M+'neuf.json'))
 for p in B:
     e=p['ean'];k=e[-5:];s=L.get(e)
     if not s: continue
@@ -375,8 +375,10 @@ for p in B:
         print('sans planche',k,p['nom_court'],s); continue
     for x in q: assert x in V,(k,x); used.add(x)
     d={'m':s,'t':q}
-    if os.path.exists(R+f'assets/img/pots-ouverts/{e}.webp'): d['pot']=1
+    if len(VU.get(e,[]))>1: d['v']=VU[e][1:]
     if k in G: d['n']=G[k]
     P[e]=d
+for e,v in VU.items():
+    if e not in P and len(v)>1: P[e]={'v':v[1:]}
 print(len(P),'planches ; inutilisés',set(V)-used)
 json.dump({'_note':"Planches texture : textures de l'usine (nishmanglobal.com, relevé du 30/12/2026), légendes réécrites dans nos cinq langues. La contenance vient TOUJOURS de boutique.json, jamais de la marque : leurs planches annoncent parfois un autre format.",'mots':{k:V[k] for k in V if k in used},'produits':P},open(R+'assets/data/planches.json','w'),ensure_ascii=False,separators=(',',':'))

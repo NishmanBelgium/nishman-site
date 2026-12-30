@@ -505,7 +505,7 @@ async function rapport({ request, env }) {
   try {
     promo = etatPromo();
     const tous = await catalogueBoutique(request);
-    const famille = (tous || []).filter((p) => p && p.famille === "Colognes");
+    const famille = (tous || []).filter((p) => p && p.famille === "Colognes 400 ml");
     const jeu = new Set(ELIGIBLES);
     const horsPromo = famille.filter((p) => !jeu.has(String(p.ean)));
     const disparues = ELIGIBLES.filter(
