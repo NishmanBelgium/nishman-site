@@ -42,7 +42,10 @@ export async function onRequest(contexte) {
    * prévisualisation, pour qu'on puisse la regarder et la tester avant le
    * 1er janvier (_offre_janvier.js). Jamais sur nishman.be : une
    * prévisualisation et la production ne partagent pas le même isolat. */
-  if (hote.endsWith(".nishman-site.pages.dev")) globalThis.__ESSAI_OFFRE_JANVIER__ = true;
+  if (hote.endsWith(".nishman-site.pages.dev")) {
+    globalThis.__ESSAI_OFFRE_JANVIER__ = true;
+    globalThis.__ESSAI_SOLDES__ = true;   // soldes de la boutique (_promo_soldes.js), même règle
+  }
 
   if (!aLaisser(hote)) {
     url.hostname = CANONIQUE;

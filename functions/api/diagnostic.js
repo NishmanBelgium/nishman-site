@@ -24,6 +24,7 @@ import { catalogue, donneesPortier, etatFilet, etatSecoursPrix } from "../_tarif
 import { veillerSurLaTva } from "../_veille_tva.js";
 import { etatPromo, ELIGIBLES } from "../_promo_bf.js";
 import { etatPromo as etatDecembre } from "../_promo_decembre.js";
+import { etatSoldes } from "../_promo_soldes.js";
 import { PROMO, tauxPremiere, plancherPremiere, remisePourTous, codeReconnu } from "../_calcul.js";
 import { etatOffre as etatOffreP1 } from "../_offre_p1.js";
 import { etatOffre as etatOffreJanvier } from "../_offre_janvier.js";
@@ -603,6 +604,7 @@ async function rapport({ request, env }) {
     fiches_sans_prix: sansPrix,
     veille_tva: tva,
     black_friday: promo,
+    soldes: etatSoldes(),
     // L'offre de décembre : −20 % sur toute la boutique, 1er→31 décembre.
     decembre: decembre,
     // Black Friday pro : le carton de 12 poudres P1 offert dès 300 € HT.

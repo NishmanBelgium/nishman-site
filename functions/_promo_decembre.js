@@ -58,7 +58,7 @@ const FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59
  * −20 % (décision « spatules comprises » du 27/11). */
 export const TAUX_FETES = 0.25;
 export const FETES_DEBUT = Date.UTC(2026, 11, 16, 21, 0, 0);  // 16 déc. 22h00
-export const FETES_FIN   = Date.UTC(2026, 11, 30, 23, 0, 0);  // 30 déc. 23h59'59 (prolongé le 19/12, Dilhan : « jusqu'au 30 décembre »)
+export const FETES_FIN   = Date.UTC(2026, 11, 31, 23, 0, 0);  // 31 déc. 23h59'59 (30/12 : −25 % gardés le 31, pour que la remise ne baisse pas avant les soldes). Avant : 30 déc. (prolongé le 19/12, Dilhan : « jusqu'au 30 décembre »)
 
 /** Le taux en vigueur à cet instant (0,25 pendant les fêtes, 0,20 sinon). */
 export function tauxA(maintenant) {

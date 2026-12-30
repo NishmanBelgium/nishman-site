@@ -33,7 +33,9 @@
     colognes: ["Colognes 400 ml", "Colognes 100 ml"],
     visage: ["Crème & Bien-être"],
     barbe: ["Soins barbe"],
-    coloration: ["Coloration"]
+    coloration: ["Coloration"],
+    soins: ["Crème & Bien-être", "Shampoings & Après-shampoings"],   // soldes de janvier
+    poudres: ["Poudres coiffantes"]
   };
 
   // L'état de la vitrine. Il remplace l'ancienne variable FAMILLE : avec
@@ -101,8 +103,9 @@
        * l'instant où décembre commence — et la seconde laisse de toute
        * façon intacte une fiche qui porte déjà `ttc_plein`. Un script
        * absent ne casse rien : la liste passe telle quelle. */
-      PRODUITS = (window.PROMO_BF ? window.PROMO_BF.appliquer(d) : d);
-      if (window.PROMO_DECEMBRE) PRODUITS = window.PROMO_DECEMBRE.appliquer(PRODUITS);
+      var S = window.PROMO_SOLDES;   // janvier 2027 : passe devant, comme dans functions/_boutique.js
+      PRODUITS = S && S.remiseActive() ? S.appliquer(d) : (window.PROMO_BF ? window.PROMO_BF.appliquer(d) : d);
+      if (window.PROMO_DECEMBRE && !(S && S.remiseActive())) PRODUITS = window.PROMO_DECEMBRE.appliquer(PRODUITS);
       lirePanier();
       dessinerFiltres();
       brancherOutils();
