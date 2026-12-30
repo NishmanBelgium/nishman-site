@@ -440,7 +440,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=5" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
                 display: grid; gap: 32px; grid-template-columns: 1fr; }
