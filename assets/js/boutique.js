@@ -36,7 +36,7 @@
     mat:        { nom: "Rendu mat", dans: "coiffage", fam: ["Mat Wax"] },
     brillant:   { nom: "Effet brillant", dans: "coiffage", fam: ["Aqua Wax", "Spider"], plus: GELS },
     poudres:    { nom: "Poudres coiffantes", dans: "coiffage", fam: ["Poudres coiffantes"] },
-    sprays:     { nom: "Sprays, mousses et crèmes", dans: "coiffage", fam: ["Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE, sauf: GELS },
+    sprays:     { nom: "Sprays, mousses et crèmes", dans: "coiffage", fam: ["Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE, sauf: GELS, vignette: "8682035084815" },
     cheveux:    { nom: "Soin des cheveux", fam: ["Shampoings & Après-shampoings"] },
     barbe:      { nom: "Barbe et moustache", fam: ["Soins barbe"], plus: SHAMPOINGS_COLORANTS },
     rasage:     { nom: "Rasage", fam: ["Rasage", "Cream Cologne"] },
@@ -148,7 +148,7 @@
     var sous = pere && !ETAT.q ? Object.keys(RAYONS).filter(function (c) { return RAYONS[c].dans === pere; }) : [];
     zone.hidden = !sous.length;
     zone.innerHTML = sous.map(function (c) {
-      var liste = duRayon(c), p = liste[0];
+      var liste = duRayon(c), v = RAYONS[c].vignette, p = liste.filter(function (x) { return x.ean === v; })[0] || liste[0];
       return '<button type="button" class="sous-rayon" data-sur-place data-rayon="' + (c === ETAT.rayon ? pere : c) +
         '" aria-pressed="' + (c === ETAT.rayon) + '">' +
         (p ? '<img src="/assets/img/products/' + echappe(p.image) + '" alt="" width="72" height="72" loading="lazy" />' : "") +
