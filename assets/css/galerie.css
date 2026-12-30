@@ -149,4 +149,5 @@
 .sous-rayon span { min-width: 0; } .sous-rayon b { display: block; line-height: 1.2; } .sous-rayon i { font-style: normal; font-size: .84rem; color: #5c5c5c; }
 .sous-rayon:hover { border-color: #161613; } .sous-rayon[aria-pressed="true"] { border-color: #161613; box-shadow: inset 0 0 0 1.5px #161613; }
 @media (max-width: 760px) { .sous-rayons { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .sous-rayon { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; font-size: .92rem; } }
+  .sous-rayon { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 12px 10px; font-size: .92rem; }
+  .sous-rayon img { width: 96px; height: 96px; } }

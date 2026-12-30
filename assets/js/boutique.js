@@ -105,7 +105,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=369")
+  fetch("/assets/data/boutique.json?v=370")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js
