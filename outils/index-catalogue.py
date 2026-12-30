@@ -74,7 +74,7 @@ FAMILLE_SLUG = {
 }
 
 
-produits = json.load(io.open(DONNEES, encoding="utf-8"))
+produits = [p for p in json.load(io.open(DONNEES, encoding="utf-8")) if not p.get("retire")]
 
 familles = {}
 for p in produits:
