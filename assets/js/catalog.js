@@ -44,6 +44,12 @@
     LU: { seuil: 500, forfait: 15 },
   };
 
+  // Janvier 2027 : le port offert descend à 300 € HT en France et au Luxembourg, comme côté
+  // serveur (functions/_calcul.js). S'éteint seul le 1er février.
+  const PORT_JANVIER = (Date.now() >= Date.UTC(2026, 11, 31, 23) && Date.now() < Date.UTC(2027, 0, 31, 23))
+    || /\.nishman-site\.pages\.dev$/.test(location.hostname);
+  if (PORT_JANVIER) PORT.FR.seuil = PORT.LU.seuil = 300;
+
   const STORAGE_KEY = "nishman_selection_v1";
 
   let PRODUCTS = [];
@@ -523,6 +529,7 @@
   };
 
   const T = I18N[LANG];
+  if (PORT_JANVIER) ["portRegles", "banFR"].forEach((k) => { T[k] = T[k].replace("500", "300"); });
 
   const CAT_I18N = {
     "Aqua Wax": { en: "Aqua Wax", nl: "Aqua Wax", de: "Aqua Wax", tr: "Aqua Wax" },

@@ -71,7 +71,7 @@ function paliers() {
 function pied() {
   return '<p style="margin:26px 0 0;color:#777;font-size:12px;line-height:1.6">NISHMAN · importateur officiel pour la Belgique, '
     + "la France et le Luxembourg · NBD Distribution SRL. Expédié sous 48 h. Livraison offerte dès 300 € HT en Belgique, "
-    + "dès 500 € HT en France et au Luxembourg.<br>Vous recevez ce message parce que vous avez ouvert un compte professionnel "
+    + (Date.now() < Date.UTC(2027, 0, 31, 23) ? "en France et au Luxembourg en janvier" : "dès 500 € HT en France et au Luxembourg") + ".<br>Vous recevez ce message parce que vous avez ouvert un compte professionnel "
     + "sur nishman.be. Pour ne plus en recevoir, répondez simplement « STOP ».</p>";
 }
 
