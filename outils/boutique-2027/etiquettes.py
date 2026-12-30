@@ -197,6 +197,43 @@ blades|protège les lames|protects blades|beschermt de messen|schützt die Kling
 set|coffret barbe|beard set|baardset|Bartset|sakal seti
 onebox|tout en une boîte|in one gift box|alles in één box|alles in einer Box|tek kutuda
 essential|l'essentiel du soin|essential care|essentiële verzorging|die wichtigste Pflege|temel bakım
+shapes|discipline et met en forme|shapes and tames|vormt en temt|formt und bändigt|şekil verir
+balm|baume à barbe|beard balm|baardbalsem|Bartbalsam|sakal balsamı
+vite|à la vitamine E|with vitamin E|met vitamine E|mit Vitamin E|E vitaminli
+shavefoam|mousse à raser|shaving foam|scheerschuim|Rasierschaum|tıraş köpüğü
+shavegel|gel de rasage|shaving gel|scheergel|Rasiergel|tıraş jeli
+smoothshave|rasage confortable|smooth shave|comfortabel scheren|sanfte Rasur|rahat tıraş
+sensitive|peaux sensibles|sensitive skin|gevoelige huid|empfindliche Haut|hassas cilt
+menthol|au menthol|with menthol|met menthol|mit Menthol|mentollü
+precise|précis|precise|nauwkeurig|präzise|hassas
+salonsize|format salon|salon size|salonformaat|Salongröße|salon boyu
+signature|parfum Gold One|Gold One scent|Gold One-geur|Gold-One-Duft|Gold One kokusu
+clearf|formule transparente|clear formula|transparante formule|transparente Formel|şeffaf formül
+lines|contours nets|clean edges|strakke contouren|saubere Konturen|net hatlar
+beardlines|traits de barbe|beard lines|baardlijnen|Bartkonturen|sakal çizgileri
+energ|frais et tonique|energising, fresh feel|fris en energiek|frisch und belebend|canlandırıcı ferahlık
+gentlecl|nettoie en douceur|gentle cleansing|reinigt zacht|sanfte Reinigung|nazik temizlik
+soft|garde le cheveu doux|keeps hair soft|houdt het haar zacht|hält das Haar weich|saçı yumuşak tutar
+saltfree|sans sel|salt free|zonder zout|ohne Salz|tuzsuz
+sulfree|sans sulfates|sulphate free|zonder sulfaten|ohne Sulfate|sülfatsız
+conditioner|après-shampoing|conditioner|conditioner|Conditioner|saç kremi
+smooths|lisse et assouplit|smooths hair|maakt het haar glad|glättet das Haar|saçı düzleştirir
+forsalons|pour les salons|for salons|voor salons|für Salons|salonlar için
+scalpconc|correcteur cheveux clairsemés|hair concealer|haarconcealer|Haar-Concealer|saç kapatıcı
+even|résultat homogène|more even look|egaler resultaat|gleichmäßiger Look|daha düzgün görünüm
+colscalp|teinte le cuir chevelu|colours the scalp|kleurt de hoofdhuid|tönt die Kopfhaut|saç derisini renklendirir
+whitefor|pour cheveux blancs|for white hair|voor wit haar|für weißes Haar|beyaz saç için
+hairline|poudre contours|hairline powder|haarlijnpoeder|Haarlinien-Puder|saç çizgisi pudrası
+sharper|ligne plus nette|sharper hairline|scherpere haarlijn|schärfere Haarlinie|daha net saç çizgisi
+seasalt|au sel de mer|with sea salt|met zeezout|mit Meersalz|deniz tuzlu
+lubr|lubrifie les lames|lubricates blades|smeert de messen|schmiert die Klingen|bıçakları yağlar
+quiet|coupe fluide|smooth, quiet cutting|vlot en stil knippen|leises, glattes Schneiden|akıcı kesim
+alum|bâtonnet d'alun|alum stick|aluinstick|Alaunstift|şap çubuğu
+cuts|petites coupures|small cuts|kleine sneetjes|kleine Schnitte|küçük kesikler
+single|usage unique|single-use|eenmalig gebruik|Einmalgebrauch|tek kullanımlık
+strip|bande de cou|neck strip|nekstrook|Halskrause|boyun bandı
+protneck|protège le cou|protects the neck|beschermt de nek|schützt den Nacken|boynu korur
+hairoff|sans cheveux sur la peau|keeps hair off skin|geen haar op de huid|keine Haare auf der Haut|ciltte saç bırakmaz
 beardmous|barbe et moustache|beard & moustache|baard & snor|Bart & Schnurrbart|sakal ve bıyık'''
 V={l.split('|')[0]:l.split('|')[1:] for l in V.split('\n')}
 assert all(len(v)==5 for v in V.values()),[k for k,v in V.items() if len(v)!=5]
@@ -291,8 +328,35 @@ E='''81074 paste strong argan pastet
 66635 hardwax smoothrem easyuse epil
 70441 cleaner cleancool blades 5in1
 73589 set beardmous onebox essential'''
+E+='''
+70960 clay flex mattefin clayt
+82361 balm shapes beardmous vite
+74029 shavefoam smoothshave sensitive foam
+74012 shavefoam smoothshave menthol coolfeel
+74036 shavegel smoothshave menthol coolfeel
+73664 shavegel smoothshave precise salonsize
+81722 shavegel smoothshave precise signature
+88899 shavegel clearf beardlines lines
+73473 shavegel smoothshave energ salonsize
+88912 shampoo gentlecl soft saltfree
+83504 shampoo gentlecl inca sulfree
+80688 conditioner smooths combs keratin
+80701 conditioner smooths forsalons salonsize
+80084 shampoo cleanscalp forsalons salonsize
+82385 concealer greyroots temporary medbrown
+73329 scalpconc even colscalp whitefor
+72841 hairline fuller sharper black
+89964 gel ultra gum seasalt
+89100 cleaner lubr quiet blades
+83054 alum soothskin cuts single
+86314 strip protneck hairoff single'''
 M='/home/claude/marque/'; R='/home/claude/nishman-boutique/'
 B=json.load(open(R+'assets/data/boutique.json'));L=json.load(open(M+'liens.json'))
+PR=json.load(open(R+'assets/data/products.json'));_pro=json.load(open(M+'pro.json'))
+for p in PR:
+    if p['ean'][-5:] in _pro and p['ean'] not in L: L[p['ean']]=_pro[p['ean'][-5:]]
+_vus={p['ean'] for p in B}
+B=B+[dict(p,nom_court=p['name']) for p in PR if p['ean'] not in _vus]
 E={l.split()[0]:l.split()[1:] for l in E.split('\n')}
 import os
 G='81074:4,0 86437:5,1 81081:5,0 81098:5,0 81326:4,0 85072:3,1 85089:3,4 85096:5,1 87991:5,0'

@@ -958,7 +958,7 @@
         if (!paquets.has(c)) { paquets.set(c, []); ordre.push(c); }
         paquets.get(c).push(p);
       }
-      grid.innerHTML = ordre
+      grid.innerHTML = (window.NishmanGala ? window.NishmanGala.carte() : "") + ordre
         .map((c) => {
           const lot = paquets.get(c);
           return `<h2 class="famille-titre">${escapeHtml(catLabel(c))}`
@@ -1132,8 +1132,52 @@
 
     renderSheetQty(ean);
     document.getElementById("sheet-overlay").hidden = false;
+    sheet.scrollTop = 0;
     syncScrollLock();
+    enrichirFiche(p, sheet);
   }
+
+  /* LA GALERIE ET LES CONSEILS, posés APRÈS la fiche.
+   *
+   * La fiche ci-dessus est complète sans eux : photo, texte, prix, quantités.
+   * Si un fichier manque ou si le navigateur est trop ancien pour l'import
+   * dynamique, rien ne bouge et la commande reste possible. Le dessin est
+   * celui de la boutique (galerie-commun.js), une seule version pour les deux. */
+  let enrichissement = null;
+  function enrichirFiche(p, sheet) {
+    if (!enrichissement) {
+      const lire = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+      enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=1"),
+        lire("/assets/data/planches.json?v=2"), lire("/assets/data/conseils.json?v=1")]);
+    }
+    enrichissement.then(([G, pl, co]) => {
+      const nom = sheet.querySelector(".sheet-name");
+      if (!nom || nom.textContent !== p.name) return;   // une autre fiche a été ouverte entre-temps
+      const cadre = sheet.querySelector(".sheet-image");
+      const html = G.galerie(p, pl, LANG);
+      if (cadre && html.indexOf("data-galerie") > 0) {
+        cadre.outerHTML = html;
+        if (window.NishmanBrancherGalerie) window.NishmanBrancherGalerie(sheet);
+      }
+      const desc = sheet.querySelector(".sheet-desc");
+      const c = LANG === "fr" && (co.fiches || {})[p.ean];
+      const u = G.mots(LANG);
+      if (c && desc) {
+        desc.textContent = c.accroche;
+        desc.insertAdjacentHTML("afterend", G.notes((pl.produits || {})[p.ean], LANG)
+          + `<div class="pro-conseil"><h3>${u.emploi}</h3><p>${escapeHtml(c.emploi)}</p></div>`
+          + `<div class="pro-conseil"><h3>${u.choisir}</h3><p>${escapeHtml(c.choisir)}</p></div>`);
+      }
+      /* Toute la gamme, dans l'ordre, pour passer d'une cire à l'autre. */
+      const codes = G.ranger(PRODUCTS.filter((x) => x.category === p.category)).map((x) => [x, G.numero(x).code]).filter((o) => o[1]);
+      if (G.numero(p).code && codes.length > 1 && new Set(codes.map((o) => o[1])).size === codes.length) {
+        sheet.querySelector(".sheet-body").insertAdjacentHTML("beforeend", `<div class="pro-gamme"><h3>${u.echelle}</h3><div>`
+          + codes.map((o) => `<button type="button" data-gamme="${o[0].ean}"${o[0].ean === p.ean ? ' aria-current="true"' : ""}>${escapeHtml(o[1])}</button>`).join("") + "</div></div>");
+        sheet.querySelectorAll("[data-gamme]").forEach((b) => b.addEventListener("click", () => openProductSheet(b.dataset.gamme)));
+      }
+    }).catch(() => { /* la fiche simple reste */ });
+  }
+  document.addEventListener("nishman:fiche-ouverte", () => syncScrollLock());
 
   function renderSheetQty(ean) {
     const zone = document.getElementById("sheet-qty-zone");

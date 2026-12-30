@@ -1,0 +1,28 @@
+/* Catalogue pro, janvier 2027 : l'affiche de Josh, la formation, la galerie. */
+.catalog-body { --encre: #161613; --encre-douce: #5f5a50; --gris: #dedad0; --gris-fond: #f2f0ea; --titre: var(--font-display); --texte: var(--font-body, "Manrope", sans-serif); }
+.bandeau, .catalog-shell > .bandeau { background: #070707 url("/assets/img/josh-bandeau.webp") 50% 12% / cover no-repeat; }
+.bandeau-voile { background: linear-gradient(0deg, rgba(7,7,7,.92) 0, rgba(7,7,7,.55) 45%, rgba(7,7,7,0) 75%); }
+.bandeau-bouton { margin-top: 16px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 4px; background: #ED9B24; color: #101010; font: 700 1rem var(--texte); cursor: pointer; }
+.bandeau-bouton:hover { background: #ffb13d; }
+@media (min-width: 760px) {
+  .bandeau, .catalog-shell > .bandeau { height: 360px; background: #070707 url("/assets/img/josh-bandeau.webp") right 18% / auto 145% no-repeat; }
+  .bandeau-voile { background: linear-gradient(90deg, #070707 42%, rgba(7,7,7,0) 70%); }
+}
+.gala-carte { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; padding: 0; border: 0; border-radius: 2px; overflow: hidden; background: #0b0b0b; color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.gala-carte img { width: 100%; height: 100%; max-height: 280px; object-fit: cover; object-position: 50% 20%; display: block; order: 2; }
+.gala-carte span { padding: 26px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.gala-carte em, .gala-carte i { font-style: normal; color: #cfcac0; font-size: .92rem; line-height: 1.45; }
+.gala-carte b { font-family: var(--titre); font-weight: 900; font-stretch: 72%; font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: .96; text-transform: uppercase; }
+.gala-carte strong { font-size: 1.5rem; color: #ED9B24; } .gala-carte small { font-size: .82rem; font-weight: 500; color: #cfcac0; }
+@media (max-width: 640px) { .gala-carte { grid-template-columns: 1fr; } .gala-carte img { order: 0; max-height: 190px; } .gala-carte span { padding: 18px; } }
+#sheet-overlay .gala-image { background: #070707; padding: 0; aspect-ratio: auto; display: block; } #sheet-overlay .gala-image img { width: 100%; height: auto; max-height: none; object-fit: cover; padding: 0; mix-blend-mode: normal; }
+.gala-prog h3 { margin: 16px 0 4px; font: 700 1rem/1.3 var(--texte); } .gala-prog p { margin: 0; line-height: 1.55; } .gala-prog .gala-lieu { margin-top: 16px; color: #5f5a50; font-size: .9rem; }
+.gala-prix { margin: 0 0 12px; } .gala-prix b { font-size: 1.5rem; } .gala-note { font-size: .84rem; line-height: 1.5; color: #5f5a50; margin: 12px 0 0; }
+#sheet-overlay .gal { margin: 8px 0 18px; } #sheet-overlay .gal-piste { border-radius: 2px; } #sheet-overlay .gal-min button { color: #5f5a50; }
+.pro-gamme { margin: 18px 0 0; } .pro-gamme h3, .pro-conseil h3 { margin: 0 0 8px; font: 700 .9rem var(--texte); }
+.pro-gamme div { display: flex; flex-wrap: wrap; gap: 6px; }
+.pro-gamme button { min-width: 46px; min-height: 44px; padding: 0 10px; border: 1px solid #cfcabd; border-radius: 4px; background: #fff; color: #161613; font: 700 .9rem var(--texte); cursor: pointer; }
+.pro-gamme [aria-current] { background: #161613; color: #fff; border-color: #161613; }
+.pro-conseil { margin: 16px 0 0; } .pro-conseil p { margin: 0; line-height: 1.55; }
+#sheet-overlay .gala-image img { width: 100% !important; max-width: none !important; display: block; }
+#sheet-overlay .drawer-close { position: relative; z-index: 3; background: #fff; }

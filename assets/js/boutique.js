@@ -22,14 +22,26 @@
   var PRODUITS = [];
   var STOCK = null;      // { ean: pièces vendables } — renseigné par le serveur
   var panier = {};         // ean -> quantité
-  var langue = "fr";
+  var L = window.NishmanL || function (x, n) { return n == null ? x : x.replace("{n}", n); };
+  var langue = L.langue || "fr", SUF = L.suffixe || "";
+
+  // Les rayons de la page (coiffage, rasage…) : un usage, plusieurs familles.
+  var RAYONS = {
+    coiffage: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Crèmes coiffantes", "Pommades & Brillantine", "Gels & Mousses"],
+    cheveux: ["Shampoings & Après-shampoings"],
+    rasage: ["Rasage", "Cream Cologne", "Colognes"],
+    colognes: ["Colognes", "Cream Cologne"],
+    visage: ["Crème & Bien-être"],
+    barbe: ["Soins barbe"],
+    coloration: ["Coloration"]
+  };
 
   // L'état de la vitrine. Il remplace l'ancienne variable FAMILLE : avec
   // 125 références et seize familles, le filtre seul ne suffisait pas —
   // un visiteur qui vient chercher « flaming » devait faire défiler
   // cent vingt vignettes avant de la trouver.
   var PAR_PAGE = 24;
-  var ETAT = { famille: "Tout", q: "", tri: "defaut", vus: PAR_PAGE };
+  var ETAT = { famille: "Tout", rayon: "", q: "", tri: "defaut", vus: PAR_PAGE };
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -98,7 +110,7 @@
     })
     .catch(function () {
       $("#grille").innerHTML =
-        '<p style="grid-column:1/-1;color:#a4a4a9">Catalogue momentanément indisponible.</p>';
+        '<p style="grid-column:1/-1;color:#a4a4a9">' + L("Catalogue momentanément indisponible.") + '</p>';
     });
 
   // ── filtres ─────────────────────────────────────────────────────────────
@@ -113,13 +125,13 @@
   function dessinerFiltres() {
     $("#filtres").innerHTML = familles().map(function (f, i) {
       return '<button class="chip" aria-pressed="' + (i === 0) + '" data-fam="' +
-             echappe(f) + '">' + echappe(f) + "</button>";
+             echappe(f) + '">' + echappe(L(f)) + "</button>";
     }).join("");
     $("#filtres").addEventListener("click", function (e) {
       var b = e.target.closest(".chip");
       if (!b) return;
       $$(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === b); });
-      ETAT.famille = b.dataset.fam;
+      ETAT.famille = b.dataset.fam; ETAT.rayon = "";
       ETAT.vus = PAR_PAGE;
       dessinerGrille();
     });
@@ -154,7 +166,8 @@
   }
 
   function selection() {
-    var liste = ETAT.famille === "Tout" ? PRODUITS.slice()
+    var liste = ETAT.rayon ? PRODUITS.filter(function (p) { return RAYONS[ETAT.rayon].indexOf(p.famille) !== -1; })
+              : ETAT.famille === "Tout" ? PRODUITS.slice()
               : PRODUITS.filter(function (p) { return p.famille === ETAT.famille; });
 
     var mots = aplatir(ETAT.q).split(" ").filter(Boolean);
@@ -189,8 +202,8 @@
       // une ci… », ce qui donne l'air d'une page inachevée. En dessous du
       // même point de rupture que la feuille de style, on en met une
       // courte. Le seuil est relu à chaque rotation de l'écran.
-      var INVITE_LONGUE = champ.getAttribute("placeholder");
-      var INVITE_COURTE = "Chercher…";
+      var INVITE_LONGUE = L("Chercher une cire, une cologne, une poudre…");
+      var INVITE_COURTE = L("Chercher…");
       var ajusterInvite = function () {
         var etroit = window.matchMedia("(max-width: 620px)").matches;
         champ.setAttribute("placeholder", etroit ? INVITE_COURTE : INVITE_LONGUE);
@@ -235,7 +248,29 @@
       if (cartes[avant]) cartes[avant].focus({ preventScroll: true });
     });
 
+    // Les rayons : la page filtre et descend sur les produits. Sans script, le
+    // lien ouvre la même vue par son adresse.
+    try { var r0 = new URLSearchParams(location.search).get("rayon"); if (RAYONS[r0]) ETAT.rayon = r0; } catch (err) {}
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-rayon]"); if (!a) return;
+      e.preventDefault();
+      ETAT.rayon = RAYONS[a.dataset.rayon] ? a.dataset.rayon : ""; ETAT.famille = "Tout"; ETAT.q = ""; ETAT.vus = PAR_PAGE;
+      if (champ) champ.value = "";
+      marquerPuces(); dessinerGrille();
+      var doux = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("toute-la-gamme").scrollIntoView({ behavior: doux ? "smooth" : "auto" });
+    });
+    var total = document.getElementById("rayon-total"); if (total) total.textContent = PRODUITS.length;
+    marquerPuces();
     dessinerGrille();
+    if (ETAT.rayon && location.hash === "#toute-la-gamme") document.getElementById("toute-la-gamme").scrollIntoView();
+  }
+
+  function marquerPuces() {
+    $$(".chip").forEach(function (c) {
+      var f = c.dataset.fam;
+      c.setAttribute("aria-pressed", ETAT.rayon ? RAYONS[ETAT.rayon].indexOf(f) !== -1 : f === ETAT.famille);
+    });
   }
 
   // Le stock vendable par code-barres, tel que le serveur l'applique.
@@ -251,13 +286,13 @@
     var hs = epuise(p);
     return '' +
       '<article class="carte' + (hs ? " indispo" : "") + '" data-ean="' + p.ean + '">' +
-        '<a class="carte-lien" href="/boutique/' + echappe(p.slug || p.ean) + '/">' +
+        '<a class="carte-lien" href="/boutique/' + echappe(p.slug || p.ean) + '/' + SUF + '">' +
         '<div class="carte-img">' +
-          (hs ? '<span class="bientot">' + (p.bientot ? "Bientôt" : "Épuisé") + "</span>" : "") +
+          (hs ? '<span class="bientot">' + (p.bientot ? L("Bientôt") : L("Épuisé")) + "</span>" : "") +
           (p.promo ? '<span class="badge-bf">−' + Math.round(p.promo * 100) + " %</span>" : "") +
           '<img src="/assets/img/products/' + echappe(p.image) +
           '" alt="' + echappe(p.nom) + '" loading="lazy" width="900" height="900" /></div>' +
-        '<div class="carte-fam">' + echappe(p.famille) + "</div>" +
+        '<div class="carte-fam">' + echappe(L(p.famille)) + "</div>" +
         '<h3 class="carte-nom">' + echappe(p.nom_court || p.nom) + "</h3>" +
         '<div class="carte-vol">' + echappe(p.volume) + "</div>" +
         "</a>" +
@@ -268,9 +303,9 @@
           "</span>" +
           (hs
             ? '<button class="carte-add" disabled aria-label="' +
-              (p.bientot ? "Bientôt disponible" : "Épuisé") + '">+</button>'
+              (p.bientot ? L("Bientôt disponible") : L("Épuisé")) + '">+</button>'
             : '<button class="carte-add" data-add="' + p.ean + '" ' +
-              'aria-label="Ajouter au panier">+</button>') +
+              'aria-label="' + L("Ajouter au panier") + '">+</button>') +
         "</div>" +
       "</article>";
   }
@@ -287,20 +322,20 @@
     // catalogue entier, c'est répéter ce que la page dit déjà plus bas.
     var compte = $("#bq-compte");
     if (compte) {
-      var filtre = ETAT.q || ETAT.famille !== "Tout";
+      var filtre = ETAT.q || ETAT.rayon || ETAT.famille !== "Tout";
       compte.textContent = !filtre ? ""
-        : liste.length === 0 ? "Aucun produit ne correspond."
-        : liste.length === 1 ? "1 produit"
-        : liste.length + " produits";
+        : liste.length === 0 ? L("Aucun produit ne correspond.")
+        : liste.length === 1 ? L("1 produit")
+        : L("{n} produits", liste.length);
     }
 
     if (!liste.length) {
       $("#grille").innerHTML =
         '<div class="bq-rien">' +
-          "<p>Nous n'avons rien trouvé pour <b>" + echappe(ETAT.q || ETAT.famille) + "</b>.</p>" +
-          '<p class="bq-rien-aide">Essayez un mot plus court — « wax », « cologne », ' +
-            "« poudre », « barbe » — ou parcourez tout le catalogue.</p>" +
-          '<button type="button" class="bq-plus" id="bq-tout">Voir tout le catalogue</button>' +
+          "<p>" + L("Nous n'avons rien trouvé pour") + " <b>" + echappe(ETAT.q || ETAT.famille) + "</b>.</p>" +
+          (langue === "fr" ? '<p class="bq-rien-aide">Essayez un mot plus court — « wax », « cologne », ' +
+            "« poudre », « barbe » — ou parcourez tout le catalogue.</p>" : "") +
+          '<button type="button" class="bq-plus" id="bq-tout">' + L("Voir tout le catalogue") + '</button>' +
         "</div>";
     } else {
       $("#grille").innerHTML = visibles.map(carte).join("");
@@ -310,15 +345,15 @@
     if (plus) {
       plus.hidden = reste <= 0;
       plus.textContent = reste <= 0 ? ""
-        : reste === 1 ? "Voir le dernier produit"
-        : "Voir les " + Math.min(reste, PAR_PAGE) + " suivants";
+        : reste === 1 ? L("Voir le dernier produit")
+        : L("Voir les {n} suivants", Math.min(reste, PAR_PAGE));
     }
   }
 
   // Le bouton de secours du cas « rien trouvé » : il remet la vitrine à zéro.
   document.addEventListener("click", function (e) {
     if (!e.target.closest("#bq-tout")) return;
-    ETAT.q = ""; ETAT.famille = "Tout"; ETAT.vus = PAR_PAGE;
+    ETAT.q = ""; ETAT.rayon = ""; ETAT.famille = "Tout"; ETAT.vus = PAR_PAGE;
     var champ = $("#bq-q");
     if (champ) champ.value = "";
     $$(".chip").forEach(function (c) {
@@ -352,7 +387,7 @@
 
   function ajouter(ean, n) {
     var fiche = PRODUITS.filter(function (x) { return x.ean === ean; })[0];
-    if (n > 0 && fiche && fiche.bientot) { toast("Bientôt disponible"); return; }
+    if (n > 0 && fiche && fiche.bientot) { toast(L("Bientôt disponible")); return; }
     panier[ean] = Math.max(0, (panier[ean] || 0) + n);
     if (!panier[ean]) delete panier[ean];
     ecrirePanier();
@@ -424,19 +459,19 @@
   }
 
   function dessinerPanier() {
-    var L = lignes();
-    var articles = L.reduce(function (s, l) { return s + l.q; }, 0);
-    var sous = CALCUL ? CALCUL.sous_total : L.reduce(function (s, l) { return s + l.total; }, 0);
+    var LIG = lignes();
+    var articles = LIG.reduce(function (s, l) { return s + l.q; }, 0);
+    var sous = CALCUL ? CALCUL.sous_total : LIG.reduce(function (s, l) { return s + l.total; }, 0);
     var port = CALCUL ? CALCUL.port : ((sous === 0 || sous >= FRANCO) ? 0 : PORT);
 
     $("#compteur").textContent = articles;
     $("#compteur").style.display = articles ? "grid" : "none";
 
-    if (!L.length) {
+    if (!LIG.length) {
       $("#panier-corps").innerHTML =
-        '<p class="vide">Votre panier est vide.</p>';
+        '<p class="vide">' + L("Votre panier est vide.") + '</p>';
     } else {
-      $("#panier-corps").innerHTML = L.map(function (l) {
+      $("#panier-corps").innerHTML = LIG.map(function (l) {
         return '' +
           '<div class="ligne">' +
             '<div class="ligne-img"><img src="/assets/img/products/' + echappe(l.p.image) +
@@ -445,7 +480,7 @@
               '<div class="ligne-nom">' + echappe(l.p.nom_court || l.p.nom) + "</div>" +
               '<div class="ligne-pu">' +
                 (l.p.ttc_plein ? '<s>' + euros(l.p.ttc_plein) + "</s> " : "") +
-                euros(l.p.ttc) + " l'unité</div>" +
+                euros(l.p.ttc) + " " + L("l'unité") + "</div>" +
               '<div class="compte">' +
                 '<button data-moins="' + l.p.ean + '" aria-label="Retirer un">−</button>' +
                 "<span>" + l.q + "</span>" +
@@ -458,27 +493,27 @@
     }
 
     var pied = '' +
-      '<div class="tot-l"><span>Sous-total</span><span>' + euros(sous) + "</span></div>" +
-      '<div class="tot-l"><span>Livraison</span><span' + (port === 0 && sous > 0 ? ' class="offert"' : "") +
-        ">" + (sous === 0 ? "—" : (port === 0 ? "Offerte" : euros(port))) + "</span></div>";
+      '<div class="tot-l"><span>' + L("Sous-total") + '</span><span>' + euros(sous) + "</span></div>" +
+      '<div class="tot-l"><span>' + L("Livraison") + '</span><span' + (port === 0 && sous > 0 ? ' class="offert"' : "") +
+        ">" + (sous === 0 ? "—" : (port === 0 ? L("Offerte") : euros(port))) + "</span></div>";
 
     if (sous > 0 && sous < FRANCO) {
       var reste = FRANCO - sous;
       pied += '<div class="jauge"><i style="width:' +
               Math.min(100, (sous / FRANCO) * 100).toFixed(1) + '%"></i></div>' +
-              '<div class="jauge-txt">Plus que <b>' + euros(reste) +
-              "</b> pour la livraison offerte.</div>";
+              '<div class="jauge-txt">' + L("Plus que") + ' <b>' + euros(reste) +
+              "</b> " + L("pour la livraison offerte.") + "</div>";
     }
 
     var total = CALCUL ? CALCUL.total : (sous + port);
-    pied += '<div class="tot-l grand"><span>Total</span><span>' + euros(total) + "</span></div>" +
+    pied += '<div class="tot-l grand"><span>' + L("Total") + '</span><span>' + euros(total) + "</span></div>" +
             '<div class="tot-l" style="color:#a4a4a9;font-size:12.5px">' +
-              "<span>dont TVA " + Math.round(TVA * 100) + " %</span><span>" +
+              "<span>" + L("dont TVA") + " " + Math.round(TVA * 100) + " %</span><span>" +
               euros(CALCUL ? CALCUL.tva : (total - total / (1 + TVA))) + "</span></div>" +
             '<button class="payer"' + (sous ? "" : " disabled") + ' id="payer">' +
-              "Commander avec obligation de paiement</button>" +
-            '<p class="rassure">Paiement sécurisé Bancontact et carte bancaire.<br>' +
-              "Expédition sous 2 jours ouvrables · Retour sous 14 jours</p>";
+              L("Commander avec obligation de paiement") + "</button>" +
+            '<p class="rassure">' + L("Paiement sécurisé Bancontact et carte bancaire.") + '<br>' +
+              L("Expédition sous 2 jours ouvrables") + " · " + L("Retour sous 14 jours") + "</p>";
 
     $("#panier-pied").innerHTML = pied;
   }
@@ -502,6 +537,7 @@
   $("#btn-panier").addEventListener("click", function () { ouvrirPanier(true); });
   $("#fermer-panier").addEventListener("click", function () { ouvrirPanier(false); });
   $("#voile").addEventListener("click", function () { ouvrirPanier(false); });
+  if (location.hash === "#panier") ouvrirPanier(true);
 
   // La fiche produit a sa propre page depuis l'étape 218 : plus de fenêtre.
 

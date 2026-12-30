@@ -18,7 +18,7 @@ import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif, fetesActives } from "../_promo_decembre.js";
 import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
-import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils } from "./_galerie.js";
+import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils, ranger } from "./_galerie.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
  *
@@ -439,7 +439,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet" href="/assets/css/boutique.css?v=354" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=1" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=2" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
                 display: grid; gap: 32px; grid-template-columns: 1fr; }
@@ -520,10 +520,10 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 
 <header class="bar">
   <div class="wrap bar-in">
-    <a class="logo" href="/boutique/" aria-label="Nishman, accueil"><img src="/assets/img/nishman.svg" alt="Nishman" width="188" height="100" /></a>
+    <a class="logo" href="/boutique/${suf}" aria-label="Nishman, accueil"><img src="/assets/img/nishman.svg" alt="Nishman" width="188" height="100" /></a>
     <div class="bar-sp"></div>
     <a class="pill" href="/"><span class="long">${u.accueil}</span><span class="court">${u.accueil}</span></a>
-    <a class="pill pill-gold" href="/boutique/#panier">${u.panier}</a>
+    <a class="pill pill-gold" href="/boutique/${suf}#panier">${u.panier}</a>
   </div>
 </header>
 
@@ -542,7 +542,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
          qu'un « ← Toute la boutique » qui le renvoyait aux 125
          références. Il voit maintenant sa famille, et peut y monter. -->
     <div class="fiche-tete"><nav class="fiche-fil" aria-label="Fil d'Ariane">
-      <a href="/boutique/">${u.boutique}</a>
+      <a href="/boutique/${suf}">${u.boutique}</a>
       <span aria-hidden="true">›</span>
       <a href="${echapper(lienFam)}">${echapper(fam ? fam.nom : p.famille || "Catalogue")}</a>
     </nav>${choixLangue(l, p.slug)}</div>
@@ -619,7 +619,7 @@ ${autres.length ? `
 <section class="fiche-suite" aria-labelledby="fiche-suite-titre">
   <div class="wrap">
     <h2 id="fiche-suite-titre">${u.famille}</h2>
-    <div class="fiche-voisins">
+    <div class="fiche-voisins fiche-gamme">
       ${autres.map((v) => `<a class="voisin" href="/boutique/${echapper(v.slug)}/${suf}">
         <span class="voisin-img"><img src="/assets/img/products/${echapper(v.image)}"
               alt="${echapper(v.nom)}" width="600" height="600" loading="lazy" decoding="async" /></span>
@@ -634,7 +634,23 @@ ${autres.length ? `
 
 ${pied()}
 
+${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle" id="achat-colle" hidden>
+  <span><b>${echapper(nom)}</b><em>${euros(p.ttc)}</em></span>
+  <button type="button" class="pill pill-gold" id="ajouter-colle">${u.ajouter}</button>
+</div>`}
 <script>
+(function () {
+  /* La barre d'achat suit le lecteur dès que le vrai bouton sort de l'écran.
+     Elle clique sur LUI : une seule logique de panier, jamais deux. */
+  var vrai = document.getElementById("ajouter"), colle = document.getElementById("achat-colle");
+  if (!vrai || !colle) return;
+  /* Au défilement et non par observateur : un saut rapide par-dessus le bouton
+     ne déclenche aucun croisement, et la barre ne serait jamais apparue. */
+  function voir() { colle.hidden = vrai.getBoundingClientRect().bottom > 70; }
+  addEventListener("scroll", voir, { passive: true }); addEventListener("resize", voir); voir();
+  document.getElementById("ajouter-colle").addEventListener("click", function () {
+    vrai.click(); this.textContent = "✓"; var b = this; setTimeout(function () { b.textContent = ${JSON.stringify(u.ajouter)}; }, 1400); });
+})();
 (function () {
   var qte = 1;
   var vue = document.getElementById("qte");
@@ -656,7 +672,7 @@ ${pied()}
   });
 })();
 </script>
-<script src="/assets/js/galerie.js?v=1" defer></script>
+<script src="/assets/js/galerie.js?v=2" defer></script>
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-decembre.js?v=421"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
@@ -742,8 +758,8 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
   let autres = [], famille = [];
   try {
     const liste = await catalogue(request);
-    autres = voisins(liste, trouve.produit);
-    famille = liste.filter((x) => x.famille === trouve.produit.famille);
+    famille = ranger(liste.filter((x) => x.famille === trouve.produit.famille));
+    autres = famille.filter((x) => x.ean !== trouve.produit.ean);
   } catch (e) { autres = []; }
 
   /* Ne lève jamais : `disponibiliteUnitaire` rend null plutôt que d'échouer.

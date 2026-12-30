@@ -78,3 +78,59 @@
 /* Une bannière d'opération injectée dans la fiche passe sous le produit :
    placée en tête, elle repoussait la photo et cassait les deux colonnes. */
 .fiche-page > :not(.gal):not(.fiche-visuel):not(.fiche-corps) { grid-column: 1 / -1; order: 9; }
+.ech h2 em { font-style: normal; opacity: .7; margin-left: 4px; }
+.ech span em { font-style: normal; color: var(--encre-douce); font-size: .85em; }
+.ech [aria-current] span em { color: inherit; }
+.ech summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; }
+.ech summary::-webkit-details-marker { display: none; }
+.ech summary::after { content: "+"; font-size: 1.4rem; line-height: 1; }
+.ech[open] summary::after { content: "–"; }
+.ech summary h2 { margin: 0; }
+.fiche-voisins.fiche-gamme { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 44%; gap: 14px;
+  overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 10px; }
+.fiche-gamme .voisin { scroll-snap-align: start; }
+@media (min-width: 720px) { .fiche-voisins.fiche-gamme { grid-template-columns: none; grid-auto-columns: 200px; } }
+.achat-colle { position: fixed; inset: auto 0 0; z-index: 55; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--gris); }
+.achat-colle[hidden] { display: none; }
+.achat-colle span { min-width: 0; font-size: .82rem; line-height: 1.25; }
+.achat-colle b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.achat-colle em { font-style: normal; font-weight: 700; }
+.achat-colle .pill { flex: none; min-height: 46px; }
+@media (min-width: 820px) { .achat-colle { display: none; } }
+
+/* Les rayons : la première chose sous le film de la boutique */
+.rayons { padding: var(--e7) 0; background: #EEEBE5; }
+.rayons-tete { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: var(--e4); margin-bottom: var(--e5); }
+.rayons h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-stretch: 75%; font-weight: 900; text-transform: uppercase; }
+.rayons-tete a { font-weight: 600; color: var(--encre); min-height: 44px; display: inline-flex; align-items: center; }
+.rayons-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rayons-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rayon { position: relative; display: block; overflow: hidden; border-radius: 14px; background: #161613; color: #fff; text-decoration: none; }
+.rayon img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s cubic-bezier(.2,0,0,1); }
+.rayon:hover img { transform: scale(1.03); }
+.rayon.haut { aspect-ratio: 2/3; } .rayon.carre { aspect-ratio: 1; }
+.rayon span { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); background: #fff; color: #161613;
+  font: 700 .95rem/1.2 var(--texte); padding: 10px 14px; border-radius: 8px; }
+.rayon-tout { display: grid; place-content: end start; padding: 16px; }
+.rayon-tout b { font-family: var(--titre); font-weight: 900; font-stretch: 70%; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: .9; color: var(--orange); }
+.rayon-tout i { font: 700 1rem/1.25 var(--texte); margin-top: 8px; }
+@media (max-width: 760px) { .rayons-grille { grid-template-columns: 1fr 1fr; gap: 10px; } .rayons-col { gap: 10px; }
+  .rayon span { left: 8px; bottom: 8px; font-size: .82rem; padding: 8px 10px; } .rayon.haut { aspect-ratio: 4/5; } }
+@media (prefers-reduced-motion: reduce) { .rayon img { transition: none; } }
+
+/* Josh, dans la boutique */
+.josh { background: #0b0b0b; color: #fff; }
+.josh-in { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 300px; }
+.josh-in > div { padding: var(--e6) var(--e5) var(--e6) 0; }
+.josh img { width: 100%; height: 100%; max-height: 380px; object-fit: cover; display: block; }
+.josh h2 { font-size: clamp(2rem, 5vw, 3.4rem); font-stretch: 72%; font-weight: 900; text-transform: uppercase; line-height: .95; margin: 0 0 12px; }
+.josh p { margin: 0 0 18px; color: #d6d2ca; max-width: 46ch; }
+.josh .pill { min-height: 46px; }
+@media (max-width: 760px) { .josh-in { grid-template-columns: 1fr; } .josh-in > div { padding: var(--e5) 0 var(--e6); order: 2; } .josh img { max-height: 240px; object-position: 50% 20%; } }
+.hero-boutons { display: flex; margin-top: var(--e5); }
+.hero-boutons .pill { min-height: 48px; padding-inline: 22px; font-size: 1rem; }
+.lang-choix { height: 40px; padding: 0 8px; border: 1px solid var(--filet-sombre); border-radius: var(--r-action); background: #101010; color: #fff;
+  font: 600 .8125rem var(--texte); }
+@media (max-width: 430px) { .bar-in { gap: 8px !important; } .bar .pill { padding: 0 11px; } }
+.bf-banniere p { margin-inline: auto !important; }
