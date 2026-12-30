@@ -1,0 +1,96 @@
+{
+ "_note": "Conseils rédigés pour la boutique à partir des fiches de la marque (30/12/2026), en français. Contenances et noms : boutique.json fait foi.",
+ "fiches": {
+  "8682035081074": {
+   "accroche": "La pâte mate la plus polyvalente. Elle dessine la coiffure sans laisser de brillance, avec une tenue de 4 sur 5 : la forme reste toute la journée, sans effet figé.",
+   "emploi": "Prélevez une noisette du bout du doigt et chauffez-la entre les paumes. Travaillez cheveux secs, doigts écartés, en remontant depuis la racine là où vous voulez du volume.",
+   "titre": "L'argan sans l'effet gras",
+   "texte": "L'huile d'argan est souvent associée à la brillance. Ici, elle est dans une pâte qui sèche mate : un bon choix pour des cheveux coiffés tous les jours et un peu secs.",
+   "choisir": "Plus souple : M7. Plus ferme, avec de la fibre : M5."
+  },
+  "8682035086437": {
+   "accroche": "L'argile star de la gamme : 5 sur 5 en tenue, presque aucune brillance. Elle épaissit et décolle le cheveu avec un fini sec, idéal sur une coupe courte texturée.",
+   "emploi": "Chauffez une petite quantité entre les paumes jusqu'à ce qu'elle fonde. Passez dans des cheveux secs ou essorés, d'abord à la racine, puis sur les pointes : l'argile accroche dès le contact.",
+   "titre": "Argile et kératine",
+   "texte": "L'argile gaine le cheveu et sèche mate, ce qui l'épaissit. Enrichie en kératine, la M2 convient aussi aux cheveux fins qui manquent de corps.",
+   "choisir": "Une argile plus facile à étaler : M10. Une pâte plus douce : M1."
+  },
+  "8682035081050": {
+   "accroche": "Pour le coiffé-décoiffé. La M3 sépare les mèches au lieu de les lisser, avec un fini mat : parfaite sur une frange vécue ou un dessus travaillé.",
+   "emploi": "Cheveux secs, avec les mains et sans peigne. Posez à la racine, puis cassez les pointes du bout des doigts : le peigne ferait disparaître la séparation.",
+   "titre": "Le décoiffé se construit",
+   "texte": "Des cheveux laissés tels quels retombent à plat. Ce style se monte mèche par mèche, puis il doit tenir : c'est le travail de la M3.",
+   "choisir": "Pour tenir une forme nette plutôt que la casser : M1."
+  },
+  "8682035082910": {
+   "accroche": "Elle coiffe et colore dans le même geste. Le noir profond intensifie la couleur et camoufle les cheveux blancs jusqu'au prochain shampoing.",
+   "emploi": "Travaillez une petite quantité sur cheveux secs, en insistant sur les zones à couvrir. Lavez-vous les mains juste après et laissez sécher avant de mettre un vêtement clair.",
+   "titre": "Rien de permanent",
+   "texte": "La C3 enrobe le cheveu sans y pénétrer. Votre couleur naturelle revient au shampoing : idéal pour une soirée ou pour essayer.",
+   "choisir": "Pour coiffer sans colorer, avec une tenue maximale : M4."
+  },
+  "8682035081081": {
+   "accroche": "La tenue la plus ferme de la gamme : 5 sur 5, zéro brillance. Pour une coiffure structurée qui ne doit plus bouger de la journée.",
+   "emploi": "Ramollissez une petite quantité entre les paumes et pressez-la dans des cheveux secs. Construisez la forme d'abord : à ce niveau de tenue, elle se fixe là où vous la posez.",
+   "titre": "Quand choisir 5 sur 5",
+   "texte": "Longue journée, séance photo, mariage : la M4 est faite pour les coiffures qu'on ne pourra pas retoucher.",
+   "choisir": "Pour pouvoir vous recoiffer : M6. Même force, mais fibreuse : M9."
+  },
+  "8682035081098": {
+   "accroche": "La plus forte des pâtes, 5 sur 5. Ses fibres accrochent les mèches entre elles et tiennent les cheveux épais ou indisciplinés, avec un fini mat.",
+   "emploi": "Chauffez-la bien entre les paumes, plus longtemps que les autres : froide, elle est ferme. Passez-la ensuite dans des cheveux secs, doigts écartés.",
+   "titre": "Faite pour les cheveux épais",
+   "texte": "Ses fibres agrippent au lieu d'enrober : la pâte garde sa prise dans une chevelure dense. Sur cheveux fins, elle peut sembler lourde.",
+   "choisir": "Cheveux fins : M7. Une tenue juste en dessous : M1."
+  },
+  "8682035081326": {
+   "accroche": "La cire mate qui reste souple. Avec 4 sur 5 en tenue et de l'huile d'inca inchi, elle garde la coiffure ouverte aux retouches jusqu'au soir.",
+   "emploi": "Ramollissez une petite quantité entre les paumes et passez-la dans des cheveux secs. Des heures plus tard, remettez en forme à la main, sans rajouter de produit.",
+   "titre": "4 sur 5, c'est un choix",
+   "texte": "Si vous passez souvent la main dans vos cheveux, ou portez une casquette ou un casque, une tenue trop dure casse et ne revient pas. La M6 suit le mouvement.",
+   "choisir": "Pour verrouiller la forme : M4."
+  },
+  "8682035085072": {
+   "accroche": "La plus souple des pâtes : 3 sur 5. Elle définit et sépare sans bloquer, pour un style léger que vous retoucherez dans la journée. Très bien sur cheveux fins.",
+   "emploi": "Une petite noisette suffit. Chauffez-la complètement entre les paumes, puis passez dans des cheveux secs. Rectifiez ensuite à la main, sans en remettre.",
+   "titre": "Moins, c'est mieux",
+   "texte": "Comme rien ne se fige, on a envie d'en rajouter. Résistez : sur cheveux fins, une seconde dose alourdit. N'en remettez que sur les mèches rebelles.",
+   "choisir": "Une tenue au-dessus : M1. Deux au-dessus : M5."
+  },
+  "8682035085089": {
+   "accroche": "L'exception de la gamme mate : une crème qui met en forme avec une brillance naturelle. Tenue 3 sur 5, pour un style classique et soigné.",
+   "emploi": "Chauffez entre les paumes. Sur cheveux humides, la brillance ressort et les mèches se dessinent. Sur cheveux secs, vous gagnez en contrôle.",
+   "titre": "Un éclat discret",
+   "texte": "Si le fini mat vous paraît trop sec, ou si vos cheveux sont épais et ont besoin de souplesse, c'est la M8 qu'il vous faut.",
+   "choisir": "Pour un fini vraiment mat à tenue égale : M7."
+  },
+  "8682035088165": {
+   "accroche": "Une cire à l'eau au fini mat naturel. Elle donne de la matière, tient toute la journée et part au shampoing.",
+   "emploi": "Faites fondre une noisette entre les paumes et travaillez cheveux secs. Son fini étant sec, jugez la dose à la tenue, pas à l'œil.",
+   "titre": "Des cheveux qui paraissent plus denses",
+   "texte": "Un fini brillant sépare les mèches et laisse voir la peau. Un fini mat capte moins la lumière : la chevelure semble plus fournie.",
+   "choisir": "Pour monter en tenue en restant mat : M4."
+  },
+  "8682035085096": {
+   "accroche": "Une cire fibreuse à 5 sur 5. Elle accroche les mèches entre elles plutôt que de les enrober, pour du grain et de la densité, sans brillance.",
+   "emploi": "Ramollissez une petite quantité entre les paumes, puis travaillez section par section sur cheveux secs. Ne lissez pas au peigne : la texture disparaîtrait.",
+   "titre": "Fibre ou pâte ?",
+   "texte": "Une pâte tient en enrobant le cheveu. Une cire fibreuse s'agrippe entre les mèches, ce qui l'aide à maîtriser des cheveux épais.",
+   "choisir": "Pour figer la forme : M4. Avec du sel de mer : M12."
+  },
+  "8682035087991": {
+   "accroche": "Une cire à l'argile, légère et crémeuse, en grand pot. Tenue 5 sur 5, aucune brillance, et une application plus facile que la M2.",
+   "emploi": "Ramollissez une petite quantité entre les paumes, puis passez des racines aux pointes, sur cheveux secs ou essorés. Un seul passage suffit en général.",
+   "titre": "Mat, sans raideur",
+   "texte": "L'argile donne le fini sec, la cire garde de la souplesse : vous pouvez remettre la coiffure en forme dans l'après-midi.",
+   "choisir": "L'argile à la kératine, plus dense : M2."
+  },
+  "8684736673671": {
+   "accroche": "La cire fibreuse au sel de mer. Une prise forte, un fini sec et une texture brute, façon retour de plage.",
+   "emploi": "Ramollissez une petite quantité entre les paumes et travaillez section par section sur cheveux secs. La texture monte à mesure que les mains passent.",
+   "titre": "Ce que fait le sel",
+   "texte": "Il rend la surface du cheveu plus rugueuse : les mèches s'accrochent au lieu de glisser, et le volume vient de là. Il est normal de la sentir plus granuleuse.",
+   "choisir": "La même prise sans le sel : M9. L'effet plage en poudre : Sea Salt X5."
+  }
+ }
+}

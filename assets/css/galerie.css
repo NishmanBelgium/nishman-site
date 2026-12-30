@@ -1,0 +1,80 @@
+/* La galerie des fiches et les blocs qui l'accompagnent. Le beige est celui
+   des photos de l'usine : la texture s'y fond sans bord visible. */
+.gal { --beige: #EEEBE5; min-width: 0; }
+.gal-piste { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 16px;
+  background: var(--beige); scrollbar-width: none; }
+.gal-piste::-webkit-scrollbar { display: none; }
+.gal-vue { flex: 0 0 100%; margin: 0; scroll-snap-align: start; aspect-ratio: 1; }
+.gal-vue > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gal-min { display: flex; gap: 10px; margin-top: 12px; }
+.gal-min button { flex: 0 1 104px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 .75rem/1.3 var(--texte);
+  color: var(--encre-douce); }
+.gal-min img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 10px;
+  background: #EEEBE5; border: 2px solid transparent; margin-bottom: 5px; }
+.gal-min [aria-current] { color: var(--encre); }
+.gal-min [aria-current] img { border-color: var(--encre); }
+
+.planche { position: relative; width: 100%; height: 100%; container-type: inline-size; color: #161613; background: #EEEBE5; overflow: hidden; }
+.planche p { margin: 0; position: absolute; font-size: 3.9cqw; line-height: 1.2; max-width: none; }
+.pl-logo { position: absolute; left: 6cqw; top: 6cqw; width: 17cqw; height: auto; }
+.pl-mat { position: absolute; left: 17cqw; top: 30cqw; width: 66cqw; height: auto; }
+.pl-g, .pl-h b, .pl-b { font-family: var(--titre); font-weight: 800; font-stretch: 75%; }
+.planche .pl-g { left: 6cqw; top: 29.5cqw; padding-bottom: 1.4cqw; border-bottom: 1px solid #161613; width: 30cqw; }
+.planche .pl-h { right: 6cqw; top: 13cqw; width: 42cqw; text-align: right; }
+.pl-h b { display: block; padding-bottom: 1.4cqw; border-bottom: 1px solid #161613; }
+.pl-h span { display: block; padding-top: 1.4cqw; font-style: italic; }
+.pl-h::after { content: ""; position: absolute; left: 0; top: 6.1cqw; height: 13cqw; border-left: 1px solid #161613; }
+.planche .pl-b { left: 28cqw; top: 67.5cqw; padding: 0 2cqw 1.2cqw 0; border-bottom: 1px solid #161613; min-width: 25cqw; }
+.pl-b::after { content: ""; position: absolute; right: 0; bottom: 0; height: 9cqw; border-right: 1px solid #161613; }
+.pl-pied { position: absolute; left: 6cqw; right: 6cqw; bottom: 5.5cqw; display: flex; justify-content: space-between; align-items: flex-end; gap: 4cqw; }
+.pl-pied strong { font-family: var(--titre); font-weight: 900; font-stretch: 62%; text-transform: uppercase; font-size: 11cqw; line-height: .9; }
+.pl-pied small { display: block; font-size: 4.6cqw; line-height: 1.02; margin-top: 1.4cqw; max-width: 46cqw; }
+.pl-pied .pl-long small { font-size: 6.2cqw; }
+.pl-pied dl { flex: none; margin: 0; display: grid; grid-template-columns: auto auto; gap: 1.4cqw 2.6cqw; align-items: center; font-size: 3.6cqw; }
+.pl-pied dt { font-style: italic; } .pl-pied dd { margin: 0; font-weight: 700; }
+
+.pts { display: inline-flex; gap: .28em; vertical-align: middle; }
+.pts i { width: .62em; height: .62em; border-radius: 50%; border: 1px solid currentColor; box-sizing: border-box; }
+.pts .on { background: currentColor; }
+
+.langs { display: flex; gap: 2px; }
+.langs a { min-width: 34px; min-height: 40px; display: inline-grid; place-items: center; font: 600 .75rem var(--texte);
+  color: #6d665a; text-decoration: none; border-radius: 8px; }
+.langs [aria-current] { color: var(--encre); background: var(--gris-fond); }
+
+.fiche-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fiche-notes { list-style: none; margin: 18px 0 0; padding: 14px 0; border-block: 1px solid var(--gris); display: grid; gap: 8px; }
+.fiche-notes li { display: grid; grid-template-columns: 6.2em auto 1fr; gap: 12px; align-items: center; }
+.fiche-notes b { font-weight: 600; font-size: .85rem; text-align: right; }
+.fiche-notes .pts { font-size: 1.15rem; }
+.fiche-page > div { min-width: 0; }
+.fiche-accroche { font-size: 1.06rem; line-height: 1.6; margin: 0; }
+
+.ech ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--gris); }
+.ech a { display: grid; grid-template-columns: 2.8em 1fr auto; gap: 10px; align-items: center; min-height: 46px; padding: 0 10px;
+  border-bottom: 1px solid var(--gris); color: inherit; text-decoration: none; }
+.ech a:hover { background: var(--gris-fond); }
+.ech b { font-family: var(--titre); font-weight: 800; font-stretch: 75%; font-size: 1.15rem; }
+.ech [aria-current] { background: #161613; color: #fff; border-radius: 8px; }
+
+/* Les derniers posts, sur la page de la boutique */
+.mvt { padding: var(--e8) 0; background: #EEEBE5; }
+.mvt-tete { display: flex; justify-content: space-between; align-items: end; gap: var(--e4); flex-wrap: wrap; margin-bottom: var(--e5); }
+.mvt h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-stretch: 75%; font-weight: 900; text-transform: uppercase; }
+.mvt-tete a { font-weight: 600; color: var(--encre); display: inline-flex; min-height: 44px; align-items: center; }
+.mvt ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.mvt li a { position: relative; display: block; aspect-ratio: 9/16; border-radius: 14px; overflow: hidden; background: #161613; color: #fff; }
+.mvt video, .mvt li img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mvt li span { position: absolute; inset: auto 0 0; padding: 56px 14px 14px; font: 700 .95rem/1.25 var(--texte);
+  background: linear-gradient(transparent, rgba(0,0,0,.78)); }
+@media (max-width: 760px) {
+  .mvt { padding: var(--e7) 0; }
+  .mvt ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gouttiere) * -1);
+    padding-inline: var(--gouttiere); scroll-padding-inline: var(--gouttiere); scrollbar-width: none; }
+  .mvt li { flex: 0 0 66%; scroll-snap-align: start; }
+}
+@media (max-width: 560px) { .fiche-page .fiche-achat #ajouter { flex: 1; justify-content: center; min-height: 46px; } }
+@media (min-width: 820px) { .fiche-page > .gal { position: sticky; top: 92px; } }
+/* Une bannière d'opération injectée dans la fiche passe sous le produit :
+   placée en tête, elle repoussait la photo et cassait les deux colonnes. */
+.fiche-page > :not(.gal):not(.fiche-visuel):not(.fiche-corps) { grid-column: 1 / -1; order: 9; }

@@ -18,6 +18,7 @@ import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif, fetesActives } from "../_promo_decembre.js";
 import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
+import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils } from "./_galerie.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
  *
@@ -382,7 +383,13 @@ async function fichesUsine(request) {
   return usineCache;
 }
 
-function page(p, base, indexable, autres, enStock, usine) {
+function page(p, base, indexable, autres, enStock, usine, extra = {}) {
+  const l = extra.l || "fr";
+  const u = mots(l);
+  const pl = extra.pl || {};
+  const planche = (pl.produits || {})[String(p.ean)];
+  const conseil = l === "fr" ? extra.conseil : null;
+  const suf = l === "fr" ? "" : "?l=" + l;
   const url = base + "/boutique/" + p.slug + "/";
   const slugFam = slugFamille(p.famille);
   const fam = slugFam ? FAMILLES[slugFam] : null;
@@ -390,7 +397,7 @@ function page(p, base, indexable, autres, enStock, usine) {
   const odeur = ODEURS[String(p.ean)];
   const image = base + "/assets/img/products/" + p.image;
   const nom = p.nom_court || p.nom;
-  const desc = p.desc_fr || "";
+  const desc = p["desc_" + l] || p.desc_fr || "";
   /* La disponibilité annoncée doit être la MÊME que celle du flux Google :
      Google lit la page d'arrivée pour vérifier le flux, et refuse l'article
      quand les deux se contredisent. Les deux passent donc par `_stock.js`.
@@ -401,7 +408,7 @@ function page(p, base, indexable, autres, enStock, usine) {
   const descSeo = descriptionSeo(p, desc, odeur);
 
   return `<!doctype html>
-<html lang="fr">
+<html lang="${l}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -432,6 +439,7 @@ function page(p, base, indexable, autres, enStock, usine) {
 <link rel="stylesheet" href="/assets/css/boutique.css?v=354" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=1" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
                 display: grid; gap: 32px; grid-template-columns: 1fr; }
@@ -507,25 +515,22 @@ function page(p, base, indexable, autres, enStock, usine) {
 <body>
 
 <div class="ruban">
-  Livraison offerte dès <b>${euros(REGLES.franco)}</b> · Expédition sous 2 jours ouvrables · Belgique, France, Luxembourg
+  ${u.ruban} <b>${euros(REGLES.franco)}</b> · ${u.expedie} · ${u.pays}
 </div>
 
 <header class="bar">
   <div class="wrap bar-in">
     <a class="logo" href="/boutique/" aria-label="Nishman, accueil"><img src="/assets/img/nishman.svg" alt="Nishman" width="188" height="100" /></a>
     <div class="bar-sp"></div>
-    <a class="pill" href="/"><span class="long">Accueil</span><span class="court">Accueil</span></a>
-    <a class="pill pill-gold" href="/boutique/#panier">Panier</a>
+    <a class="pill" href="/"><span class="long">${u.accueil}</span><span class="court">${u.accueil}</span></a>
+    <a class="pill pill-gold" href="/boutique/#panier">${u.panier}</a>
   </div>
 </header>
 
 <main class="fiche-page">
-  <div class="fiche-visuel">
-    <img src="/assets/img/products/${echapper(p.image)}"
-         alt="${echapper(p.nom)}" width="900" height="900" />
-  </div>
+  ${galerie(p, pl, l)}
 
-  <div>
+  <div class="fiche-corps">
     <!-- Les données que Google lit sont désormais en JSON-LD, dans
          l'en-tête. Elles y sont complètes — politique de retour, frais de
          port, fil d'Ariane — là où le balisage itemprop obligeait à les
@@ -536,11 +541,11 @@ function page(p, base, indexable, autres, enStock, usine) {
          invisible à l'écran : le visiteur arrivé d'une recherche n'avait
          qu'un « ← Toute la boutique » qui le renvoyait aux 125
          références. Il voit maintenant sa famille, et peut y monter. -->
-    <nav class="fiche-fil" aria-label="Fil d'Ariane">
-      <a href="/boutique/">Boutique</a>
+    <div class="fiche-tete"><nav class="fiche-fil" aria-label="Fil d'Ariane">
+      <a href="/boutique/">${u.boutique}</a>
       <span aria-hidden="true">›</span>
       <a href="${echapper(lienFam)}">${echapper(fam ? fam.nom : p.famille || "Catalogue")}</a>
-    </nav>
+    </nav>${choixLangue(l, p.slug)}</div>
     <h1 class="fiche-titre">${echapper(nom)}</h1>
     <div class="fiche-volume">${echapper(p.volume || "")}</div>
 
@@ -550,24 +555,30 @@ function page(p, base, indexable, autres, enStock, usine) {
         : euros(p.ttc)}</div>
       <div class="fiche-prix-note">${p.ttc_plein
         ? `${operationEnCours()} · −${Math.round(p.promo * 100)} % ${finOperation()} · prix de référence ${euros(p.ttc_plein)}`
-        : "Prix particulier, TVA comprise"}</div>
+        : u.prix}</div>
     </div>
 
     ${p.bientot
-      ? '<div class="fiche-dispo">Bientôt disponible.</div>'
-      : INDISPONIBLES.has(String(p.ean)) ? '<div class="fiche-dispo">Indisponible pour le moment.</div>'
+      ? `<div class="fiche-dispo">${u.bientot}</div>`
+      : INDISPONIBLES.has(String(p.ean)) ? `<div class="fiche-dispo">${u.indispo}</div>`
       : `<div class="fiche-achat">
       <div class="fiche-qte">
         <button type="button" id="moins" aria-label="Retirer un article">−</button>
         <span id="qte">1</span>
         <button type="button" id="plus" aria-label="Ajouter un article">+</button>
       </div>
-      <button class="pill pill-gold" id="ajouter" data-ean="${echapper(p.ean)}">Ajouter au panier</button>
+      <button class="pill pill-gold" id="ajouter" data-ean="${echapper(p.ean)}">${u.ajouter}</button>
       <span class="fiche-dispo" id="ajout-msg" hidden>Ajouté au panier.</span>
     </div>`}
 
-    <div class="fiche-texte">${echapper(desc)}</div>
-${usine && usine.mode_emploi ? `
+    ${conseil ? `<p class="fiche-accroche">${echapper(conseil.accroche)}</p>` : `<div class="fiche-texte">${echapper(desc)}</div>`}
+    ${notes(planche, l)}
+${conseil ? `
+    <div class="fiche-bloc"><h2>${u.emploi}</h2><p>${echapper(conseil.emploi)}</p></div>
+    <div class="fiche-bloc"><h2>${echapper(conseil.titre)}</h2><p>${echapper(conseil.texte)}</p></div>
+    <div class="fiche-bloc"><h2>${u.choisir}</h2><p>${echapper(conseil.choisir)}</p></div>` : ""}
+    ${echelle(p, extra.famille || [], pl, l)}
+${!conseil && l === "fr" && usine && usine.mode_emploi ? `
     <!-- Le mode d'emploi vient du catalogue produit de l'usine, traduit.
          C'est la question que les salons posaient le plus souvent, et à
          laquelle la fiche ne répondait pas. -->
@@ -575,14 +586,14 @@ ${usine && usine.mode_emploi ? `
       <h2>Mode d'emploi</h2>
       <p>${echapper(usine.mode_emploi)}</p>
     </div>` : ""}
-${usine && usine.notes ? `
+${l === "fr" && usine && usine.notes ? `
     <div class="fiche-bloc">
       <h2>La fragrance</h2>
       <dl class="fiche-pyramide">${Object.keys(usine.notes).map((etage) => `
         <dt>${echapper(etage)}</dt><dd>${echapper(usine.notes[etage].join(", "))}</dd>`).join("")}
       </dl>
     </div>` : ""}
-${odeur ? `
+${l === "fr" && odeur ? `
     <!-- L'inspiration de la fragrance, avec la matière qui la porte.
          C'est le même couple image + mot que sur la page de famille :
          le visiteur qui a cliqué depuis la famille retrouve exactement
@@ -594,11 +605,11 @@ ${odeur ? `
     </div>` : ""}
 
 ${usine && usine.precautions ? `
-    <p class="fiche-precautions"><b>Précautions d'emploi.</b> ${echapper(usine.precautions)}</p>` : ""}
+    <p class="fiche-precautions" lang="fr"><b>Précautions d'emploi.</b> ${echapper(usine.precautions)}</p>` : ""}
 
-    <p class="fiche-pro">Vous êtes coiffeur ou barbier ?
+    ${l !== "fr" ? "" : `<p class="fiche-pro">Vous êtes coiffeur ou barbier ?
       <a href="/">Le catalogue professionnel passe par l'accueil</a> — vente
-      au carton, facture et livraison.</p>
+      au carton, facture et livraison.</p>`}
   </div>
 </main>
 ${autres.length ? `
@@ -607,17 +618,17 @@ ${autres.length ? `
      reviennent pas. -->
 <section class="fiche-suite" aria-labelledby="fiche-suite-titre">
   <div class="wrap">
-    <h2 id="fiche-suite-titre">Dans la même famille</h2>
+    <h2 id="fiche-suite-titre">${u.famille}</h2>
     <div class="fiche-voisins">
-      ${autres.map((v) => `<a class="voisin" href="/boutique/${echapper(v.slug)}/">
+      ${autres.map((v) => `<a class="voisin" href="/boutique/${echapper(v.slug)}/${suf}">
         <span class="voisin-img"><img src="/assets/img/products/${echapper(v.image)}"
               alt="${echapper(v.nom)}" width="600" height="600" loading="lazy" decoding="async" /></span>
         <span class="voisin-nom">${echapper(v.nom_court || v.nom)}</span>
-        <span class="voisin-prix">${v.bientot ? "Bientôt disponible"
+        <span class="voisin-prix">${v.bientot ? u.bientot
           : (v.ttc_plein ? `<s>${euros(v.ttc_plein)}</s> ${euros(v.ttc)}` : euros(v.ttc))}</span>
       </a>`).join("\n      ")}
     </div>
-    <p class="fiche-suite-tout"><a href="${echapper(lienFam)}">Voir toute la famille ${echapper(fam ? fam.nom : p.famille || "")} →</a></p>
+    <p class="fiche-suite-tout"><a href="${echapper(lienFam)}">${u.tout} ${echapper(fam ? fam.nom : p.famille || "")} →</a></p>
   </div>
 </section>` : ""}
 
@@ -641,10 +652,11 @@ ${pied()}
     panier[ean] = (panier[ean] || 0) + qte;
     try { sessionStorage.setItem("nishman-panier", JSON.stringify(panier)); } catch (e) {}
     var msg = document.getElementById("ajout-msg");
-    if (msg) { msg.hidden = false; msg.textContent = qte + " ajouté" + (qte > 1 ? "s" : "") + " au panier."; }
+    if (msg) { msg.hidden = false; msg.textContent = ${l === "fr" ? `qte + " ajouté" + (qte > 1 ? "s" : "") + " au panier."` : `qte + " " + ${JSON.stringify(u.ajoute)}`}; }
   });
 })();
 </script>
+<script src="/assets/js/galerie.js?v=1" defer></script>
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-decembre.js?v=421"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
@@ -705,6 +717,8 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
    * refait la lecture. Les deux fichiers ne dépendent pas l'un de l'autre,
    * donc les deux attentes se recouvrent et la seconde devient gratuite. */
   const usinePromesse = fichesUsine(request);
+  const l = langueDe(request);
+  const enrichi = Promise.all([planches(request), conseils(request)]);
 
   let trouve;
   try { trouve = await parSlug(request, params.fiche); }
@@ -716,7 +730,7 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
   if (!trouve.exact) {
     return new Response(null, {
       status: 301,
-      headers: { location: "/boutique/" + trouve.produit.slug + "/" },
+      headers: { location: "/boutique/" + trouve.produit.slug + "/" + new URL(request.url).search },
     });
   }
 
@@ -725,17 +739,22 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
   /* Les voisins de rayon sont un agrément, pas la fiche. Si le catalogue
      ne répond pas, la fiche sort quand même : un prix et un bouton
      d'achat valent mieux qu'une page d'erreur. */
-  let autres = [];
-  try { autres = voisins(await catalogue(request), trouve.produit); }
-  catch (e) { autres = []; }
+  let autres = [], famille = [];
+  try {
+    const liste = await catalogue(request);
+    autres = voisins(liste, trouve.produit);
+    famille = liste.filter((x) => x.famille === trouve.produit.famille);
+  } catch (e) { autres = []; }
 
   /* Ne lève jamais : `disponibiliteUnitaire` rend null plutôt que d'échouer.
      Une fiche doit sortir même si Odoo ne répond pas. */
   const enStock = await disponibiliteUnitaire(env, trouve.produit.ean, waitUntil);
 
   const usine = (await usinePromesse)[String(trouve.produit.ean)] || null;
+  const [pl, tousConseils] = await enrichi;
+  const extra = { l, pl, famille, conseil: tousConseils[String(trouve.produit.ean)] || null };
 
-  return new Response(page(trouve.produit, base, indexable, autres, enStock, usine), {
+  return new Response(page(trouve.produit, base, indexable, autres, enStock, usine, extra), {
     headers: {
       // _headers ne s'applique pas aux pages produites par une fonction.
       ...ENTETES_SECURITE,

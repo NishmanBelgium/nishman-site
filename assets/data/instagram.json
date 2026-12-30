@@ -1,0 +1,33 @@
+{
+ "_note": "Les 4 derniers posts de @nishman.be.fr. Vidéos muettes de 12 s : la musique d'Instagram n'est pas libre hors d'Instagram.",
+ "releve": "2026-12-30",
+ "posts": [
+  {
+   "date": "2026-12-26",
+   "titre": "Le Gala Nishman, 23 janvier",
+   "lien": "https://www.instagram.com/reel/DhakbALRiSO/",
+   "image": "/assets/instagram/gala.webp",
+   "video": "/assets/instagram/gala.mp4"
+  },
+  {
+   "date": "2026-12-18",
+   "titre": "Discovery Day au showroom",
+   "lien": "https://www.instagram.com/reel/DhGIiLQz-mM/",
+   "image": "/assets/instagram/discovery.webp",
+   "video": "/assets/instagram/discovery.mp4"
+  },
+  {
+   "date": "2026-12-16",
+   "titre": "Josh Lamonaca arrive en Belgique",
+   "lien": "https://www.instagram.com/p/DhBYuuvI3Er/",
+   "image": "/assets/instagram/josh.webp"
+  },
+  {
+   "date": "2026-11-25",
+   "titre": "Deux jours de démos à Lyon",
+   "lien": "https://www.instagram.com/reel/DgLdgJbx06b/",
+   "image": "/assets/instagram/lyon2.webp",
+   "video": "/assets/instagram/lyon2.mp4"
+  }
+ ]
+}
