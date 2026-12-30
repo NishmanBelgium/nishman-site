@@ -1,5 +1,5 @@
 /* ==========================================================================
-   /api/gala-pro — réserver la formation de Josh Lamonaca depuis le catalogue.
+   /api/gala-pro — réserver le pack Josh Lamonaca (23 : gala et séminaire ; 24 : formation) depuis le catalogue.
 
    POST, compte professionnel connecté. On reprend ses coordonnées pour qu'il
    n'ait rien à retaper, et on rend l'adresse de la page de réservation

@@ -59,11 +59,11 @@
   "Haarfarbe",
   "Saç boyası"
  ],
- "Men's Hairdresser of the Year 2025 et 2026. Au showroom Nishman les 23 et 24 janvier : soirée de gala et séminaire le samedi, Look & Learn en petit groupe le dimanche.": [
-  "Men's Hairdresser of the Year 2025 and 2026. At the Nishman showroom on 23 and 24 January: gala evening and seminar on Saturday, small-group Look & Learn on Sunday.",
-  "Men's Hairdresser of the Year 2025 en 2026. In de Nishman-showroom op 23 en 24 januari: gala-avond en seminarie op zaterdag, Look & Learn in kleine groep op zondag.",
-  "Men's Hairdresser of the Year 2025 und 2026. Im Nishman-Showroom am 23. und 24. Januar: Galaabend und Seminar am Samstag, Look & Learn in kleiner Gruppe am Sonntag.",
-  "Men's Hairdresser of the Year 2025 ve 2026. 23 ve 24 Ocak'ta Nishman showroom'da: cumartesi gala gecesi ve seminer, pazar küçük grupla Look & Learn."
+ "Men's Hairdresser of the Year 2025 et 2026. Au showroom Nishman en janvier : gala et séminaire le samedi 23, formation en petit groupe le dimanche 24.": [
+  "Men's Hairdresser of the Year 2025 and 2026. At the Nishman showroom in January: gala and seminar on Saturday 23, small-group training on Sunday 24.",
+  "Men's Hairdresser of the Year 2025 en 2026. In de Nishman-showroom in januari: gala en seminarie op zaterdag 23, opleiding in kleine groep op zondag 24.",
+  "Men's Hairdresser of the Year 2025 und 2026. Im Nishman-Showroom im Januar: Gala und Seminar am Samstag, 23., Schulung in kleiner Gruppe am Sonntag, 24.",
+  "Men's Hairdresser of the Year 2025 ve 2026. Ocak ayında Nishman showroom'da: 23 Cumartesi gala ve seminer, 24 Pazar küçük grupla eğitim."
  ],
  "Voir le programme et réserver": [
   "See the programme and book",
