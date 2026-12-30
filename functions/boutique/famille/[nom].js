@@ -23,6 +23,7 @@ import { catalogue, echapper, euros, origine } from "../../_boutique.js";
 import { ENTETES_SECURITE, CSP_PAGE } from "../../_commun.js";
 import { REGLES } from "../../_calcul_b2c.js";
 import { INDISPONIBLES } from "../../_stock.js";
+import { choixLangue, langueDe, traductions, traducteur, traduireHtml } from "../_galerie.js";
 
 /* Les seize familles, dans l'ordre du catalogue.
  *
@@ -225,8 +226,8 @@ function etiquette(p, retirer) {
    l'autre. Les suivantes répètent la promesse de la famille — elles ont
    leur place sur la fiche, pas répétées vingt fois dans une
    grille. */
-function accroche(p) {
-  const d = String(p.desc_fr || "").trim();
+function accroche(p, l) {
+  const d = String(p["desc_" + (l || "fr")] || p.desc_fr || "").trim();
   if (!d) return "";
   const m = d.match(/^[\s\S]*?[.!?](?=\s|$)/);
   return (m ? m[0] : d).trim();
@@ -277,8 +278,8 @@ const ODEURS = {
   "8684736676047": "Sel marin",
 };
 
-function feuille(p, retirer) {
-  const a = accroche(p);
+function feuille(p, retirer, l) {
+  const a = accroche(p, l);
   const odeur = ODEURS[String(p.ean)];
   /* Chaque vue est enveloppée. Sans cela l'image, seule enfant de la
      piste, calcule sa largeur sur la piste — deux fois la carte — et
@@ -342,7 +343,7 @@ function donneesStructurees(f, produits, base, url) {
   return JSON.stringify([liste, fil]);
 }
 
-function page(slug, f, produits, base, indexable) {
+function page(slug, f, produits, base, indexable, l) {
   const url = base + "/boutique/famille/" + slug + "/";
   const retirer = f.retirer || null;
   const description = (f.intro + " " + produits.length + " références NISHMAN, " +
@@ -355,7 +356,7 @@ function page(slug, f, produits, base, indexable) {
     `<a href="/boutique/famille/${s}/">${echapper(FAMILLES[s].nom)}</a>`).join(" · ");
 
   return `<!doctype html>
-<html lang="fr">
+<html lang="${l}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -377,6 +378,7 @@ function page(slug, f, produits, base, indexable) {
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
 <link rel="stylesheet" href="/assets/css/boutique.css?v=452" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=4" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
 <style>
@@ -465,13 +467,13 @@ function page(slug, f, produits, base, indexable) {
 </header>
 
 <main class="fam-page">
-  <a class="fam-retour" href="/boutique/">← Toute la boutique</a>
+  <div class="fiche-tete"><a class="fam-retour" href="/boutique/">← Toute la boutique</a>${choixLangue(l, "famille/" + slug)}</div>
   <h1 class="fam-titre">${echapper(f.h1)}</h1>
   <p class="fam-intro">${echapper(f.intro)}</p>
   <p class="fam-compte">${produits.length} référence${produits.length > 1 ? "s" : ""} ·
      expédition sous 2 jours ouvrables vers la Belgique, la France et le Luxembourg.</p>
 
-  <div class="fam-grille">${produits.map((p) => feuille(p, retirer)).join("")}</div>
+  <div class="fam-grille">${produits.map((p) => feuille(p, retirer, l)).join("")}</div>
 
   <nav class="fam-autres">
     <b>Les autres familles NISHMAN</b>
@@ -488,7 +490,8 @@ ${pied()}
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-decembre.js?v=421"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
-<script src="/assets/js/consentement.js?v=394" defer></script>
+<script src="/assets/js/consentement.js?v=394" defer></script>${l === "fr" ? "" : `
+<script src="/assets/js/traduire-page.js?v=1" defer></script>`}
 </body>
 </html>`;
 }
@@ -516,7 +519,10 @@ export async function onRequestGet({ request, params, env }) {
   const base = origine(request);
   const indexable = String((env && env.INDEXER_BOUTIQUE) || "").trim().toLowerCase() === "oui";
 
-  return new Response(page(slug, f, produits, base, indexable), {
+  const l = langueDe(request);
+  let html = page(slug, f, produits, base, indexable, l);
+  if (l !== "fr") html = traduireHtml(html, traducteur(await traductions(request), l), l);
+  return new Response(html, {
     headers: {
       ...ENTETES_SECURITE,
       "content-security-policy": CSP_PAGE,

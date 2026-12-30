@@ -1,0 +1,94 @@
+raspberry¦framboos¦Himbeere¦ahududu
+pear¦peer¦Birne¦armut
+blackcurrant¦cassis¦Schwarze Johannisbeere¦siyah frenk üzümü
+peach¦perzik¦Pfirsich¦şeftali
+lily of the valley¦lelietje-van-dalen¦Maiglöckchen¦müge
+heliotrope¦heliotroop¦Heliotrop¦heliotrop
+vanilla¦vanille¦Vanille¦vanilya
+sandalwood¦sandelhout¦Sandelholz¦sandal ağacı
+patchouli¦patchoeli¦Patschuli¦paçuli
+kumquat¦kumquat¦Kumquat¦kamkat
+blood orange¦bloedsinaasappel¦Blutorange¦kan portakalı
+banana¦banaan¦Banane¦muz
+pineapple¦ananas¦Ananas¦ananas
+quince¦kweepeer¦Quitte¦ayva
+waffle¦wafel¦Waffel¦waffle
+white chocolate¦witte chocolade¦weiße Schokolade¦beyaz çikolata
+orange¦sinaasappel¦Orange¦portakal
+grapefruit¦pompelmoes¦Grapefruit¦greyfurt
+rose¦roos¦Rose¦gül
+myrrh¦mirre¦Myrrhe¦mür
+vanilla pod¦vanillestokje¦Vanilleschote¦vanilya çubuğu
+tonka bean¦tonkaboon¦Tonkabohne¦tonka fasulyesi
+candy floss accord¦suikerspinakkoord¦Zuckerwatte-Akkord¦pamuk şeker akoru
+cedar¦ceder¦Zeder¦sedir
+animalic musk¦dierlijke muskus¦animalischer Moschus¦hayvansı misk
+lemon¦citroen¦Zitrone¦limon
+lime¦limoen¦Limette¦misket limonu
+passion fruit¦passievrucht¦Passionsfrucht¦çarkıfelek meyvesi
+mango¦mango¦Mango¦mango
+melon¦meloen¦Melone¦kavun
+lily¦lelie¦Lilie¦zambak
+candy floss¦suikerspin¦Zuckerwatte¦pamuk şeker
+bergamot¦bergamot¦Bergamotte¦bergamot
+tuberose¦tuberoos¦Tuberose¦sümbülteber
+jasmine¦jasmijn¦Jasmin¦yasemin
+ylang-ylang¦ylang-ylang¦Ylang-Ylang¦ylang-ylang
+violet¦viooltje¦Veilchen¦menekşe
+rosewood¦rozenhout¦Rosenholz¦gül ağacı
+fruity musk¦fruitige muskus¦fruchtiger Moschus¦meyvemsi misk
+milk¦melk¦Milch¦süt
+mimosa¦mimosa¦Mimose¦mimoza
+warm milk¦warme melk¦warme Milch¦sıcak süt
+spicy notes¦kruidige noten¦würzige Noten¦baharatlı notalar
+pepper¦peper¦Pfeffer¦karabiber
+musk¦muskus¦Moschus¦misk
+woody notes¦houtachtige noten¦holzige Noten¦odunsu notalar
+amber¦amber¦Amber¦amber
+aquatic notes¦aquatische noten¦aquatische Noten¦su notaları
+mandarin¦mandarijn¦Mandarine¦mandalina
+orchid¦orchidee¦Orchidee¦orkide
+lavender¦lavendel¦Lavendel¦lavanta
+marine notes¦mariene noten¦marine Noten¦deniz notaları
+bay leaf¦laurierblad¦Lorbeerblatt¦defne yaprağı
+guaiac wood¦guajakhout¦Guajakholz¦guayak ağacı
+ambergris¦grijze amber¦Ambra¦gri amber
+oakmoss¦eikenmos¦Eichenmoos¦meşe yosunu
+geranium¦geranium¦Geranie¦ıtır
+rosemary¦rozemarijn¦Rosmarin¦biberiye
+sage¦salie¦Salbei¦adaçayı
+ambery notes¦amberachtige noten¦Ambernoten¦ambersi notalar
+basil¦basilicum¦Basilikum¦fesleğen
+tarragon¦dragon¦Estragon¦tarhun
+neroli¦neroli¦Neroli¦neroli
+anise¦anijs¦Anis¦anason
+benzoin¦benzoë¦Benzoe¦benzoin
+green notes¦groene noten¦grüne Noten¦yeşil notalar
+clary sage¦scharlei¦Muskatellersalbei¦misk adaçayı
+coriander¦koriander¦Koriander¦kişniş
+nutmeg¦nootmuskaat¦Muskatnuss¦muskat
+clove flower¦kruidnagelbloem¦Nelkenblüte¦karanfil çiçeği
+vetiver¦vetiver¦Vetiver¦vetiver
+leather¦leer¦Leder¦deri
+apple¦appel¦Apfel¦elma
+rhubarb¦rabarber¦Rhabarber¦ravent
+plum¦pruim¦Pflaume¦erik
+pink pepper¦roze peper¦rosa Pfeffer¦pembe biber
+cardamom¦kardemom¦Kardamom¦kakule
+white flowers¦witte bloemen¦weiße Blüten¦beyaz çiçekler
+elemi¦elemi¦Elemi¦elemi
+labdanum¦labdanum¦Labdanum¦laden reçinesi
+cinnamon¦kaneel¦Zimt¦tarçın
+fruity notes¦fruitige noten¦fruchtige Noten¦meyvemsi notalar
+iris¦iris¦Iris¦iris
+guaiac wood and cedar¦guajakhout en ceder¦Guajakholz und Zeder¦guayak ağacı ve sedir
+citrus¦citrusvruchten¦Zitrusfrüchte¦narenciye
+amyris¦amyris¦Amyris¦amiris
+ginger¦gember¦Ingwer¦zencefil
+floral notes¦bloemige noten¦blumige Noten¦çiçeksi notalar
+leathery notes¦leerachtige noten¦ledrige Noten¦derimsi notalar
+balsamic notes¦balsemachtige noten¦balsamische Noten¦balzamik notalar
+incense¦wierook¦Weihrauch¦tütsü
+pistachio¦pistache¦Pistazie¦antep fıstığı
+coconut¦kokosnoot¦Kokosnuss¦hindistan cevizi
+cherry¦kers¦Kirsche¦kiraz

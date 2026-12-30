@@ -18,6 +18,8 @@ async function lire(request, chemin) {
   memoire[chemin] = { v, fin: Date.now() + 10 * 60 * 1000 };
   return v;
 }
+export const traductions = (request) => lire(request, "/assets/data/traductions.json");
+export { traducteur, traduireHtml } from "../../assets/js/traduire-commun.js";
 export const planches = (request) => lire(request, "/assets/data/planches.json");
 export const conseils = async (request) => (await lire(request, "/assets/data/conseils.json")).fiches || {};
 

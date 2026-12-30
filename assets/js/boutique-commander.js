@@ -184,7 +184,7 @@
     var config = {
       apiKey: RELAIS_CLE,
       country: pays(),
-      language: "fr-fr"
+      language: { en: "en-us", nl: "nl-nl", de: "de-de", tr: "en-us" }[document.documentElement.lang] || "fr-fr"
     };
 
     /* LE FILTRE QUI MANQUAIT. Sans lui, la carte montrait les points de
@@ -294,7 +294,7 @@
     // « choisissez votre point relais » sous un point relais choisi donne
     // l'impression que la page n'a pas compris.
     var e = $("bc-erreur");
-    if (e && /point relais/i.test(e.textContent)) { e.textContent = ""; e.hidden = true; }
+    if (e && /point relais|pickup point|afhaalpunt|Paketshop|[Tt]eslim nokta/i.test(e.textContent)) { e.textContent = ""; e.hidden = true; }
   }
 
   /* --- Le paiement ----------------------------------------------------- */

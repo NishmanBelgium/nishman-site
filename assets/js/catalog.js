@@ -1152,9 +1152,10 @@
     if (!enrichissement) {
       const lire = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=2"),
-        lire("/assets/data/planches.json?v=3"), lire("/assets/data/conseils.json?v=1")]);
+        lire("/assets/data/planches.json?v=3"), lire("/assets/data/conseils.json?v=1"),
+        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=1")]);
     }
-    enrichissement.then(([G, pl, co]) => {
+    enrichissement.then(([G, pl, co, tc, dico]) => {
       const nom = sheet.querySelector(".sheet-name");
       if (!nom || nom.textContent !== p.name) return;   // une autre fiche a été ouverte entre-temps
       const cadre = sheet.querySelector(".sheet-image");
@@ -1164,13 +1165,15 @@
         if (window.NishmanBrancherGalerie) window.NishmanBrancherGalerie(sheet);
       }
       const desc = sheet.querySelector(".sheet-desc");
-      const c = LANG === "fr" && (co.fiches || {})[p.ean];
+      const t = tc.traducteur(dico, LANG);
+      let c = (co.fiches || {})[p.ean];
+      if (c && LANG !== "fr" && t(c.accroche) === c.accroche) c = null;
       const u = G.mots(LANG);
       if (c && desc) {
-        desc.textContent = c.accroche;
+        desc.textContent = t(c.accroche);
         desc.insertAdjacentHTML("afterend", G.notes((pl.produits || {})[p.ean], LANG)
-          + `<div class="pro-conseil"><h3>${u.emploi}</h3><p>${escapeHtml(c.emploi)}</p></div>`
-          + `<div class="pro-conseil"><h3>${u.choisir}</h3><p>${escapeHtml(c.choisir)}</p></div>`);
+          + `<div class="pro-conseil"><h3>${u.emploi}</h3><p>${escapeHtml(t(c.emploi))}</p></div>`
+          + `<div class="pro-conseil"><h3>${u.choisir}</h3><p>${escapeHtml(t(c.choisir))}</p></div>`);
       }
       /* Toute la gamme, dans l'ordre, pour passer d'une cire à l'autre. */
       const codes = G.ranger(PRODUCTS.filter((x) => x.category === p.category)).map((x) => [x, G.numero(x).code]).filter((o) => o[1]);

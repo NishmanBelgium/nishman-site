@@ -55,6 +55,9 @@ def scene(e,fichier=None):
             dd=np.abs((h-z+180)%360-180); w=np.clip((38-dd)/14,0,1)*np.clip((c-6)/8,0,1); w=cv2.GaussianBlur(w.astype(np.float32),(0,0),.8)
             hh=np.radians(h+dz); cc=c*np.clip(ch1/ch0,.6,1.5); dl=(t1[0]-t[0])*.8*np.clip(l[...,0]/max(t[0],1),0,1)
             N=np.stack([np.clip(l[...,0]+dl,0,100),cc*np.cos(hh),cc*np.sin(hh)],2); L2=L2*(1-w[...,None])+N*w[...,None]
+    if e[-5:]=='88455' and fichier: # couvercle 01 : canard sur la photo de la marque, bleu en vrai
+        h=np.degrees(np.arctan2(l[...,2],l[...,1]))%360; w=(np.clip((c-5)/6,0,1)*np.clip((250-h)/12,0,1)*np.clip((h-165)/12,0,1)).astype(np.float32); w=cv2.GaussianBlur(w,(0,0),.8)[...,None]
+        a_=np.radians(268); L2=l*(1-w)+np.stack([l[...,0]*.95,c*1.9*np.cos(a_),c*1.9*np.sin(a_)],2)*w
     o=np.clip(rgb(L2),0,255)
     return o,(x0,y0,x1,y1),note
 C=800
@@ -71,7 +74,7 @@ def detoure(e):
     # la même ombre que les scènes : au sol, vers la droite, douce
     sh=Image.new('L',(C,C),0); hh=max(10,int(a.width*.10)); q=ImageDraw.Draw(sh); q.ellipse((x+a.width*.10,y+a.height-hh*1.1,x+a.width*1.16,y+a.height+hh*.55),fill=120); sh=sh.filter(ImageFilter.GaussianBlur(hh*.5))
     o.paste(Image.new('RGB',(C,C),(60,56,52)),(0,0),sh.point(lambda v:int(v*.75))); o.paste(a,(x,y),a); return np.asarray(o).astype(np.float32)
-EXCLU={'84518','81050'}
+EXCLU={'84518','81050','88851','72810'} # emballage différent du nôtre, ou pas de vue fermée
 if __name__=='__main__':
     T=[];J={};TX=[]
     for e in dict.fromkeys(list(BO)+list(PR)):
@@ -88,7 +91,7 @@ if __name__=='__main__':
             except Exception as x: r=None
             if not r: print('vue non prise',e,n); continue
             im,_=poser(r[0],r[1]); q='boite' if 'box' in n else 'ouvert'
-            if (q=='boite' and e[-5:]=='84518') or q in J[e] or (e[-5:]=='88462' and '150ml' in n) or (e[-5:]=='88851' and 'bottle-box' in n): continue
+            if (q=='boite' and e[-5:] in('84518','88851')) or q in J[e] or (e[-5:]=='88462' and '150ml' in n) or (e[-5:]=='88851' and 'bottle-box' in n): continue
             J[e].append(q); Image.fromarray(np.clip(im,0,255).astype('uint8')).save(f'neuf2/{e}-{q}.webp',quality=88); TX.append((e,q))
         if e[-5:]=='81050':
             r=scene(e,SRC[e]); im,_=poser(r[0],r[1]); Image.fromarray(np.clip(im,0,255).astype('uint8')).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert'); TX.append((e,'ouvert'))

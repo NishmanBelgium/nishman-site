@@ -18,7 +18,7 @@ import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif, fetesActives } from "../_promo_decembre.js";
 import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
-import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils, ranger, numero } from "./_galerie.js";
+import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils, traductions, traducteur, traduireHtml, ranger, numero } from "./_galerie.js";
 
 /* LA MENTION SOUS LE PRIX NOMME L'OPÉRATION EN COURS, ET SA DATE DE FIN.
  *
@@ -388,7 +388,8 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
   const u = mots(l);
   const pl = extra.pl || {};
   const planche = (pl.produits || {})[String(p.ean)];
-  const conseil = l === "fr" ? extra.conseil : null;
+  const t = extra.t || ((x) => x);
+  const conseil = extra.conseil && t(extra.conseil.accroche) !== extra.conseil.accroche || l === "fr" ? extra.conseil : null;
   const suf = l === "fr" ? "" : "?l=" + l;
   const url = base + "/boutique/" + p.slug + "/";
   const slugFam = slugFamille(p.famille);
@@ -578,7 +579,7 @@ ${conseil ? `
     <div class="fiche-bloc"><h2>${echapper(conseil.titre)}</h2><p>${echapper(conseil.texte)}</p></div>
     <div class="fiche-bloc"><h2>${u.choisir}</h2><p>${echapper(conseil.choisir)}</p></div>` : ""}
     ${echelle(p, extra.famille || [], pl, l)}
-${!conseil && l === "fr" && usine && usine.mode_emploi ? `
+${!conseil && usine && usine.mode_emploi ? `
     <!-- Le mode d'emploi vient du catalogue produit de l'usine, traduit.
          C'est la question que les salons posaient le plus souvent, et à
          laquelle la fiche ne répondait pas. -->
@@ -586,14 +587,14 @@ ${!conseil && l === "fr" && usine && usine.mode_emploi ? `
       <h2>Mode d'emploi</h2>
       <p>${echapper(usine.mode_emploi)}</p>
     </div>` : ""}
-${l === "fr" && usine && usine.notes ? `
+${usine && usine.notes ? `
     <div class="fiche-bloc">
       <h2>La fragrance</h2>
       <dl class="fiche-pyramide">${Object.keys(usine.notes).map((etage) => `
-        <dt>${echapper(etage)}</dt><dd>${echapper(usine.notes[etage].join(", "))}</dd>`).join("")}
+        <dt>${echapper(etage)}</dt><dd>${echapper(usine.notes[etage].map(t).join(", "))}</dd>`).join("")}
       </dl>
     </div>` : ""}
-${l === "fr" && odeur ? `
+${odeur ? `
     <!-- L'inspiration de la fragrance, avec la matière qui la porte.
          C'est le même couple image + mot que sur la page de famille :
          le visiteur qui a cliqué depuis la famille retrouve exactement
@@ -605,9 +606,9 @@ ${l === "fr" && odeur ? `
     </div>` : ""}
 
 ${usine && usine.precautions ? `
-    <p class="fiche-precautions" lang="fr"><b>Précautions d'emploi.</b> ${echapper(usine.precautions)}</p>` : ""}
+    <p class="fiche-precautions"><b>Précautions d'emploi.</b> ${echapper(usine.precautions)}</p>` : ""}
 
-    ${l !== "fr" ? "" : `<p class="fiche-pro">Vous êtes coiffeur ou barbier ?
+    ${`<p class="fiche-pro">Vous êtes coiffeur ou barbier ?
       <a href="/">Le catalogue professionnel passe par l'accueil</a> — vente
       au carton, facture et livraison.</p>`}
   </div>
@@ -628,7 +629,7 @@ ${autres.length ? `
           : (v.ttc_plein ? `<s>${euros(v.ttc_plein)}</s> ${euros(v.ttc)}` : euros(v.ttc))}</span>
       </a>`).join("\n      ")}
     </div>
-    <p class="fiche-suite-tout"><a href="${echapper(lienFam)}">${u.tout} ${echapper(fam ? fam.nom : p.famille || "")} →</a></p>
+    <p class="fiche-suite-tout"><a href="${echapper(lienFam)}">${u.tout} ${echapper(t(fam ? fam.nom : p.famille || ""))} →</a></p>
   </div>
 </section>` : ""}
 
@@ -672,7 +673,8 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
   });
 })();
 </script>
-<script src="/assets/js/galerie.js?v=2" defer></script>
+<script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
+<script src="/assets/js/traduire-page.js?v=1" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-decembre.js?v=421"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
@@ -734,7 +736,7 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
    * donc les deux attentes se recouvrent et la seconde devient gratuite. */
   const usinePromesse = fichesUsine(request);
   const l = langueDe(request);
-  const enrichi = Promise.all([planches(request), conseils(request)]);
+  const enrichi = Promise.all([planches(request), conseils(request), l === "fr" ? null : traductions(request)]);
 
   let trouve;
   try { trouve = await parSlug(request, params.fiche); }
@@ -767,7 +769,8 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
   const enStock = await disponibiliteUnitaire(env, trouve.produit.ean, waitUntil);
 
   const usine = (await usinePromesse)[String(trouve.produit.ean)] || null;
-  const [pl, tousConseils] = await enrichi;
+  const [pl, tousConseils, dico] = await enrichi;
+  const t = traducteur(dico, l);
   /* La même eau de Cologne dans l'autre taille : les petites et les grandes ont
      chacune leur gamme, ce lien évite qu'elles s'ignorent. */
   let autreTaille = null;
@@ -775,9 +778,10 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
     try { autreTaille = (await catalogue(request)).find((x) => /^Colognes /.test(x.famille) && x.famille !== trouve.produit.famille
       && numero(x).code === numero(trouve.produit).code) || null; } catch (e) { /* un agrément */ }
   }
-  const extra = { l, pl, famille, autreTaille, conseil: tousConseils[String(trouve.produit.ean)] || null };
+  const extra = { l, t, pl, famille, autreTaille, conseil: tousConseils[String(trouve.produit.ean)] || null };
 
-  return new Response(page(trouve.produit, base, indexable, autres, enStock, usine, extra), {
+  const html = page(trouve.produit, base, indexable, autres, enStock, usine, extra);
+  return new Response(l === "fr" ? html : traduireHtml(html, t, l), {
     headers: {
       // _headers ne s'applique pas aux pages produites par une fonction.
       ...ENTETES_SECURITE,
