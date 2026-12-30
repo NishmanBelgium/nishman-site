@@ -2094,6 +2094,9 @@
   // supposer qu'il lit.
   function initBienvenue() {
     if (connecte()) return;
+    // Un salon venu d'une pub ou d'un mail a déjà les prix ouverts : la fenêtre les lui cachait dès qu'il
+    // faisait défiler la page (vu le 30/12/2026). Le compte est demandé au moment de commander.
+    if (document.documentElement.classList.contains("vient-offre")) return;
     try { if (localStorage.getItem(CLE_BIENVENUE)) return; } catch (x) {}
 
     let fait = false;
