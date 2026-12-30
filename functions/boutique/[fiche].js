@@ -437,15 +437,15 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
-<link rel="stylesheet" href="/assets/css/boutique.css?v=452" />
+<link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=4" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=5" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
                 display: grid; gap: 32px; grid-template-columns: 1fr; }
   @media (min-width: 820px) { .fiche-page { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; } }
-  .fiche-visuel { background: #f4f1ea; border-radius: 16px; overflow: hidden; }
+  .fiche-visuel { background: #F7F7F7; border-radius: 16px; overflow: hidden; }
   .fiche-visuel img { width: 100%; height: auto; display: block; }
   .fiche-fam { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem;
                color: #8a8070; margin-bottom: 8px; }
@@ -501,7 +501,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
   @media (min-width: 720px) { .fiche-voisins { grid-template-columns: repeat(4, 1fr); } }
   .voisin { display: block; text-decoration: none; color: inherit; }
   .voisin-img { display: grid; place-items: center; aspect-ratio: 1/1; overflow: hidden;
-                background: #EEEBE5; border-radius: var(--r-objet);
+                background: #F7F7F7; border-radius: var(--r-objet);
                 transition: background .22s ease; }
   .voisin-img img { max-width: 100%; max-height: 100%; width: auto; height: auto;
                     object-fit: contain; }
@@ -674,7 +674,7 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 })();
 </script>
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=1" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=2" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-decembre.js?v=421"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>

@@ -81,15 +81,15 @@ export function galerie(p, pl, l) {
   const vues = [{ cle: "pot", nom: u.pot, img: `/assets/img/products/${p.image}`,
     html: `<img src="/assets/img/products/${echapper(p.image)}" alt="${echapper(p.nom || p.name)}" width="800" height="800" fetchpriority="high" />` }];
   // Les autres vues de la marque : pot ouvert, boîte. Même décor, même taille.
-  for (const v of (f && f.v) || []) vues.push({ cle: v, nom: u[v], img: `/assets/img/vues/${p.ean}-${v}.webp`,
-    html: `<img src="/assets/img/vues/${echapper(p.ean)}-${v}.webp" alt="${echapper(p.nom_court || p.nom || p.name)} — ${echapper(u[v])}" width="800" height="800" loading="lazy" decoding="async" />` });
+  for (const v of (f && f.v) || []) vues.push({ cle: v, nom: u[v], img: `/assets/img/vues/${p.ean}-${v}.webp?v=2`,
+    html: `<img src="/assets/img/vues/${echapper(p.ean)}-${v}.webp?v=2" alt="${echapper(p.nom_court || p.nom || p.name)} — ${echapper(u[v])}" width="800" height="800" loading="lazy" decoding="async" />` });
   if (f && f.t) {
     const [g, h, s, b] = f.t.map((c) => mot(pl, c, l));
     const t = titrePlanche(p);
-    vues.push({ cle: "planche", nom: u.planche, img: `/assets/img/matiere/${f.m}.webp`,
+    vues.push({ cle: "planche", nom: u.planche, img: `/assets/img/matiere/${f.m}.webp?v=2`,
       html: `<div class="planche">
         <img class="pl-logo" src="/assets/img/nishman.svg" alt="" width="188" height="100" />
-        <img class="pl-mat" src="/assets/img/matiere/${echapper(f.m)}.webp" alt="" width="580" height="300" loading="lazy" decoding="async" />
+        <img class="pl-mat" src="/assets/img/matiere/${echapper(f.m)}.webp?v=2" alt="" width="580" height="300" loading="lazy" decoding="async" />
         <p class="pl-g">${echapper(g)}</p>
         <p class="pl-h"><b>${echapper(h)}</b><span>${echapper(s)}</span></p>
         <p class="pl-b">${echapper(b)}</p>

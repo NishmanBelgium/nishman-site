@@ -112,7 +112,7 @@ function article(p, base, dispo) {
   const nom = p.nom_court || p.nom;
   const titre = couper(["NISHMAN", nom, p.volume].filter(Boolean).join(" "), TITRE_MAX);
   const lien = base + "/boutique/" + p.slug + "/";
-  const image = base + "/assets/img/products/" + String(p.image).replace("-2027", ""); // Shopping garde les packshots sur fond blanc
+  const image = base + "/assets/img/products/" + String(p.image).replace("-2027b", ""); // Shopping garde les packshots sur fond blanc
 
   const lignes = [
     "<g:id>" + echapper(p.ean) + "</g:id>",

@@ -1,6 +1,6 @@
 /* La galerie des fiches et les blocs qui l'accompagnent. Le beige est celui
    des photos de l'usine : la texture s'y fond sans bord visible. */
-.gal { --beige: #EEEBE5; min-width: 0; }
+.gal { --beige: #F7F7F7; min-width: 0; }
 .gal-piste { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 16px;
   background: var(--beige); scrollbar-width: none; }
 .gal-piste::-webkit-scrollbar { display: none; }
@@ -10,11 +10,11 @@
 .gal-min button { flex: 0 1 104px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 .75rem/1.3 var(--texte);
   color: var(--encre-douce); }
 .gal-min img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 10px;
-  background: #EEEBE5; border: 2px solid transparent; margin-bottom: 5px; }
+  background: #F7F7F7; border: 2px solid transparent; margin-bottom: 5px; }
 .gal-min [aria-current] { color: var(--encre); }
 .gal-min [aria-current] img { border-color: var(--encre); }
 
-.planche { position: relative; width: 100%; height: 100%; container-type: inline-size; color: #161613; background: #EEEBE5; overflow: hidden; }
+.planche { position: relative; width: 100%; height: 100%; container-type: inline-size; color: #161613; background: #F7F7F7; overflow: hidden; }
 .planche p { margin: 0; position: absolute; font-size: 3.9cqw; line-height: 1.2; max-width: none; }
 .pl-logo { position: absolute; left: 6cqw; top: 6cqw; width: 17cqw; height: auto; }
 .pl-mat { position: absolute; left: 17cqw; top: 30cqw; width: 66cqw; height: auto; }
@@ -58,7 +58,7 @@
 .ech [aria-current] { background: #161613; color: #fff; border-radius: 8px; }
 
 /* Les derniers posts, sur la page de la boutique */
-.mvt { padding: var(--e8) 0; background: #EEEBE5; }
+.mvt { padding: var(--e8) 0; background: #F7F7F7; }
 .mvt-tete { display: flex; justify-content: space-between; align-items: end; gap: var(--e4); flex-wrap: wrap; margin-bottom: var(--e5); }
 .mvt h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-stretch: 75%; font-weight: 900; text-transform: uppercase; }
 .mvt-tete a { font-weight: 600; color: var(--encre); display: inline-flex; min-height: 44px; align-items: center; }
@@ -100,7 +100,7 @@
 @media (min-width: 820px) { .achat-colle { display: none; } }
 
 /* Les rayons : la première chose sous le film de la boutique */
-.rayons { padding: var(--e7) 0; background: #EEEBE5; }
+.rayons { padding: var(--e7) 0; background: #F7F7F7; }
 .rayons-tete { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: var(--e4); margin-bottom: var(--e5); }
 .rayons h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-stretch: 75%; font-weight: 900; text-transform: uppercase; }
 .rayons-tete a { font-weight: 600; color: var(--encre); min-height: 44px; display: inline-flex; align-items: center; }
@@ -137,3 +137,5 @@
 .tailles { display: flex; gap: 8px; margin: -6px 0 18px; }
 .tailles > * { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; border: 1px solid #cfcabd; border-radius: 8px; font-size: .9rem; font-weight: 600; color: inherit; text-decoration: none; }
 .tailles [aria-current] { border: 2px solid var(--encre); } .tailles a:hover { background: var(--gris-fond); }
+.mvt-tete .mvt-suivre { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: #101010; }
+@media (max-width: 640px) { .mvt-tete .mvt-suivre { width: 100%; justify-content: center; } }

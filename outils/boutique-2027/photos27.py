@@ -9,6 +9,12 @@ for e in PR:
         h=open(f'html/{PRO[e[-5:]]}.html').read(); r=[n for n in re.findall(r'/img[a-z0-9-]*/([^/"?]+\.(?:webp|png|jpg))',h) if 'logo' not in n and 'specs' not in n and 'texture' not in n and os.path.exists('img/'+n)]
         if r: SRC[e]=r[0]
 CREME=np.array([238,235,229],np.float32)
+BLANC=np.array([247,247,247],np.float32) # le fond livré (Dilhan, 30/12 : pas de crème)
+def fin(im,serre=False):
+    im=np.clip(im,0,255).astype(np.float32); l=lab(im); r=lab(CREME.reshape(1,1,3))[0,0]; k=np.clip(l[...,0]/r[0],0,1)
+    d=np.hypot(l[...,1]-r[1]*k,l[...,2]-r[2]*k); w=np.clip((9-d)/5,0,1)*np.clip((l[...,0]-35)/20,0,1)
+    if serre: w=np.clip((4.5-d)/2.5,0,1)*np.clip((l[...,0]-60)/20,0,1)
+    w=cv2.GaussianBlur(w.astype(np.float32),(0,0),1)[...,None]; return np.clip(im*(1+w*(BLANC/CREME-1)),0,255)
 def lab(a): return cv2.cvtColor((np.clip(a,0,255)/255).astype(np.float32),cv2.COLOR_RGB2LAB)
 def rgb(l): return cv2.cvtColor(l.astype(np.float32),cv2.COLOR_LAB2RGB)*255
 def teintes(l,m):
@@ -27,7 +33,7 @@ def teintes_(l,m,mini):
             if abs((j*5+2.5-z+180)%360-180)<32: H[j]=0
     return out
 def ref_de(e):
-    p=PR.get(e) or BO[e]; a=Image.open(SITE+'assets/img/products/'+p['image'].replace('-2027','')).convert('RGBA'); return a
+    p=PR.get(e) or BO[e]; a=Image.open(SITE+'assets/img/products/'+p['image'].replace('-2027b','').replace('-2027','')).convert('RGBA'); return a
 def scene(e,fichier=None):
     a=np.asarray(Image.open('img/'+(fichier or SRC[e])).convert('RGB')).astype(np.float32); H,W=a.shape[:2]
     bord=np.r_[a[:12].reshape(-1,3),a[:,:12].reshape(-1,3)]; 
@@ -85,20 +91,20 @@ if __name__=='__main__':
             im=detoure(e)
             if im is None: print('garde',e); continue
             J[e]=['detoure']
-        Image.fromarray(np.clip(im,0,255).astype('uint8')).save(f'neuf2/{e}.webp',quality=88)
+        Image.fromarray(fin(im).astype('uint8')).save(f'neuf2/{e}.webp',quality=88)
         for k,n in enumerate([x for x in I.get(e,[])[1:] if 'specs' not in x]):
             try: r=scene(e,n)
             except Exception as x: r=None
             if not r: print('vue non prise',e,n); continue
             im,_=poser(r[0],r[1]); q='boite' if 'box' in n else 'ouvert'
             if (q=='boite' and e[-5:] in('84518','88851')) or q in J[e] or (e[-5:]=='88462' and '150ml' in n) or (e[-5:]=='88851' and 'bottle-box' in n): continue
-            J[e].append(q); Image.fromarray(np.clip(im,0,255).astype('uint8')).save(f'neuf2/{e}-{q}.webp',quality=88); TX.append((e,q))
+            J[e].append(q); Image.fromarray(fin(im).astype('uint8')).save(f'neuf2/{e}-{q}.webp',quality=88); TX.append((e,q))
         if e[-5:]=='81050':
-            r=scene(e,SRC[e]); im,_=poser(r[0],r[1]); Image.fromarray(np.clip(im,0,255).astype('uint8')).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert'); TX.append((e,'ouvert'))
+            r=scene(e,SRC[e]); im,_=poser(r[0],r[1]); Image.fromarray(fin(im).astype('uint8')).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert'); TX.append((e,'ouvert'))
         if e[-5:]=='70960':
-            r=scene(e,'nishman-m11-matte-clay-hair-wax-texture.webp'); im,_=poser(r[0],r[1]); Image.fromarray(np.clip(im,0,255).astype('uint8')).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert'); TX.append((e,'ouvert'))
+            r=scene(e,'nishman-m11-matte-clay-hair-wax-texture.webp'); im,_=poser(r[0],r[1]); Image.fromarray(fin(im).astype('uint8')).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert'); TX.append((e,'ouvert'))
         if e[-5:]=='73671':
-            Image.open(SITE+f'assets/img/pots-ouverts/{e}.webp').resize((C,C),Image.LANCZOS).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert')
+            Image.fromarray(fin(np.asarray(Image.open(SITE+f'assets/img/pots-ouverts/{e}.webp').convert('RGB').resize((C,C),Image.LANCZOS))).astype('uint8')).save(f'neuf2/{e}-ouvert.webp',quality=88); J[e].append('ouvert')
     # M11 : son pot ouvert vient de sa page
     json.dump(J,open('neuf.json','w')); print(len(T),len(TX),len(J))
     def planche(L,nom,W=8):

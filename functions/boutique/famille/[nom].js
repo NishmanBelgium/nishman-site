@@ -377,8 +377,8 @@ function page(slug, f, produits, base, indexable, l) {
 <link rel="stylesheet"
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
-<link rel="stylesheet" href="/assets/css/boutique.css?v=452" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=4" />
+<link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=5" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
 <style>
@@ -402,7 +402,7 @@ function page(slug, f, produits, base, indexable, l) {
      navigateur sait faire. Au survol, elle glisse d'une demi-largeur.
      Les deux mécanismes ne se marchent pas dessus : le défilement est
      coupé là où le survol existe. */
-  .fam-img { position: relative; background: #EEEBE5; border-radius: 14px;
+  .fam-img { position: relative; background: #F7F7F7; border-radius: 14px;
              overflow: hidden; margin-bottom: 10px; }
   .fam-piste { display: flex; width: 100%; }
   .fam-carte.a-odeur .fam-img { overflow-x: auto; scroll-snap-type: x mandatory;
@@ -491,7 +491,7 @@ ${pied()}
 <script src="/assets/js/promo-decembre.js?v=421"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=1" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=2" defer></script>`}
 </body>
 </html>`;
 }

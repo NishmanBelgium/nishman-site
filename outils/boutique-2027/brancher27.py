@@ -4,7 +4,7 @@ for f in('assets/data/boutique.json','assets/data/products.json'):
     t=open(R+f).read(); d=json.loads(t)
     for p in d:
         if p['ean'] not in J: continue
-        b,x=os.path.splitext(p['image']); b=b.replace('-2027',''); neuf=b+'-2027.webp'
+        b,x=os.path.splitext(p['image']); b=b.replace('-2027b','').replace('-2027',''); neuf=b+'-2027b.webp'
         shutil.copy(f"/home/claude/marque/neuf2/{p['ean']}.webp",D+neuf); 
         t=t.replace('"'+p['image']+'"','"'+neuf+'"'); n+=1
     assert [ {k:v for k,v in p.items() if k!='image'} for p in d]==[{k:v for k,v in p.items() if k!='image'} for p in json.loads(t)]
