@@ -25,16 +25,34 @@
   var L = window.NishmanL || function (x, n) { return n == null ? x : x.replace("{n}", n); };
   var langue = L.langue || "fr", SUF = L.suffixe || "";
 
-  // Les rayons de la page (coiffage, rasage…) : un usage, plusieurs familles.
+  // Les rayons, dans l'ordre voulu par Dilhan (30/12/2026). Un rayon réunit des
+  // familles ; `plus` y ajoute des fiches rangées ailleurs (un shampoing colorant
+  // sert aussi à la barbe), `sauf` en retire. `dans` fait d'un rayon une
+  // sous-catégorie. Une même fiche peut figurer dans deux rayons.
+  var GELS = ["8682035085850", "8682035081616", "8682035080978", "8682035080589", "8684736674470"];
+  var MILK_MOUSSE = ["8684736671523"], SHAMPOINGS_COLORANTS = ["8684736672278", "8684736672285"];
   var RAYONS = {
-    coiffage: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Crèmes & Brillantine", "Gels & Mousses"],
-    cheveux: ["Shampoings & Après-shampoings"],
-    rasage: ["Rasage", "Cream Cologne"],
-    colognes: ["Colognes 400 ml", "Colognes 100 ml"],
-    visage: ["Crème & Bien-être"],
-    barbe: ["Soins barbe"],
-    coloration: ["Coloration"]
+    coiffage:   { nom: "Coiffage", fam: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE },
+    mat:        { nom: "Rendu mat", dans: "coiffage", fam: ["Mat Wax"] },
+    brillant:   { nom: "Effet brillant", dans: "coiffage", fam: ["Aqua Wax", "Spider"], plus: GELS },
+    poudres:    { nom: "Poudres coiffantes", dans: "coiffage", fam: ["Poudres coiffantes"] },
+    sprays:     { nom: "Sprays, mousses et crèmes", dans: "coiffage", fam: ["Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE, sauf: GELS },
+    cheveux:    { nom: "Soin des cheveux", fam: ["Shampoings & Après-shampoings"] },
+    barbe:      { nom: "Barbe et moustache", fam: ["Soins barbe"], plus: SHAMPOINGS_COLORANTS },
+    rasage:     { nom: "Rasage", fam: ["Rasage", "Cream Cologne"] },
+    colognes:   { nom: "Eaux de Cologne", fam: ["Colognes 400 ml", "Colognes 100 ml"] },
+    visage:     { nom: "Soin du visage", fam: ["Crème & Bien-être"] },
+    coloration: { nom: "Coloration", fam: ["Coloration"] },
+    consommables: { nom: "Consommables", fam: ["Consommables"] },
+    coffrets:   { nom: "Coffrets", fam: ["Coffrets"] }
   };
+  function duRayon(cle) {
+    var r = RAYONS[cle];
+    return PRODUITS.filter(function (p) {
+      if (r.sauf && r.sauf.indexOf(p.ean) !== -1) return false;
+      return r.fam.indexOf(p.famille) !== -1 || (r.plus && r.plus.indexOf(p.ean) !== -1);
+    });
+  }
 
   // L'état de la vitrine. Il remplace l'ancienne variable FAMILLE : avec
   // 125 références et seize familles, le filtre seul ne suffisait pas —
@@ -87,9 +105,10 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=368")
+  fetch("/assets/data/boutique.json?v=369")
     .then(function (r) { return r.json(); })
     .then(function (d) {
+      d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js
       /* La remise en cours, appliquée dès la lecture : la grille, la
        * fiche et le panier affiché descendent tous de PRODUITS, donc une
        * seule application ici suffit. Le serveur refait le même calcul de
@@ -114,27 +133,27 @@
     });
 
   // ── filtres ─────────────────────────────────────────────────────────────
-  function familles() {
-    var vues = [], out = ["Tout"];
-    PRODUITS.forEach(function (p) {
-      if (vues.indexOf(p.famille) === -1) { vues.push(p.famille); out.push(p.famille); }
-    });
-    return out;
+  function dessinerFiltres() {
+    $("#filtres").innerHTML = '<button class="chip" data-rayon="" data-sur-place>' + L("Tout") + "</button>" +
+      Object.keys(RAYONS).filter(function (c) { return !RAYONS[c].dans; }).map(function (c) {
+        return '<button class="chip" data-sur-place data-rayon="' + c + '">' + echappe(L(RAYONS[c].nom)) + "</button>";
+      }).join("");
   }
 
-  function dessinerFiltres() {
-    $("#filtres").innerHTML = familles().map(function (f, i) {
-      return '<button class="chip" aria-pressed="' + (i === 0) + '" data-fam="' +
-             echappe(f) + '">' + echappe(L(f)) + "</button>";
+  // Les sous-catégories du rayon ouvert : une vignette par usage, avec un vrai
+  // produit dessus. Un rayon sans sous-catégorie n'en montre pas.
+  function dessinerSous() {
+    var zone = $("#sous-rayons"); if (!zone) return;
+    var pere = ETAT.rayon && (RAYONS[ETAT.rayon].dans || ETAT.rayon);
+    var sous = pere && !ETAT.q ? Object.keys(RAYONS).filter(function (c) { return RAYONS[c].dans === pere; }) : [];
+    zone.hidden = !sous.length;
+    zone.innerHTML = sous.map(function (c) {
+      var liste = duRayon(c), p = liste[0];
+      return '<button type="button" class="sous-rayon" data-sur-place data-rayon="' + (c === ETAT.rayon ? pere : c) +
+        '" aria-pressed="' + (c === ETAT.rayon) + '">' +
+        (p ? '<img src="/assets/img/products/' + echappe(p.image) + '" alt="" width="72" height="72" loading="lazy" />' : "") +
+        "<span><b>" + echappe(L(RAYONS[c].nom)) + "</b><i>" + L("{n} produits", liste.length) + "</i></span></button>";
     }).join("");
-    $("#filtres").addEventListener("click", function (e) {
-      var b = e.target.closest(".chip");
-      if (!b) return;
-      $$(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === b); });
-      ETAT.famille = b.dataset.fam; ETAT.rayon = "";
-      ETAT.vus = PAR_PAGE;
-      dessinerGrille();
-    });
   }
 
   // ── recherche et tri ────────────────────────────────────────────────────
@@ -166,7 +185,7 @@
   }
 
   function selection() {
-    var liste = ETAT.rayon ? PRODUITS.filter(function (p) { return RAYONS[ETAT.rayon].indexOf(p.famille) !== -1; })
+    var liste = ETAT.rayon ? duRayon(ETAT.rayon)
               : ETAT.famille === "Tout" ? PRODUITS.slice()
               : PRODUITS.filter(function (p) { return p.famille === ETAT.famille; });
 
@@ -257,6 +276,11 @@
       ETAT.rayon = RAYONS[a.dataset.rayon] ? a.dataset.rayon : ""; ETAT.famille = "Tout"; ETAT.q = ""; ETAT.vus = PAR_PAGE;
       if (champ) champ.value = "";
       marquerPuces(); dessinerGrille();
+      if (a.hasAttribute("data-sur-place")) {
+        var haut = document.querySelector(".filtres");
+        if (haut.getBoundingClientRect().top < 80) document.getElementById("toute-la-gamme").scrollIntoView();
+        return;
+      }
       var doux = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       document.getElementById("toute-la-gamme").scrollIntoView({ behavior: doux ? "smooth" : "auto" });
     });
@@ -267,10 +291,8 @@
   }
 
   function marquerPuces() {
-    $$(".chip").forEach(function (c) {
-      var f = c.dataset.fam;
-      c.setAttribute("aria-pressed", ETAT.rayon ? RAYONS[ETAT.rayon].indexOf(f) !== -1 : f === ETAT.famille);
-    });
+    var pere = ETAT.rayon ? (RAYONS[ETAT.rayon].dans || ETAT.rayon) : "";
+    $$(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c.dataset.rayon === pere); });
   }
 
   // Le stock vendable par code-barres, tel que le serveur l'applique.
@@ -315,6 +337,7 @@
     var visibles = liste.slice(0, ETAT.vus);
     var reste = liste.length - visibles.length;
 
+    dessinerSous();
     var champ = $("#bq-q"), vider = $("#bq-vider");
     if (vider) vider.hidden = !(champ && champ.value);
 
@@ -356,10 +379,7 @@
     ETAT.q = ""; ETAT.rayon = ""; ETAT.famille = "Tout"; ETAT.vus = PAR_PAGE;
     var champ = $("#bq-q");
     if (champ) champ.value = "";
-    $$(".chip").forEach(function (c) {
-      c.setAttribute("aria-pressed", c.dataset.fam === "Tout");
-    });
-    dessinerGrille();
+    marquerPuces(); dessinerGrille();
   });
 
   // ── interactions sur la grille ──────────────────────────────────────────

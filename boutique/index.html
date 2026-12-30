@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=5" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=6" />
 </head>
 <body>
 
@@ -100,7 +100,7 @@
         </div>
         <div class="rayons-col">
           <a class="rayon haut" href="/boutique/?rayon=coloration#toute-la-gamme" data-rayon="coloration"><img src="/assets/img/rayons/color.webp?v=2" alt="" width="760" height="1140" loading="lazy" decoding="async" /><span data-l>Coloration</span></a>
-          <a class="rayon carre rayon-tout" href="#toute-la-gamme" data-rayon=""><b id="rayon-total">132</b><i data-l>Voir tous les produits</i></a>
+          <a class="rayon carre rayon-tout" href="#toute-la-gamme" data-rayon=""><b id="rayon-total">131</b><i data-l>Voir tous les produits</i></a>
         </div>
       </div>
     </div>
@@ -129,7 +129,7 @@
 
   <section class="wrap gamme-titre" id="toute-la-gamme">
     <h2 data-l>Découvrir toute la gamme</h2>
-    <p data-l>Toutes les références. Cherchez un produit par son nom, ou filtrez par famille.</p>
+    <p data-l>Toutes les références. Cherchez un produit par son nom, ou choisissez une catégorie.</p>
   </section>
 
   <!-- Chercher, trier, puis filtrer. Dans cet ordre, parce que quelqu'un
@@ -162,6 +162,7 @@
   </nav>
 
   <div class="wrap">
+    <div class="sous-rayons" id="sous-rayons" hidden></div>
     <p class="bq-compte" id="bq-compte" role="status" aria-live="polite"></p>
     <div class="grille" id="grille"></div>
     <div class="bq-suite">
@@ -173,7 +174,7 @@
 <!-- index-catalogue:début -->
 <section class="wrap index-cat" aria-labelledby="index-cat-titre">
   <h2 id="index-cat-titre">Tout le catalogue</h2>
-  <p class="index-cat-lead">Les 132 références NISHMAN, rangées par famille.</p>
+  <p class="index-cat-lead">Les 131 références NISHMAN, rangées par famille.</p>
   <div class="index-cat-cols">
     <details class="index-cat-fam">
       <summary>Mat Wax <span>12</span></summary>
@@ -240,16 +241,17 @@
       </ul>
     </details>
     <details class="index-cat-fam">
-      <summary>Crèmes &amp; Brillantine <span>3</span></summary>
+      <summary>Crèmes &amp; Brillantine <span>4</span></summary>
       <ul>
         <li class="index-cat-tout"><a href="/boutique/famille/cremes-coiffantes/">Voir toute la famille Crèmes &amp; Brillantine</a></li>
         <li><a href="/boutique/cream-no-5-medium-hold-8682035088523/">CREAM NO 5 MEDIUM HOLD — 150 ML</a></li>
         <li><a href="/boutique/cream-no-6-extra-hold-8681665066826/">CREAM NO 6 EXTRA HOLD — 150 ML</a></li>
         <li><a href="/boutique/brilliantine-8684736673176/">BRILLIANTINE — 150 ML</a></li>
+        <li><a href="/boutique/creme-boucles-8684736673305/">CRÈME BOUCLES — 400 ML</a></li>
       </ul>
     </details>
     <details class="index-cat-fam">
-      <summary>Gels &amp; Mousses <span>11</span></summary>
+      <summary>Gels &amp; Mousses <span>10</span></summary>
       <ul>
         <li class="index-cat-tout"><a href="/boutique/famille/gels-mousses/">Voir toute la famille Gels &amp; Mousses</a></li>
         <li><a href="/boutique/foam-wax-00-8682035085799/">FOAM WAX 00 — 150 ML</a></li>
@@ -261,7 +263,6 @@
         <li><a href="/boutique/ultra-strong-hair-styling-gel-n-5-8682035080589/">ULTRA STRONG HAIR STYLING GEL N.5 — 750 ML</a></li>
         <li><a href="/boutique/sea-salt-foam-wax-8684736673657/">SEA SALT FOAM WAX — 150 ML</a></li>
         <li><a href="/boutique/wax-jellyboom-8684736674470/">WAX JELLYBOOM — 100 ML</a></li>
-        <li><a href="/boutique/tonique-capillaire-8681665066949/">TONIQUE CAPILLAIRE — 400 ML</a></li>
         <li><a href="/boutique/olive-oil-sheen-spray-coconut-oil-8682035086444/">OLIVE OIL SHEEN SPRAY COCONUT OIL — 400 ML</a></li>
       </ul>
     </details>
@@ -317,7 +318,7 @@
       </ul>
     </details>
     <details class="index-cat-fam">
-      <summary>Soins barbe <span>7</span></summary>
+      <summary>Soins barbe <span>8</span></summary>
       <ul>
         <li class="index-cat-tout"><a href="/boutique/famille/soins-barbe/">Voir toute la famille Soins barbe</a></li>
         <li><a href="/boutique/huile-a-barbe-30-ml-gold-one-8682035084563/">HUILE À BARBE 30 ML GOLD ONE — 30 ML</a></li>
@@ -327,6 +328,7 @@
         <li><a href="/boutique/crayon-et-brosse-barbe-brun-8684736670120/">CRAYON &amp; BROSSE BARBE BRUN</a></li>
         <li><a href="/boutique/parfum-adonis-alcohol-free-8682035080152/">PARFUM ADONIS (ALCOHOL FREE) — 75 ML</a></li>
         <li><a href="/boutique/parfum-genius-alcohol-free-8682035080169/">PARFUM GENIUS (ALCOHOL FREE) — 75 ML</a></li>
+        <li><a href="/boutique/mousse-lait-cheveux-et-barbe-8684736671523/">MOUSSE LAIT CHEVEUX &amp; BARBE — 200 ML</a></li>
       </ul>
     </details>
     <details class="index-cat-fam">
@@ -337,7 +339,7 @@
       </ul>
     </details>
     <details class="index-cat-fam">
-      <summary>Shampoings &amp; Après-shampoings <span>7</span></summary>
+      <summary>Shampoings &amp; Après-shampoings <span>8</span></summary>
       <ul>
         <li class="index-cat-tout"><a href="/boutique/famille/shampoings-apres-shampoings/">Voir toute la famille Shampoings &amp; Après-shampoings</a></li>
         <li><a href="/boutique/2-phase-conditioner-01-keratin-complex-8682035080473/">2 PHASE CONDITIONER 01 KERATIN COMPLEX — 400 ML</a></li>
@@ -347,6 +349,7 @@
         <li><a href="/boutique/hair-shampoo-anti-dandruff-8684736671813/">HAIR SHAMPOO ANTI-DANDRUFF — 480 ML</a></li>
         <li><a href="/boutique/hair-shampoo-anti-hairloss-8684736671820/">HAIR SHAMPOO ANTI-HAIRLOSS — 480 ML</a></li>
         <li><a href="/boutique/hair-shampoo-garlic-et-nettle-8684736671837/">HAIR SHAMPOO GARLIC &amp; NETTLE — 480 ML</a></li>
+        <li><a href="/boutique/tonique-capillaire-8681665066949/">TONIQUE CAPILLAIRE — 400 ML</a></li>
       </ul>
     </details>
     <details class="index-cat-fam">
@@ -365,17 +368,15 @@
       </ul>
     </details>
     <details class="index-cat-fam">
-      <summary>Crème &amp; Bien-être <span>13</span></summary>
+      <summary>Crème &amp; Bien-être <span>11</span></summary>
       <ul>
         <li class="index-cat-tout"><a href="/boutique/famille/creme-bien-etre/">Voir toute la famille Crème &amp; Bien-être</a></li>
         <li><a href="/boutique/tonique-visage-pure-control-8682035088943/">TONIQUE VISAGE PURE CONTROL — 200 ML</a></li>
         <li><a href="/boutique/masque-peel-off-silver-03-8682035084549/">MASQUE PEEL-OFF SILVER 03 — 200 ML</a></li>
         <li><a href="/boutique/masque-peel-off-noir-8682035084525/">MASQUE PEEL-OFF NOIR — 200 ML</a></li>
-        <li><a href="/boutique/creme-boucles-8684736673305/">CRÈME BOUCLES — 400 ML</a></li>
         <li><a href="/boutique/gommage-visage-abricot-8682035086024/">GOMMAGE VISAGE ABRICOT — 300 ML</a></li>
         <li><a href="/boutique/gommage-visage-avocat-8682035086017/">GOMMAGE VISAGE AVOCAT — 300 ML</a></li>
         <li><a href="/boutique/masque-peel-off-gold-8682035084532/">MASQUE PEEL-OFF GOLD — 200 ML</a></li>
-        <li><a href="/boutique/mousse-lait-cheveux-et-barbe-8684736671523/">MOUSSE LAIT CHEVEUX &amp; BARBE — 200 ML</a></li>
         <li><a href="/boutique/hand-et-face-cream-blackberry-8682035080800/">HAND &amp; FACE CREAM BLACKBERRY — 300 ML</a></li>
         <li><a href="/boutique/hand-et-face-cream-olive-oil-8682035083955/">HAND &amp; FACE CREAM OLIVE OIL — 300 ML</a></li>
         <li><a href="/boutique/hand-et-face-cream-pomegranate-8682035080794/">HAND &amp; FACE CREAM POMEGRANATE — 300 ML</a></li>
@@ -461,8 +462,8 @@
      est lu. Sans `defer`, pour la même raison. -->
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
-<script src="/assets/js/boutique-langues.js?v=3"></script>
-<script src="/assets/js/boutique.js?v=453"></script>
+<script src="/assets/js/boutique-langues.js?v=4"></script>
+<script src="/assets/js/boutique.js?v=455"></script>
 <script src="/assets/js/bandeau.js?v=333" defer></script>
 <script src="/assets/js/porte.js?v=219"></script>
 <script src="/assets/js/mesure.js?v=436" defer></script>

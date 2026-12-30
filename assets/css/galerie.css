@@ -139,3 +139,14 @@
 .tailles [aria-current] { border: 2px solid var(--encre); } .tailles a:hover { background: var(--gris-fond); }
 .mvt-tete .mvt-suivre { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: #101010; }
 @media (max-width: 640px) { .mvt-tete .mvt-suivre { width: 100%; justify-content: center; } }
+
+/* Les sous-catégories d'un rayon (coiffage : mat, brillant, poudres, sprays) */
+.sous-rayons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: var(--e5) 0 var(--e4); }
+.sous-rayons[hidden] { display: none; }
+.sous-rayon { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; text-align: left; cursor: pointer;
+  background: #fff; color: #161613; border: 1.5px solid #dcdcdc; border-radius: 14px; font: inherit; min-height: 92px; }
+.sous-rayon img { width: 72px; height: 72px; object-fit: contain; flex: none; }
+.sous-rayon span { min-width: 0; } .sous-rayon b { display: block; line-height: 1.2; } .sous-rayon i { font-style: normal; font-size: .84rem; color: #5c5c5c; }
+.sous-rayon:hover { border-color: #161613; } .sous-rayon[aria-pressed="true"] { border-color: #161613; box-shadow: inset 0 0 0 1.5px #161613; }
+@media (max-width: 760px) { .sous-rayons { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sous-rayon { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; font-size: .92rem; } }

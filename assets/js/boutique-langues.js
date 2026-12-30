@@ -101,12 +101,15 @@
   "Die ganze Produktreihe",
   "Tüm seriyi keşfet"
  ],
- "Toutes les références. Cherchez un produit par son nom, ou filtrez par famille.": [
-  "Every product. Search by name, or filter by family.",
-  "Alle producten. Zoek op naam of filter per reeks.",
-  "Alle Produkte. Suche nach Namen oder filtere nach Serie.",
-  "Tüm ürünler. Adıyla arayın veya seriye göre filtreleyin."
+ "Toutes les références. Cherchez un produit par son nom, ou choisissez une catégorie.": [
+  "Every product. Search by name, or choose a category.",
+  "Alle producten. Zoek op naam of kies een categorie.",
+  "Alle Produkte. Suche nach Namen oder wähle eine Kategorie.",
+  "Tüm ürünler. Adıyla arayın veya bir kategori seçin."
  ],
+ "Rendu mat": ["Matte finish", "Matte finish", "Mattes Finish", "Mat görünüm"],
+ "Effet brillant": ["Shiny finish", "Glanzend effect", "Glanzeffekt", "Parlak görünüm"],
+ "Sprays, mousses et crèmes": ["Sprays, foams and creams", "Sprays, mousses en crèmes", "Sprays, Schaum und Cremes", "Sprey, köpük ve kremler"],
  "Mon panier": [
   "My basket",
   "Mijn winkelmandje",
