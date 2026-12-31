@@ -2514,7 +2514,8 @@
   "tagline_de": "Rasierschaum",
   "description_de": "Cremiger Rasierschaum mit milder Formel für empfindliche Haut. Bereitet das Haar vor, schützt die Haut und hinterlässt ein angenehmes Gefühl nach der Rasur.",
   "tagline_tr": "Tıraş köpüğü",
-  "description_tr": "Hassas ciltler için yumuşak formüllü kremsi tıraş köpüğü. Kılı hazırlar, cildi korur ve tıraş sonrası konforlu bir his bırakır."
+  "description_tr": "Hassas ciltler için yumuşak formüllü kremsi tıraş köpüğü. Kılı hazırlar, cildi korur ve tıraş sonrası konforlu bir his bırakır.",
+  "retire": true
  },
  {
   "ean": "8684736674012",
@@ -2533,7 +2534,8 @@
   "tagline_de": "Rasierschaum",
   "description_de": "Cremiger Rasierschaum mit beruhigendem Menthol und sofortigem Frische-Effekt. Bereitet das Haar vor, schützt die Haut und hinterlässt ein angenehmes Gefühl nach der Rasur.",
   "tagline_tr": "Tıraş köpüğü",
-  "description_tr": "Yatıştırıcı mentollü ve anında serinletici etkili kremsi tıraş köpüğü. Kılı hazırlar, cildi korur ve tıraş sonrası konforlu bir his bırakır."
+  "description_tr": "Yatıştırıcı mentollü ve anında serinletici etkili kremsi tıraş köpüğü. Kılı hazırlar, cildi korur ve tıraş sonrası konforlu bir his bırakır.",
+  "retire": true
  },
  {
   "ean": "8684736675095",
