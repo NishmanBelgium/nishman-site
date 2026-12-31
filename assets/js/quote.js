@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  const ASSET_V = "465";
+  const ASSET_V = "466";
 
   // Mêmes conditions commerciales que le catalogue.
   //

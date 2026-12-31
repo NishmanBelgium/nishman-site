@@ -493,7 +493,7 @@ ${pied()}
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=4" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=5" defer></script>`}
 </body>
 </html>`;
 }

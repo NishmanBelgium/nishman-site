@@ -678,7 +678,7 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 })();
 </script>
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=4" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=5" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
 <script src="/assets/js/promo-soldes.js?v=5"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>

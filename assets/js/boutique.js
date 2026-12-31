@@ -113,7 +113,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=375")
+  fetch("/assets/data/boutique.json?v=376")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js
@@ -385,7 +385,7 @@
           '<button type="button" class="bq-plus" id="bq-tout">' + L("Voir tout le catalogue") + '</button>' +
         "</div>";
     } else {
-      $("#grille").innerHTML = visibles.map(carte).join("");
+      $("#grille").innerHTML = visibles.map(function (p) { return carte(p); }).join("");
     }
 
     var plus = $("#bq-plus");

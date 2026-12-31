@@ -21,7 +21,7 @@ for (const p of J) if (p.ttc_plein) {
   if (p.famille !== "Poudres coiffantes") dire(p.ttc <= D.prixRemise(base(p), T("2026-12-30")), p.nom + " plus cher qu'en décembre");
 }
 /* Poudres : toutes les 20 g de la gamme P et X5 à 11,90 → 10,10 €. */
-for (const p of J) if ((/^POUDRE /.test(p.nom_court) || p.ean === "8684736672810")) dire(p.ttc_plein === 11.9 && p.ttc === 10.1, p.nom_court + " " + p.ttc_plein + " → " + p.ttc);
+for (const p of J) if ((p.famille === "Poudres coiffantes" && !/ X1$/.test(p.nom_court))) dire(p.ttc_plein === 11.9 && p.ttc === 10.1, p.nom_court + " " + p.ttc_plein + " → " + p.ttc);
 /* Pas de prix bizarre : les centimes finissent par 0 ou 5 (Dilhan, 31/12). */
 for (const p of J) dire([0, 5].includes(Math.round(p.ttc * 100) % 10), p.nom + " " + p.ttc);
 dire(J.filter((p) => S.TAUX_FICHE[p.ean] && p.ttc_plein).length === 2, "shampoings en sachets");

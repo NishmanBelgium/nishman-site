@@ -16,7 +16,7 @@
   // écran d'accueil sauté. On reprend la main.
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-  const ASSET_V = "465";
+  const ASSET_V = "466";
 
   /* ── L'OFFRE DE DÉCEMBRE, DANS LA FENÊTRE D'ACCUEIL ────────────────────
    * Miroir daté de `functions/_calcul.js`. Le serveur fait foi ; cette
@@ -928,7 +928,7 @@
               <img src="${productImageSrc(p)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="900" height="900" />
             </div>
             <p class="product-cat">${escapeHtml(pText(p, "tagline") || catLabel(p.category))}</p>
-            <p class="product-name">${escapeHtml(p.name)}</p>
+            <p class="product-name">${escapeHtml(nomSansVolume(p))}</p>
             <p class="product-vol">${escapeHtml(p.volume || "")}</p>
             <div class="product-footer">
               ${priceZone(p, "")}
@@ -1131,7 +1131,7 @@
         <img src="${productImageSrc(p)}" alt="${escapeHtml(p.name)}" decoding="async" width="900" height="900" />
       </div>
       <p class="sheet-tagline">${escapeHtml(p.tagline || p.category)}</p>
-      <h2 class="sheet-name">${escapeHtml(p.name)}</h2>
+      <h2 class="sheet-name">${escapeHtml(nomSansVolume(p))}</h2>
       <p class="sheet-meta">${escapeHtml(p.volume || "")}${p.volume ? " · " : ""}EAN ${p.ean}</p>
       <p class="sheet-desc">${escapeHtml(pText(p, "description"))}</p>
       ${p.box_qty ? `<p class="sheet-packaging">${T.packaging(p.box_qty, unlocked() && priceOf(p) ? formatPrice(priceOf(p) * p.box_qty) : "")}</p>` : ""}
@@ -1160,7 +1160,7 @@
       const lire = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=3"),
         lire("/assets/data/planches.json?v=3"), lire("/assets/data/conseils.json?v=1"),
-        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=4")]);
+        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=5")]);
     }
     enrichissement.then(([G, pl, co, tc, dico]) => {
       const nom = sheet.querySelector(".sheet-name");
@@ -1649,6 +1649,11 @@
     renderCatButton();
     renderGrid();
     remonterALaGrille();
+  }
+
+  // La contenance est écrite juste en dessous : on ne la répète pas dans le nom.
+  function nomSansVolume(p) {
+    return p.volume ? p.name.replace(/\s+\d+\s*(ML|GR)$/i, "") : p.name;
   }
 
   // ---------- Initialisation ----------
