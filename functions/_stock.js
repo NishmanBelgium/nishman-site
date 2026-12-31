@@ -44,6 +44,8 @@ export const MARGE = 2;
  * décembre. Les trois coffrets (depuis le 15/12) et la Cologne 18 Vanilla
  * 100 ml (depuis le 23/12) suivent de nouveau le stock Odoo. */
 export const INDISPONIBLES = new Set([
+  "8684736674029", // SHAVING FOAM SENSITIVE 200 ML : lot défectueux (Dilhan, 31/12), bloqué même depuis un vieux panier
+  "8684736674012", // SHAVING FOAM SOOTHING MENTHOL 200 ML : idem
 ]);
 const EMPLACEMENT = "WH/Stock";
 const CACHE_MS = 45 * 1000;
