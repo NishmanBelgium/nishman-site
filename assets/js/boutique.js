@@ -317,7 +317,8 @@
 
   // Montrée seulement une fois le stock connu : on n'annonce pas un retour qu'on n'a pas vérifié.
   function dessinerArrivage() {
-    var s = $("#arrivage"); if (!s || !STOCK) return;
+    var s = $("#arrivage"); if (!s || !PRODUITS.length) return;
+    if (!STOCK && !/\.pages\.dev$/.test(location.hostname)) return;   // l'aperçu n'a pas de stock : on y montre la section quand même
     var liste = ARRIVAGE.map(function (e) { return PRODUITS.filter(function (p) { return p.ean === e; })[0]; })
       .filter(function (p) { return p && !epuise(p); }).slice(0, 8);
     s.hidden = !liste.length;
