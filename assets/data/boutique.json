@@ -544,6 +544,22 @@
   "slug": "poudre-sport-p1-8684736671004"
  },
  {
+  "ean": "8684736673350",
+  "nom": "POWDER HAIR STYLING WAX MILKY 20 GR",
+  "nom_court": "POUDRE MILKY",
+  "volume": "20 ML",
+  "famille": "Poudres coiffantes",
+  "image": "8684736673350-2027b.webp",
+  "ttc": 9.9,
+  "bientot": false,
+  "desc_fr": "Apporte volume et texture, pour un rendu mat et plus dense. Offre un contrôle léger. Volume longue durée, pensé pour le travail en salon.",
+  "desc_en": "The new-generation styling powder: instant volume, mattifying effect and invisible hold. Barbers' favorite for quick finishes between two visits.",
+  "desc_nl": "Het stylingpoeder van de nieuwe generatie: onmiddellijk volume, matterend effect en onzichtbare hold. De favoriet van barbiers voor snelle finishes tussendoor.",
+  "desc_de": "Das Stylingpuder der neuen Generation: sofortiges Volumen, mattierender Effekt und unsichtbarer Halt. Der Favorit der Barbiere für schnelle Finishes zwischendurch.",
+  "desc_tr": "Yeni nesil şekillendirici pudra: anında hacim, matlaştırıcı etki ve görünmez tutuş. Berberlerin ara dokunuşlar için favorisi.",
+  "slug": "poudre-milky-8684736673350"
+ },
+ {
   "ean": "8682035084518",
   "nom": "POWDER HAIR STYLING WAX ULTRA HOLD P5+",
   "nom_court": "POUDRE ULTRA HOLD P5+",
@@ -622,22 +638,6 @@
   "desc_de": "Texturierendes Styling-Puder in der 27-g-Flasche, das große Format der Serie. Wenige Prisen am Ansatz genügen für sofortiges Volumen und ein mattes Finish im gesamten Haar. Leichter Halt, dezenter maskuliner Duft, keine Rückstände beim Anfassen.",
   "desc_tr": "27 g şişede şekillendirici doku pudrası, serinin büyük boyu. Köklere birkaç tutam yeterlidir: anında hacim ve tüm saçta mat bitiş. Hafif tutuş, sade maskülen koku, dokunuşta kalıntı bırakmaz.",
   "slug": "hair-texture-powder-wax-8684736672810"
- },
- {
-  "ean": "8684736673350",
-  "nom": "POWDER HAIR STYLING WAX MILKY 20 GR",
-  "nom_court": "POUDRE MILKY",
-  "volume": "20 ML",
-  "famille": "Poudres coiffantes",
-  "image": "8684736673350-2027b.webp",
-  "ttc": 9.9,
-  "bientot": false,
-  "desc_fr": "Apporte volume et texture, pour un rendu mat et plus dense. Offre un contrôle léger. Volume longue durée, pensé pour le travail en salon.",
-  "desc_en": "The new-generation styling powder: instant volume, mattifying effect and invisible hold. Barbers' favorite for quick finishes between two visits.",
-  "desc_nl": "Het stylingpoeder van de nieuwe generatie: onmiddellijk volume, matterend effect en onzichtbare hold. De favoriet van barbiers voor snelle finishes tussendoor.",
-  "desc_de": "Das Stylingpuder der neuen Generation: sofortiges Volumen, mattierender Effekt und unsichtbarer Halt. Der Favorit der Barbiere für schnelle Finishes zwischendurch.",
-  "desc_tr": "Yeni nesil şekillendirici pudra: anında hacim, matlaştırıcı etki ve görünmez tutuş. Berberlerin ara dokunuşlar için favorisi.",
-  "slug": "poudre-milky-8684736673350"
  },
  {
   "ean": "8682035088523",
