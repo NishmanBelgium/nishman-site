@@ -43,7 +43,7 @@
     brillant:   { nom: "Effet brillant", dans: "coiffage", fam: ["Aqua Wax", "Spider"], plus: GELS },
     poudres:    { nom: "Poudres coiffantes", dans: "coiffage", fam: ["Poudres coiffantes"] },
     sprays:     { nom: "Sprays, mousses et crèmes", dans: "coiffage", fam: ["Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE, sauf: GELS, vignette: "8682035084815" },
-    cheveux:    { nom: "Soin des cheveux", fam: ["Shampoings & Après-shampoings"] },
+    cheveux:    { nom: "Soin des cheveux", fam: ["Shampoings & Après-shampoings"], plus: MILK_MOUSSE },
     barbe:      { nom: "Barbe et moustache", fam: ["Soins barbe"], plus: SHAMPOINGS_COLORANTS },
     rasage:     { nom: "Rasage", fam: ["Rasage", "Cream Cologne"] },
     colognes:   { nom: "Eaux de Cologne", fam: ["Colognes 400 ml", "Colognes 100 ml"] },
@@ -113,7 +113,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=374")
+  fetch("/assets/data/boutique.json?v=375")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js
