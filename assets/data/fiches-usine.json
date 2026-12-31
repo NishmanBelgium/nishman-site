@@ -971,6 +971,221 @@
   "8684736676160": {
    "mode_emploi": "Mouillez la barbe et la moustache. Appliquez le produit et massez doucement. Rincez soigneusement.",
    "type": "Shampoing hydratant et purifiant"
+  },
+  "8682035081746": {
+   "mode_emploi": "Saupoudrez les fibres sur les zones à densifier. Fixez avec une quantité suffisante de spray fixant. Lavez au shampoing pour éliminer le produit.",
+   "precautions": "Éviter le contact avec les yeux ; ne pas inhaler.",
+   "type": "Fibres de kératine pour cheveux clairsemés"
+  },
+  "8682035082378": {
+   "mode_emploi": "Agitez bien avant emploi. Tenez le flacon à la verticale. Vaporisez à environ 15 cm des racines visibles, sur cheveux secs. Laissez sécher une minute.",
+   "precautions": "Éviter les yeux et les peaux irritées. Ne pas inhaler. Ne pas utiliser dans un espace clos ou exigu.",
+   "type": "Correcteur de racines"
+  },
+  "8682035082392": {
+   "mode_emploi": "Agitez bien avant emploi. Tenez le flacon à la verticale. Vaporisez à environ 15 cm des racines visibles, sur cheveux secs. Laissez sécher une minute.",
+   "precautions": "Éviter les yeux et les peaux irritées. Ne pas inhaler. Ne pas utiliser dans un espace clos ou exigu.",
+   "type": "Correcteur de racines"
+  },
+  "8682035084167": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "notes aquatiques",
+     "pamplemousse",
+     "mandarine"
+    ],
+    "Notes de cœur": [
+     "jasmin",
+     "orchidée"
+    ],
+    "Notes de fond": [
+     "cèdre",
+     "bois de santal"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084174": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "lavande",
+     "bergamote"
+    ],
+    "Notes de cœur": [
+     "cèdre",
+     "muguet"
+    ],
+    "Notes de fond": [
+     "patchouli",
+     "vanille",
+     "bois de santal",
+     "ambre"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084198": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084204": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "lavande",
+     "bergamote"
+    ],
+    "Notes de cœur": [
+     "héliotrope"
+    ],
+    "Notes de fond": [
+     "ambre"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084211": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "notes marines",
+     "bergamote"
+    ],
+    "Notes de cœur": [
+     "géranium",
+     "romarin",
+     "sauge"
+    ],
+    "Notes de fond": [
+     "patchouli",
+     "notes ambrées"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084228": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "bergamote"
+    ],
+    "Notes de cœur": [
+     "lavande"
+    ],
+    "Notes de fond": [
+     "ambre",
+     "vanille",
+     "musc"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084235": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "basilic",
+     "citron",
+     "romarin",
+     "estragon",
+     "mandarine"
+    ],
+    "Notes de cœur": [
+     "néroli",
+     "géranium",
+     "muguet",
+     "anis"
+    ],
+    "Notes de fond": [
+     "vanille",
+     "fève tonka",
+     "cèdre",
+     "benjoin"
+    ]
+   },
+   "precautions": "Éviter le contour des yeux.",
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084242": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "bergamote",
+     "citron",
+     "notes marines"
+    ],
+    "Notes de cœur": [
+     "notes vertes",
+     "rose",
+     "muguet"
+    ],
+    "Notes de fond": [
+     "ambre",
+     "musc",
+     "mousse de chêne",
+     "bois de santal"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8682035084860": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "bergamote",
+     "pamplemousse",
+     "pomme",
+     "rhubarbe",
+     "prune",
+     "poivre rose",
+     "cardamome"
+    ],
+    "Notes de cœur": [
+     "géranium",
+     "fleurs blanches",
+     "muscade",
+     "élémi"
+    ],
+    "Notes de fond": [
+     "cèdre",
+     "ambre",
+     "labdanum",
+     "vétiver",
+     "bois de santal",
+     "musc",
+     "vanille",
+     "fève tonka"
+    ]
+   },
+   "type": "Eau de Cologne en spray"
+  },
+  "8684736676061": {
+   "mode_emploi": "Rasez-vous, puis rincez la peau. Séchez la peau. Vaporisez sur le visage ou le cou, puis tapotez légèrement.",
+   "notes": {
+    "Notes de tête": [
+     "citron",
+     "bergamote",
+     "ananas"
+    ],
+    "Notes de cœur": [
+     "tubéreuse",
+     "jasmin",
+     "ylang-ylang",
+     "violette",
+     "rose"
+    ],
+    "Notes de fond": [
+     "gousse de vanille",
+     "patchouli",
+     "cèdre",
+     "bois de rose",
+     "musc fruité"
+    ]
+   },
+   "precautions": "Éviter le contour des yeux.",
+   "type": "Eau de Cologne en spray"
   }
  }
 }
