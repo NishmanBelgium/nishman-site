@@ -489,7 +489,7 @@ function page(slug, f, produits, base, indexable, l) {
 ${pied()}
 
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=1"></script>
+<script src="/assets/js/promo-soldes.js?v=2"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>${l === "fr" ? "" : `

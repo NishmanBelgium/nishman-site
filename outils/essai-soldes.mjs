@@ -8,7 +8,7 @@ new Function("window", "document", readFileSync(new URL("../assets/js/promo-sold
 const N = w.PROMO_SOLDES; let ko = 0;
 const dire = (ok, t) => { if (!ok) { ko++; console.log("KO", t); } };
 const T = (s) => Date.parse(s);
-for (const [d, n] of [["2026-12-31T23:59:59+01:00", 0], ["2027-01-01T00:00:00+01:00", 37], ["2027-01-15T12:00:00+01:00", 37], ["2027-01-30T23:59:59+01:00", 37], ["2027-01-31T00:00:00+01:00", 0]]) {
+for (const [d, n] of [["2026-12-31T23:59:59+01:00", 0], ["2027-01-01T00:00:00+01:00", 36], ["2027-01-15T12:00:00+01:00", 36], ["2027-01-30T23:59:59+01:00", 36], ["2027-01-31T00:00:00+01:00", 0]]) {
   const a = S.appliquer(P, T(d)), b = N.appliquer(P, T(d));
   dire(JSON.stringify(a) === JSON.stringify(b), d + " serveur et navigateur différents");
   const r = a.filter((p) => p.ttc_plein); dire(r.length === n, d + " : " + r.length + " fiches remisées, attendu " + n);

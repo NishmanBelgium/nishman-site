@@ -99,7 +99,7 @@
     function ligne(cle, n) {
       return '<a class="sld-ligne sld-' + cle + '" href="' + lien(cle) + '" data-rayon="' + cle + '">' +
         '<span class="sld-txt"><b class="sld-n">' + pct(n) + '</b><span>' + x(cle) + '</span></span>' +
-        '<img src="/assets/img/soldes/' + cle + '.webp?v=1" alt="" width="640" height="330" decoding="async" /></a>';
+        '<img src="/assets/img/soldes/' + cle + '.webp?v=2" alt="" width="640" height="330" decoding="async" /></a>';
     }
     s.innerHTML = '<div class="wrap sld-in"><div class="sld-tete"><h2 id="sld-titre"><span class="sld-mot">' + x("offres") + '</span> <i>' + x("mois") + '</i></h2>' +
       '<p>' + x("pied") + '</p></div><div class="sld-lignes">' + ligne("soins", 50) + ligne("barbe", 25) + ligne("poudres", 15) + '</div></div>';

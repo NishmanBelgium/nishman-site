@@ -680,7 +680,7 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
 <script src="/assets/js/traduire-page.js?v=2" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=1"></script>
+<script src="/assets/js/promo-soldes.js?v=2"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>
