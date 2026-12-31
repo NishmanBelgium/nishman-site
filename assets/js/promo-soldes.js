@@ -11,26 +11,7 @@
   var DEBUT = Date.UTC(2026, 11, 31, 23, 0, 0);  // 1er janv. 00h00
   var FIN   = Date.UTC(2027, 0, 30, 23, 0, 0);   // 30 janv. 23h59'59
   var TAUX = { "Crème & Bien-être": 0.50, "Shampoings & Après-shampoings": 0.50, "Soins barbe": 0.25, "Poudres coiffantes": 0.15 };
-  var REFERENCES = {
-    "8684736674357": 740, // HUILE À BARBE 30 ML GOLD ONE
-    "8684736675231": 1040, // HUILE À BARBE
-    "8682035089971": 740, // MOUSSE SANS RINÇAGE BARBE
-    "8684736670113": 670, // CRAYON & BROSSE BARBE NOIR
-    "8684736670120": 670, // CRAYON & BROSSE BARBE BRUN
-    "8682035080152": 1120, // PARFUM ADONIS (ALCOHOL FREE)
-    "8682035080169": 1120, // PARFUM GENIUS (ALCOHOL FREE)
-    "8684736671387": 820, // BARBER STYLING POWDER X1
-    "8684736671011": 740, // POUDRE FLAMING P1
-    "8684736671028": 740, // POUDRE FRESH LOOK P1
-    "8684736670991": 740, // POUDRE GUMGUM P1
-    "8682035088851": 740, // POUDRE LIGHT CONTROL P1
-    "8684736671004": 740, // POUDRE SPORT P1
-    "8684736671691": 970, // POWDER STYLING WAX X1
-    "8684736673572": 820, // POUDRE SEA SALT X5
-    "8682035084518": 740, // POUDRE ULTRA HOLD P5+
-    "8684736672810": 820, // HAIR TEXTURE POWDER WAX
-    "8684736673350": 740, // POUDRE MILKY
-  };
+  var SANS_ANNONCE = ["Poudres coiffantes"];   // prix de janvier sans prix barré : voir functions/_promo_soldes.js
 
   function essai() { return !!w.location && /\.nishman-site\.pages\.dev$/.test(String(w.location.hostname || "")); }
   function remiseActive(t) {
@@ -42,21 +23,24 @@
   function prixSoldes(p) {
     var taux = p && TAUX[p.famille];
     if (!taux) return null;
-    var plein = taux === 0.5 ? Math.round(Number(p.ttc) * 100) : REFERENCES[String(p.ean)];
+    var plein = Math.round(Number(p.ttc) * 100);
     if (!(plein > 0)) return null;
     var exact = plein * (1 - taux);
     var prix = Math.round(exact / 10 + 1e-9) * 10;
+    if (SANS_ANNONCE.indexOf(p.famille) !== -1) return { ttc: prix / 100 };
     if (taux === 0.5 || Math.round((plein - prix) / plein * 100) !== Math.round(taux * 100)) prix = Math.floor(exact + 1e-9);
     return { ttc: prix / 100, ttc_plein: plein / 100 };
   }
   function appliquer(produits, t) {
     if (!remiseActive(t)) return produits || [];
     return (produits || []).map(function (p) {
-      var x = p && p.ttc_plein === undefined ? prixSoldes(p) : null;
+      var x = p && p.ttc_plein === undefined && !p.prix_janvier ? prixSoldes(p) : null;
       if (!x) return p;
       var c = {};
       for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) c[k] = p[k];
-      c.ttc = x.ttc; c.ttc_plein = x.ttc_plein; c.promo = (x.ttc_plein - x.ttc) / x.ttc_plein;
+      c.ttc = x.ttc;
+      if (!x.ttc_plein) { c.prix_janvier = true; return c; }
+      c.ttc_plein = x.ttc_plein; c.promo = (x.ttc_plein - x.ttc) / x.ttc_plein;
       return c;
     });
   }
@@ -83,6 +67,7 @@
     soins:   ["Crèmes, masques, gommages, shampoings", "Creams, masks, scrubs, shampoos", "Crèmes, maskers, scrubs, shampoos", "Cremes, Masken, Peelings, Shampoos", "Kremler, maskeler, peelingler, şampuanlar"],
     barbe:   ["Soins de la barbe", "Beard care", "Baardverzorging", "Bartpflege", "Sakal bakımı"],
     poudres: ["Poudres coiffantes", "Styling powders", "Stylingpoeders", "Stylingpuder", "Şekillendirici tozlar"],
+    des:     ["dès 8,40 €", "from €8.40", "vanaf € 8,40", "ab 8,40 €", "8,40 €'dan"],   // le moins cher des poudres, contrôlé par outils/essai-soldes.mjs
     voir:    ["En profiter", "Shop now", "Shop nu", "Jetzt shoppen", "Alışverişe başla"],
     pied:    ["Jusqu'au 30 janvier 2027 · livraison offerte dès 29,90 €", "Until 30 January 2027 · free delivery from €29.90", "Tot en met 30 januari 2027 · gratis levering vanaf € 29,90", "Bis 30. Januar 2027 · kostenloser Versand ab 29,90 €", "30 Ocak 2027'ye kadar · 29,90 € üzeri ücretsiz teslimat"]
   };
@@ -98,18 +83,18 @@
     s.setAttribute("aria-labelledby", "sld-titre");
     function ligne(cle, n) {
       return '<a class="sld-ligne sld-' + cle + '" href="' + lien(cle) + '" data-rayon="' + cle + '">' +
-        '<span class="sld-txt"><b class="sld-n">' + pct(n) + '</b><span>' + x(cle) + '</span></span>' +
+        '<span class="sld-txt"><b class="sld-n' + (n ? "" : " sld-des") + '">' + (n ? pct(n) : x("des")) + '</b><span>' + x(cle) + '</span></span>' +
         '<img src="/assets/img/soldes/' + cle + '.webp?v=2" alt="" width="640" height="330" decoding="async" /></a>';
     }
     s.innerHTML = '<div class="wrap sld-in"><div class="sld-tete"><h2 id="sld-titre"><span class="sld-mot">' + x("offres") + '</span> <i>' + x("mois") + '</i></h2>' +
-      '<p>' + x("pied") + '</p></div><div class="sld-lignes">' + ligne("soins", 50) + ligne("barbe", 25) + ligne("poudres", 15) + '</div></div>';
+      '<p>' + x("pied") + '</p></div><div class="sld-lignes">' + ligne("soins", 50) + ligne("barbe", 25) + ligne("poudres", 0) + '</div></div>';
     return s;
   }
   function bandeau() {
     var a = document.createElement("a");
     a.className = "sld-fil";
     a.href = "/boutique/" + (suffixe() ? "?" + suffixe() : "") + "#sld-titre";
-    a.innerHTML = '<b><span class="sld-mot">' + x("offres") + '</span> ' + x("mois") + '</b> <span>−50 % · −25 % · −15 %</span>';
+    a.innerHTML = '<b><span class="sld-mot">' + x("offres") + '</span> ' + x("mois") + '</b> <span>−50 % · −25 %</span>';
     return a;
   }
   function direSoldes() {
