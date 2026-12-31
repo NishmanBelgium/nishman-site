@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
 <link rel="stylesheet" href="/assets/css/promo-soldes.css?v=3" />
   <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=8" />
 </head>
 <body>
 
@@ -77,6 +77,17 @@
       <p data-l>Importateur officiel pour la Belgique, la France et le Luxembourg.
          Les produits que votre barbier utilise, aux mêmes formules, livrés chez vous.</p>
       <div class="hero-boutons"><a class="pill pill-gold" href="#toute-la-gamme" data-rayon="" data-l>Voir tous les produits</a></div>
+    </div>
+  </section>
+
+  <!-- L'arrivage : les coffrets de retour d'abord, puis les nouveautés. La liste vit dans boutique.js (ARRIVAGE) ;
+       un article épuisé n'y paraît pas, et la section disparaît s'il n'en reste aucun. -->
+  <section class="arrivage" id="arrivage" aria-labelledby="arrivage-titre" hidden>
+    <div class="wrap">
+      <div class="rayons-tete"><div><h2 id="arrivage-titre" data-l>Nouvel arrivage</h2>
+        <p data-l>Les coffrets sont de retour, avec de nouvelles Colognes et de nouvelles teintes.</p></div>
+        <a href="/boutique/?rayon=arrivage#toute-la-gamme" data-rayon="arrivage" data-l>Voir tout l'arrivage</a></div>
+      <div class="arrivage-liste" id="arrivage-liste"></div>
     </div>
   </section>
 
@@ -175,7 +186,7 @@
 <!-- index-catalogue:début -->
 <section class="wrap index-cat" aria-labelledby="index-cat-titre">
   <h2 id="index-cat-titre">Tout le catalogue</h2>
-  <p class="index-cat-lead">Les 146 références NISHMAN, rangées par famille.</p>
+  <p class="index-cat-lead">Les 147 références NISHMAN, rangées par famille.</p>
   <div class="index-cat-cols">
     <details class="index-cat-fam">
       <summary>Mat Wax <span>12</span></summary>
@@ -296,7 +307,7 @@
       </ul>
     </details>
     <details class="index-cat-fam">
-      <summary>Colognes 100 ml <span>17</span></summary>
+      <summary>Colognes 100 ml <span>18</span></summary>
       <ul>
         <li class="index-cat-tout"><a href="/boutique/famille/colognes-100-ml/">Voir toute la famille Colognes 100 ml</a></li>
         <li><a href="/boutique/cologne-01-antarctica-100-ml-8682035084167/">COLOGNE 01 ANTARCTICA — 100 ML</a></li>
@@ -315,6 +326,7 @@
         <li><a href="/boutique/cologne-15-blackcurrant-100-ml-8684736675033/">COLOGNE 15 BLACKCURRANT — 100 ML</a></li>
         <li><a href="/boutique/cologne-16-olympic-100-ml-8684736675040/">COLOGNE 16 OLYMPIC — 100 ML</a></li>
         <li><a href="/boutique/cologne-17-soleil-100-ml-8684736675057/">COLOGNE 17 SOLEIL — 100 ML</a></li>
+        <li><a href="/boutique/cologne-18-vanilla-100-ml-8684736675064/">COLOGNE 18 VANILLA — 100 ML</a></li>
         <li><a href="/boutique/cologne-19-sea-salt-100-ml-8684736676061/">COLOGNE 19 SEA SALT — 100 ML</a></li>
       </ul>
     </details>
@@ -476,15 +488,15 @@
 <!-- Avant boutique.js : la règle de remise doit exister quand le catalogue
      est lu. Sans `defer`, pour la même raison. -->
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=4"></script>
+<script src="/assets/js/promo-soldes.js?v=5"></script>
 <script src="/assets/js/promo-decembre.js?v=423"></script>
-<script src="/assets/js/boutique-langues.js?v=4"></script>
-<script src="/assets/js/boutique.js?v=461"></script>
+<script src="/assets/js/boutique-langues.js?v=5"></script>
+<script src="/assets/js/boutique.js?v=462"></script>
 <script src="/assets/js/bandeau.js?v=333" defer></script>
 <script src="/assets/js/porte.js?v=219"></script>
 <script src="/assets/js/mesure.js?v=436" defer></script>
 <script src="/assets/js/consentement.js?v=395" defer></script>
 <script src="/assets/js/galerie.js?v=2" defer></script>
-<script src="/assets/js/traduire-page.js?v=3" defer></script>
+<script src="/assets/js/traduire-page.js?v=4" defer></script>
 </body>
 </html>

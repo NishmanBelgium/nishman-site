@@ -41,6 +41,13 @@ export const TAUX = {
   "Poudres coiffantes": 0.15,
 };
 
+/* Rangés dans « Coloration », vendus aussi au rayon barbe : −25 % comme la barbe (Dilhan, 31/12). */
+export const TAUX_FICHE = {
+  "8684736672278": 0.25, // SHAMPOING NOIR (10 SACHETS)
+  "8684736672285": 0.25, // SHAMPOING BRUN (10 SACHETS)
+};
+export const tauxDe = (p) => (p && (TAUX_FICHE[String(p.ean)] || TAUX[p.famille])) || 0;
+
 export function remiseActive(maintenant) {
   if (!ACTIVE) return false;
   if (globalThis.__ESSAI_SOLDES__ === true) return true;  // adresses de prévisualisation (_middleware.js)
@@ -50,7 +57,7 @@ export function remiseActive(maintenant) {
 
 /** { ttc, ttc_plein } en euros, ou null si la fiche n'est pas concernée. */
 export function prixSoldes(p) {
-  const taux = p && TAUX[p.famille];
+  const taux = tauxDe(p);
   if (!taux) return null;
   const plein = Math.round(Number(p.ttc) * 100);
   if (!(plein > 0)) return null;

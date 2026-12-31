@@ -630,7 +630,7 @@
   "volume": "27 GR",
   "famille": "Poudres coiffantes",
   "image": "8684736672810-2027b.webp",
-  "ttc": 10.9,
+  "ttc": 11.9,
   "bientot": false,
   "desc_fr": "Poudre coiffante texturisante en flacon de 27 g, le grand format de la gamme. Quelques pincées à la racine suffisent pour un volume instantané et un fini mat sur toute la chevelure. Tenue légère, parfum masculin discret, aucun résidu au toucher.",
   "desc_en": "Texturizing styling powder in a 27 g bottle, the large format of the range. A few pinches at the roots are enough for instant volume and a matte finish across the whole head. Light hold, subtle masculine scent, no residue to the touch.",
@@ -1470,6 +1470,22 @@
   "desc_de": "Professionelles Eau de Cologne als Spray, nach der Rasur oder am Ende des Haarschnitts. Erfrischt, klärt die Haut und hinterlässt eine dezente Spur. Dieses Aftershave-Cologne erfrischt sofort, verfeinert die Poren und beruhigt das Rasurbrennen. Das 100-ML-Sprayformat passt an den Arbeitsplatz und lässt sich an Kunden weiterverkaufen, die den Duft mit nach Hause nehmen möchten.",
   "desc_tr": "Tıraştan sonra veya kesim sonunda kullanılan profesyonel sprey kolonya. Ferahlatır, cildi arındırır ve belirgin olmayan bir iz bırakır. Bu tıraş sonrası kolonyası anında ferahlatır, gözenekleri sıkılaştırır ve tıraş yanmasını yatıştırır. 100 ML sprey formatı çalışma tezgâhına sığar ve servis sonu kokusunu evine götürmek isteyen müşteriye satılır.",
   "slug": "cologne-17-soleil-100-ml-8684736675057"
+ },
+ {
+  "ean": "8684736675064",
+  "nom": "COLOGNE 18 VANILLA 100 ML",
+  "nom_court": "COLOGNE 18 VANILLA",
+  "volume": "100 ML",
+  "famille": "Colognes 100 ml",
+  "image": "8684736675064-2027b.webp",
+  "ttc": 6.9,
+  "bientot": false,
+  "desc_fr": "Une vanille ronde et enveloppante, adoucie de notes sucrées. Un sillage chaleureux et facile à porter, qui plaît largement en fin de service. Cette cologne après-rasage rafraîchit instantanément, resserre les pores et apaise le feu du rasoir. Le format 100 ML en spray se glisse au poste de travail et se revend au client qui veut retrouver chez lui le parfum de fin de service.",
+  "desc_en": "A round, enveloping vanilla softened with sweet notes. A warm, easy-to-wear trail with broad appeal at the end of a service. This aftershave cologne instantly refreshes, tightens the pores and soothes razor burn. The 100 ML spray format fits at the workstation and resells to the client who wants to take the end-of-service scent home.",
+  "desc_nl": "Een ronde, omhullende vanille, verzacht met zoete noten. Een warm, draagbaar spoor dat breed in de smaak valt. Deze aftershave cologne verfrist onmiddellijk, verfijnt de poriën en verzacht het vuur van het scheermes. Het formaat van 100 ML in spray past op de werkplek en verkoopt door aan de klant die de geur van het einde van de service mee naar huis wil.",
+  "desc_de": "Eine runde, umhüllende Vanille mit süßen Noten. Eine warme, leicht tragbare Duftspur, die breit gefällt. Dieses Aftershave-Cologne erfrischt sofort, verfeinert die Poren und beruhigt das Rasurbrennen. Das 100-ML-Sprayformat passt an den Arbeitsplatz und lässt sich an Kunden weiterverkaufen, die den Duft mit nach Hause nehmen möchten.",
+  "desc_tr": "Tatlı notalarla yumuşatılmış yuvarlak, sarmalayıcı bir vanilya. Sıcak ve kolay taşınan bir iz. Bu tıraş sonrası kolonyası anında ferahlatır, gözenekleri sıkılaştırır ve tıraş yanmasını yatıştırır. 100 ML sprey formatı çalışma tezgâhına sığar ve servis sonu kokusunu evine götürmek isteyen müşteriye satılır.",
+  "slug": "cologne-18-vanilla-100-ml-8684736675064"
  },
  {
   "ean": "8684736676061",

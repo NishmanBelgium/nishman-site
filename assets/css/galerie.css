@@ -151,3 +151,15 @@
 @media (max-width: 760px) { .sous-rayons { grid-template-columns: 1fr 1fr; gap: 10px; }
   .sous-rayon { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 12px 10px; font-size: .92rem; }
   .sous-rayon img { width: 96px; height: 96px; } }
+
+/* L'arrivage, sous le visuel d'accueil : une rangée qui glisse au doigt sur téléphone, deux rangées de quatre sur ordinateur. */
+.arrivage { padding: var(--e7) 0; background: #fff; }
+.arrivage h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-stretch: 75%; font-weight: 900; text-transform: uppercase; }
+.arrivage .rayons-tete p { margin: 6px 0 0; max-width: 56ch; }
+.arrivage-liste { display: flex; gap: var(--e4); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--e3); }
+.arrivage-liste .carte { flex: 0 0 min(66vw, 250px); scroll-snap-align: start; }
+.arrivage-liste .carte-img { position: relative; }
+.badge-arr { position: absolute; top: 10px; left: 10px; z-index: 2; background: #ED9B24; color: #101010; font-weight: 800; font-size: .8125rem; line-height: 1; padding: 6px 10px; border-radius: 4px; }
+@media (min-width: 900px) {
+  .arrivage-liste { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; }
+}

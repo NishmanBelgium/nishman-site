@@ -378,7 +378,7 @@ function page(slug, f, produits, base, indexable, l) {
   href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="/assets/css/base.css?v=355" />
 <link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=8" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
 <link rel="stylesheet" href="/assets/css/promo-soldes.css?v=3" />
@@ -489,11 +489,11 @@ function page(slug, f, produits, base, indexable, l) {
 ${pied()}
 
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=4"></script>
+<script src="/assets/js/promo-soldes.js?v=5"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=3" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=4" defer></script>`}
 </body>
 </html>`;
 }

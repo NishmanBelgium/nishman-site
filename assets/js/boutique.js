@@ -31,6 +31,12 @@
   // sous-catégorie. Une même fiche peut figurer dans deux rayons.
   var GELS = ["8682035085850", "8682035081616", "8682035080978", "8682035080589", "8684736674470"];
   var MILK_MOUSSE = ["8684736671523"], SHAMPOINGS_COLORANTS = ["8684736672278", "8684736672285"];
+  // L'arrivage du 31/12/2026, dans l'ordre où la page d'accueil le montre (Dilhan : les coffrets d'abord).
+  var RETOURS = ["8682035084846", "8682035084839", "8684736673589"];
+  var NOUVEAUTES = ["8684736676467", "8684736676474", "8682035082392", "8682035082378", "8682035081746",
+    "8682035084167", "8682035084174", "8682035084198", "8682035084204", "8682035084211", "8682035084228",
+    "8682035084235", "8682035084242", "8682035084860", "8684736675064", "8684736676061"];
+  var ARRIVAGE = RETOURS.concat(NOUVEAUTES);
   var RAYONS = {
     coiffage:   { nom: "Coiffage", fam: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE },
     mat:        { nom: "Rendu mat", dans: "coiffage", fam: ["Mat Wax"] },
@@ -45,6 +51,7 @@
     coloration: { nom: "Coloration", fam: ["Coloration"] },
     consommables: { nom: "Consommables", fam: ["Consommables"] },
     coffrets:   { nom: "Coffrets", fam: ["Coffrets"] },
+    arrivage:   { nom: "Nouvel arrivage", cache: true, fam: [], plus: ARRIVAGE },   // lien de la section d'accueil, jamais dans le menu
     soins:      { nom: "Soins", cache: true, fam: ["Crème & Bien-être", "Shampoings & Après-shampoings"] }   // lien des soldes de janvier, jamais dans le menu
   };
   function duRayon(cle) {
@@ -100,13 +107,13 @@
       if (d.relais) RELAIS = d.relais;
       // Le stock réel, pour que la grille ne propose pas ce qui n'existe
       // plus. Il arrive souvent après le premier dessin : on redessine.
-      if (d.stock) { STOCK = d.stock; if (PRODUITS.length) dessinerGrille(); }
+      if (d.stock) { STOCK = d.stock; if (PRODUITS.length) { dessinerGrille(); dessinerArrivage(); } }
       majPanier();
     })
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=373")
+  fetch("/assets/data/boutique.json?v=374")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js
@@ -126,6 +133,7 @@
       if (window.PROMO_DECEMBRE && !(S && S.remiseActive())) PRODUITS = window.PROMO_DECEMBRE.appliquer(PRODUITS);
       lirePanier();
       dessinerFiltres();
+      dessinerArrivage();
       brancherOutils();
       majPanier();
     })
@@ -199,6 +207,7 @@
     else if (ETAT.tri === "nom")       liste.sort(function (a, b) {
       return (a.nom_court || a.nom).localeCompare(b.nom_court || b.nom, "fr");
     });
+    else if (ETAT.rayon === "arrivage") liste.sort(function (a, b) { return ARRIVAGE.indexOf(a.ean) - ARRIVAGE.indexOf(b.ean); });
     // « defaut » : l'ordre du catalogue, qui regroupe déjà par famille.
 
     return liste;
@@ -306,13 +315,25 @@
     return (STOCK[String(p.ean)] || 0) <= 0;
   }
 
-  function carte(p) {
+  // Montrée seulement une fois le stock connu : on n'annonce pas un retour qu'on n'a pas vérifié.
+  function dessinerArrivage() {
+    var s = $("#arrivage"); if (!s || !STOCK) return;
+    var liste = ARRIVAGE.map(function (e) { return PRODUITS.filter(function (p) { return p.ean === e; })[0]; })
+      .filter(function (p) { return p && !epuise(p); }).slice(0, 8);
+    s.hidden = !liste.length;
+    $("#arrivage-liste").innerHTML = liste.map(function (p) {
+      return carte(p, RETOURS.indexOf(p.ean) !== -1 ? L("De retour") : L("Nouveau"));
+    }).join("");
+  }
+
+  function carte(p, mot) {
     var hs = epuise(p);
     return '' +
       '<article class="carte' + (hs ? " indispo" : "") + '" data-ean="' + p.ean + '">' +
         '<a class="carte-lien" href="/boutique/' + echappe(p.slug || p.ean) + '/' + SUF + '">' +
         '<div class="carte-img">' +
           (hs ? '<span class="bientot">' + (p.bientot ? L("Bientôt") : L("Épuisé")) + "</span>" : "") +
+          (mot && !hs ? '<span class="badge-arr">' + mot + "</span>" : "") +
           (p.promo ? '<span class="badge-bf">−' + Math.round(p.promo * 100) + " %</span>" : "") +
           '<img src="/assets/img/products/' + echappe(p.image) +
           '" alt="' + echappe(p.nom) + '" loading="lazy" width="900" height="900" /></div>' +

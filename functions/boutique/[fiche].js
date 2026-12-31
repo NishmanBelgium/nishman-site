@@ -444,7 +444,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
 <link rel="stylesheet" href="/assets/css/promo-soldes.css?v=3" />
-<link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
+<link rel="stylesheet" href="/assets/css/galerie.css?v=8" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
                 display: grid; gap: 32px; grid-template-columns: 1fr; }
@@ -678,9 +678,9 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 })();
 </script>
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=3" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=4" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=4"></script>
+<script src="/assets/js/promo-soldes.js?v=5"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>

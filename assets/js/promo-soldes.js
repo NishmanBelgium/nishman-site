@@ -11,6 +11,7 @@
   var DEBUT = Date.UTC(2026, 11, 31, 23, 0, 0);  // 1er janv. 00h00
   var FIN   = Date.UTC(2027, 0, 30, 23, 0, 0);   // 30 janv. 23h59'59
   var TAUX = { "Crème & Bien-être": 0.50, "Shampoings & Après-shampoings": 0.50, "Soins barbe": 0.25, "Poudres coiffantes": 0.15 };
+  var TAUX_FICHE = { "8684736672278": 0.25, "8684736672285": 0.25 };   // shampoings noir et brun en sachets : rayon barbe
 
   function essai() { return !!w.location && /\.nishman-site\.pages\.dev$/.test(String(w.location.hostname || "")); }
   function remiseActive(t) {
@@ -20,7 +21,7 @@
     return t >= DEBUT && t < FIN;
   }
   function prixSoldes(p) {
-    var taux = p && TAUX[p.famille];
+    var taux = p && (TAUX_FICHE[String(p.ean)] || TAUX[p.famille]);
     if (!taux) return null;
     var plein = Math.round(Number(p.ttc) * 100);
     if (!(plein > 0)) return null;

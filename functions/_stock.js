@@ -38,12 +38,12 @@ export const MARGE = 2;
  * pour le moment ». Ils valent zéro partout où le stock est lu — boutique,
  * espace pro, fiche produit, flux Google, contrôle au paiement — parce que
  * tout passe par stockVendable. Pour les remettre en vente, retirer leur
- * EAN de cette liste et redéployer. */
+ * EAN de cette liste et redéployer.
+ *
+ * 31/12/2026 : liste vidée à la demande de Dilhan, après l'arrivage de
+ * décembre. Les trois coffrets (depuis le 15/12) et la Cologne 18 Vanilla
+ * 100 ml (depuis le 23/12) suivent de nouveau le stock Odoo. */
 export const INDISPONIBLES = new Set([
-  "8684736673589", // BEARD & MUSTACHE CARE SET
-  "8682035084846", // GIFT BOX NEW GOLD SET
-  "8682035084839", // GIFT BOX NEW YELLOW SET
-  "8684736675064", // EAU DE COLOGNE 18 VANILLA 100 ML — NBD, 23/12/2026 : « retire la vanille 100 ml du site pour le moment, mets-la en indispo »
 ]);
 const EMPLACEMENT = "WH/Stock";
 const CACHE_MS = 45 * 1000;

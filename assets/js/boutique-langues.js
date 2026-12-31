@@ -5,6 +5,11 @@
   "use strict";
   var LISTE = ["fr", "en", "nl", "de", "tr"];
   var T = {
+ "Nouvel arrivage": ["New arrivals", "Nieuw binnen", "Neu eingetroffen", "Yeni gelenler"],
+ "Les coffrets sont de retour, avec de nouvelles Colognes et de nouvelles teintes.": ["The gift sets are back, along with new colognes and new shades.", "De geschenksets zijn terug, samen met nieuwe eaux de cologne en nieuwe tinten.", "Die Geschenksets sind zurück, dazu neue Eaux de Cologne und neue Farbtöne.", "Hediye setleri geri döndü; yeni kolonyalar ve yeni tonlar da geldi."],
+ "Voir tout l'arrivage": ["See all new arrivals", "Alle nieuwigheden bekijken", "Alle Neuheiten ansehen", "Tüm yenileri gör"],
+ "De retour": ["Back in stock", "Terug", "Wieder da", "Yeniden stokta"],
+ "Nouveau": ["New", "Nieuw", "Neu", "Yeni"],
  "Vous cherchez quoi ?": [
   "What are you looking for?",
   "Wat zoek je?",
