@@ -1160,7 +1160,7 @@
       const lire = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=3"),
         lire("/assets/data/planches.json?v=4"), lire("/assets/data/conseils.json?v=1"),
-        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=5")]);
+        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=6")]);
     }
     enrichissement.then(([G, pl, co, tc, dico]) => {
       const nom = sheet.querySelector(".sheet-name");

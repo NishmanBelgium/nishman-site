@@ -45,8 +45,13 @@ export const TAUX = {
 export const TAUX_FICHE = {
   "8684736672278": 0.25, // SHAMPOING NOIR (10 SACHETS)
   "8684736672285": 0.25, // SHAMPOING BRUN (10 SACHETS)
+  "8682035084143": 0.25, // MASQUE INCA INCI : à −50 % il passait sous le tarif salon (31/12)
+  /* Entrés en boutique le 31/12 : jamais vendus à ce prix, donc aucun prix barré possible. */
+  "8682035082361": 0,    // BAUME À BARBE
+  "8684736676160": 0,    // SHAMPOING BARBE 2 EN 1
+  "8682035082248": 0,    // APRÈS-SHAMPOING KÉRATINE
 };
-export const tauxDe = (p) => (p && (TAUX_FICHE[String(p.ean)] || TAUX[p.famille])) || 0;
+export const tauxDe = (p) => { if (!p) return 0; const f = TAUX_FICHE[String(p.ean)]; return f !== undefined ? f : (TAUX[p.famille] || 0); };
 
 export function remiseActive(maintenant) {
   if (!ACTIVE) return false;

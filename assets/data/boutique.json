@@ -176,6 +176,22 @@
   "slug": "matte-wax-m10-8682035087991"
  },
  {
+  "ean": "8684736670960",
+  "nom": "HAIR STYLING WAX MATTE CLAY & MATTE LOOK M11 150 ML",
+  "nom_court": "MATTE WAX M11 ARGILE",
+  "volume": "150 ML",
+  "famille": "Mat Wax",
+  "image": "8684736670960-2027b.webp",
+  "ttc": 12.9,
+  "bientot": false,
+  "desc_fr": "Cire à l'argile au fini totalement mat, sans aucune brillance. Elle donne du corps et de la matière aux cheveux fins, tient fermement toute la journée et se retravaille sous les doigts. Le choix des coupes texturées et des dégradés travaillés.",
+  "desc_en": "Clay wax with a completely matte finish, free of any shine. It gives body and texture to fine hair, holds firmly all day and reworks under the fingers. The choice for textured cuts and worked fades.",
+  "desc_nl": "Kleiwax met een volledig matte finish, zonder enige glans. Geeft body en textuur aan fijn haar, houdt de hele dag stevig en laat zich opnieuw bewerken.",
+  "desc_de": "Clay-Wax mit vollständig mattem Finish, ganz ohne Glanz. Verleiht feinem Haar Fülle und Textur, hält den ganzen Tag und lässt sich nacharbeiten.",
+  "desc_tr": "Hiç parlaklık içermeyen, tamamen mat bitişli kil wax. İnce saça hacim ve doku verir, gün boyu sıkı tutar ve parmaklarla yeniden şekillendirilir.",
+  "slug": "matte-wax-m11-argile-8684736670960"
+ },
+ {
   "ean": "8684736673671",
   "nom": "HAIR STYLING MATTE WAX M12 SEA SALT",
   "nom_court": "MATTE WAX M12 SEA SALT",
@@ -814,6 +830,22 @@
   "desc_de": "Stylinggel mit ultrastarkem Halt und langanhaltendem Gum-Effekt. Der Look bleibt von morgens bis abends makellos, ohne Karton-Effekt oder weiße Rückstände.",
   "desc_tr": "Uzun süreli sakız etkili ultra güçlü tutuşlu şekillendirici jöle. Görünüm sabahtan akşama kusursuz kalır, karton etkisi veya beyaz kalıntı olmadan.",
   "slug": "ultra-hold-hair-styling-gel-gum-effect-5-plus-8682035081616"
+ },
+ {
+  "ean": "8682035089964",
+  "nom": "SEA SALT HAIR STYLING GEL 300 ML",
+  "nom_court": "GEL SEA SALT",
+  "volume": "300 ML",
+  "famille": "Gels & Mousses",
+  "image": "8682035089964-2027b.webp",
+  "ttc": 10.9,
+  "bientot": false,
+  "desc_fr": "Gel au sel marin qui donne de la texture et du volume sans effet carton. Il crée l'aspect légèrement ébouriffé des cheveux séchés par le vent, avec une tenue souple qui se recoiffe à la main. Idéal sur cheveux mi-longs et coupes désordonnées.",
+  "desc_en": "Sea salt gel that adds texture and volume without stiffness. It creates the slightly tousled look of wind-dried hair, with a flexible hold you can restyle by hand. Ideal on mid-length hair and messy cuts.",
+  "desc_nl": "Zeezoutgel die textuur en volume geeft zonder stijf te worden. Creëert de licht verwarde look van door wind gedroogd haar, met flexibele grip.",
+  "desc_de": "Meersalz-Gel für Textur und Volumen ohne Verkleben. Erzeugt den leicht zerzausten Look windgetrockneten Haars, mit flexiblem Halt.",
+  "desc_tr": "Sertleştirmeden doku ve hacim veren deniz tuzu jeli. Rüzgârda kurumuş saçın hafif dağınık görünümünü verir, esnek tutuşludur.",
+  "slug": "gel-sea-salt-8682035089964"
  },
  {
   "ean": "8682035080978",
@@ -1633,6 +1665,22 @@
   "rang": 99
  },
  {
+  "ean": "8684736676160",
+  "nom": "BEARD & MUSTACHE CARE SHAMPOO 2 IN 1 200 ML",
+  "nom_court": "SHAMPOING BARBE 2 EN 1",
+  "volume": "200 ML",
+  "famille": "Soins barbe",
+  "image": "8684736676160-2027b.webp",
+  "ttc": 9.9,
+  "bientot": false,
+  "desc_fr": "Shampooing à barbe deux-en-un : il nettoie la barbe et la peau en dessous, puis l'adoucit dans le même geste. Il élimine le sébum et les résidus de produits coiffants sans assécher, et laisse une barbe souple, plus facile à peigner et à tailler.",
+  "desc_en": "Two-in-one beard shampoo: it cleanses the beard and the skin beneath, then softens it in the same step. It removes sebum and styling residue without drying, leaving a supple beard that is easier to comb and trim.",
+  "desc_nl": "Twee-in-een baardshampoo: reinigt de baard en de huid eronder en verzacht in dezelfde beweging. Verwijdert talg en productresten zonder uit te drogen.",
+  "desc_de": "Zwei-in-eins-Bartshampoo: reinigt den Bart und die Haut darunter und pflegt im selben Schritt. Entfernt Talg und Stylingreste, ohne auszutrocknen.",
+  "desc_tr": "İki-bir-arada sakal şampuanı: sakalı ve altındaki cildi temizler, aynı hareketle yumuşatır. Kurutmadan sebumu ve ürün kalıntılarını giderir.",
+  "slug": "shampoing-barbe-2-en-1-8684736676160"
+ },
+ {
   "ean": "8682035089971",
   "nom": "BEARD & MUSTACHE LEAVE-IN FOAM CONDITIONER 150 ML",
   "nom_court": "MOUSSE SANS RINÇAGE BARBE",
@@ -1680,6 +1728,22 @@
   "desc_de": "Pflegendes Bart- und Schnurrbartöl: nährt das Haar, macht weich, diszipliniert und beruhigt die Haut unter dem Bart. Nicht fettendes Finish, dezenter Duft.",
   "desc_tr": "Bakım sağlayan sakal ve bıyık yağı: kılı besler, yumuşatır, disipline eder ve sakal altındaki cildi yatıştırır. Yağlandırmayan bitiş, sade koku.",
   "slug": "huile-a-barbe-8684736675231"
+ },
+ {
+  "ean": "8682035082361",
+  "nom": "BEARD & MUSTACHE STYLING BALM 100 ML",
+  "nom_court": "BAUME À BARBE",
+  "volume": "100 ML",
+  "famille": "Soins barbe",
+  "image": "8682035082361-2027b.webp",
+  "ttc": 11.9,
+  "bientot": false,
+  "desc_fr": "Baume coiffant qui met la barbe en forme sans la rigidifier. Il discipline les poils rebelles, dessine le contour et nourrit la peau en dessous. Fini naturel, sans brillance grasse — la barbe reste souple au toucher toute la journée.",
+  "desc_en": "Styling balm that shapes the beard without stiffening it. It tames stray hairs, defines the outline and nourishes the skin beneath. Natural finish, no greasy shine — the beard stays soft to the touch all day.",
+  "desc_nl": "Stylingbalsem die de baard in vorm brengt zonder hem stijf te maken. Bedwingt weerbarstige haren, tekent de contour en voedt de huid eronder.",
+  "desc_de": "Styling-Balsam, der den Bart in Form bringt, ohne ihn steif zu machen. Bändigt widerspenstige Haare, zeichnet die Kontur und pflegt die Haut.",
+  "desc_tr": "Sakalı sertleştirmeden şekillendiren balm. Asi kılları yatıştırır, konturu belirginleştirir ve alttaki cildi besler.",
+  "slug": "baume-a-barbe-8682035082361"
  },
  {
   "ean": "8682035080152",
@@ -1744,6 +1808,22 @@
   "desc_de": "Bartstift Dunkelbraun mit integrierter Bürste: zeichnet Konturen nach, verdichtet lichte Stellen und korrigiert Asymmetrien in wenigen Strichen. Natürliches Ergebnis, hält den ganzen Tag.",
   "desc_tr": "Fırçası entegre koyu kahve sakal kalemi: konturları yeniden çizer, seyrek bölgeleri dolgunlaştırır ve birkaç hamlede asimetrileri düzeltir. Doğal sonuç, gün boyu kalıcılık.",
   "slug": "crayon-et-brosse-barbe-brun-8684736670120"
+ },
+ {
+  "ean": "8684736675095",
+  "nom": "BEARD & MUSTACHE SHAVING SOAP 150 GR",
+  "nom_court": "SAVON À RASER",
+  "volume": "150 GR",
+  "famille": "Rasage",
+  "image": "8684736675095-2027b.webp",
+  "ttc": 11.9,
+  "bientot": false,
+  "desc_fr": "Savon à raser en pot pour le rasage traditionnel au blaireau. Il donne une mousse riche, onctueuse et durable, qui assouplit la barbe et rend le rasage confortable. Pot de 150 GR.",
+  "desc_en": "Shaving soap in a tub for traditional brush shaving. It gives a rich, smooth, long-lasting lather that softens the beard for a comfortable shave. 150 GR tub.",
+  "desc_nl": "Scheerzeep in pot voor traditioneel scheren met de kwast. Geeft een rijk, zacht en langdurig schuim dat de baard verzacht voor een comfortabele scheerbeurt. Pot van 150 GR.",
+  "desc_de": "Rasierseife im Tiegel für die klassische Nassrasur mit Pinsel. Sie ergibt einen reichen, geschmeidigen, lang anhaltenden Schaum, der den Bart weich macht und die Rasur angenehm. Tiegel mit 150 GR.",
+  "desc_tr": "Fırçayla geleneksel tıraş için kapta tıraş sabunu. Sakalı yumuşatan, zengin, pürüzsüz ve kalıcı bir köpük verir; tıraşı rahatlatır. 150 GR kap.",
+  "slug": "savon-a-raser-8684736675095"
  },
  {
   "ean": "8682035083641",
@@ -1872,6 +1952,22 @@
   "desc_de": "Bart- und Schnurrbart-Conditioner: macht widerspenstiges Haar weich, erleichtert das Styling und spendet der Haut unter dem Bart Feuchtigkeit. Die ideale Ergänzung zum Bartshampoo.",
   "desc_tr": "Sakal ve bıyık bakım kremi: sert kılları yumuşatır, şekillendirmeyi kolaylaştırır ve sakal altındaki cildi nemlendirir. Sakal şampuanının ideal tamamlayıcısı.",
   "slug": "mousse-lait-cheveux-et-barbe-8684736671523"
+ },
+ {
+  "ean": "8682035082248",
+  "nom": "PROFESSIONAL HAIR CONDITIONER 02 (KERATIN COMPLEX)",
+  "nom_court": "APRÈS-SHAMPOING KÉRATINE",
+  "volume": "400 ML",
+  "famille": "Shampoings & Après-shampoings",
+  "image": "8682035082248-2027b.webp",
+  "ttc": 9.9,
+  "bientot": false,
+  "desc_fr": "Après-shampoing professionnel au complexe de kératine, pour cheveux secs et abîmés. Il démêle, adoucit et laisse le cheveu brillant et facile à coiffer. Sans paraben ni silicone. Flacon pompe de 400 ML.",
+  "desc_en": "Professional conditioner with keratin complex, for dry and damaged hair. It detangles, softens and leaves hair shiny and easy to style. Paraben and silicone free. 400 ML pump bottle.",
+  "desc_nl": "Professionele conditioner met keratinecomplex, voor droog en beschadigd haar. Ontwart, verzacht en maakt het haar glanzend en makkelijk te stylen. Zonder parabenen en siliconen. Pompfles van 400 ML.",
+  "desc_de": "Professioneller Conditioner mit Keratin-Komplex für trockenes und strapaziertes Haar. Entwirrt, macht weich und lässt das Haar glänzen und leicht stylen. Ohne Parabene und Silikone. 400-ML-Pumpflasche.",
+  "desc_tr": "Kuru ve yıpranmış saçlar için keratin kompleksli profesyonel saç kremi. Açar, yumuşatır; saçı parlak ve kolay şekillenir bırakır. Paraben ve silikon içermez. 400 ML pompalı şişe.",
+  "slug": "apres-shampoing-keratine-8682035082248"
  },
  {
   "ean": "8682035084143",
@@ -2082,6 +2178,22 @@
   "slug": "hair-magic-retouch-root-concealer-dark-brown-100-ml-8682035082392"
  },
  {
+  "ean": "8682035082385",
+  "nom": "HAIR MAGIC RETOUCH ROOT CONCEALER MEDIUM BROWN 100 ML",
+  "nom_court": "RETOUCHE RACINES BRUN MOYEN",
+  "volume": "100 ML",
+  "famille": "Coloration",
+  "image": "8682035082385-2027b.webp",
+  "ttc": 14.9,
+  "bientot": false,
+  "desc_fr": "Spray retouche qui masque instantanément les racines et les cheveux blancs entre deux colorations. La teinte châtain moyen se fond dans la masse, tient jusqu'au prochain shampooing et ne tache ni le col ni l'oreiller. Le dépannage que le salon revend sans hésiter.",
+  "desc_en": "Retouch spray that instantly conceals roots and greys between colourings. The medium brown shade blends in, lasts until the next shampoo and does not stain collars or pillows.",
+  "desc_nl": "Retouchespray die uitgroei en grijs haar direct verbergt tussen twee kleuringen. De middenbruine tint vloeit in het haar en houdt tot de volgende wasbeurt.",
+  "desc_de": "Retusche-Spray, das Ansatz und graue Haare zwischen zwei Färbungen sofort kaschiert. Der mittelbraune Ton fügt sich ein und hält bis zur nächsten Wäsche.",
+  "desc_tr": "İki boya arasında kökleri ve beyazları anında gizleyen rötuş spreyi. Orta kahve ton saça karışır ve bir sonraki yıkamaya kadar kalır.",
+  "slug": "retouche-racines-brun-moyen-8682035082385"
+ },
+ {
   "ean": "8682035082378",
   "nom": "HAIR MAGIC RETOUCH ROOT CONCEALER LIGHT BROWN 100 ML",
   "nom_court": "RETOUCHE RACINES BRUN CLAIR",
@@ -2096,6 +2208,38 @@
   "desc_de": "Retusche-Spray, das Ansatz und graue Haare zwischen zwei Färbungen sofort kaschiert. Der hellbraune Ton fügt sich ein und hält bis zur nächsten Wäsche.",
   "desc_tr": "İki boya arasında kökleri ve beyazları anında gizleyen rötuş spreyi. Açık kahve ton saça karışır ve bir sonraki yıkamaya kadar kalır.",
   "slug": "hair-magic-retouch-root-concealer-light-brown-100-ml-8682035082378"
+ },
+ {
+  "ean": "8684736672841",
+  "nom": "HAIRLINE POWDER BLACK 10 GR",
+  "nom_court": "POUDRE DE CONTOURS NOIRE",
+  "volume": "10 GR",
+  "famille": "Coloration",
+  "image": "8684736672841-2027b.webp",
+  "ttc": 14.9,
+  "bientot": false,
+  "desc_fr": "Poudre correctrice noire pour les contours : redessine la ligne frontale, densifie les tempes et parfait les dégradés. L'arme secrète des finitions impeccables, avec son applicateur éponge.",
+  "desc_en": "Black outline correction powder: redraws the front hairline, densifies the temples and perfects fades. The secret weapon for flawless finishes, with its sponge applicator.",
+  "desc_nl": "Contourpoeder zwart: hertekent de haarlijn, verdicht de slapen en perfectioneert fades. Het geheime wapen voor onberispelijke finishes, met sponsapplicator.",
+  "desc_de": "Kontur-Puder Schwarz: zeichnet die Haarlinie nach, verdichtet die Schläfen und perfektioniert Fades. Die Geheimwaffe für makellose Finishes, mit Schwammapplikator.",
+  "desc_tr": "Siyah kontur pudrası: saç çizgisini yeniden çizer, şakakları dolgunlaştırır ve fade'leri kusursuzlaştırır. Süngerli aplikatörüyle, kusursuz bitişlerin gizli silahı.",
+  "slug": "poudre-de-contours-noire-8684736672841"
+ },
+ {
+  "ean": "8684736673329",
+  "nom": "THICK TRICK WHITE HAIR CONCEALER 30 ML",
+  "nom_court": "CRÈME DENSIFIANTE CHEVEUX",
+  "volume": "30 ML",
+  "famille": "Coloration",
+  "image": "8684736673329-2027b.webp",
+  "ttc": 14.9,
+  "bientot": false,
+  "desc_fr": "Crème correctrice cheveux et cuir chevelu : masque les zones clairsemées et épaissit visiblement la fibre en une seule application. Texture crémeuse qui se fond dans la chevelure, résultat naturel et tenue longue durée.",
+  "desc_en": "Hair and scalp concealer cream: covers thinning areas and visibly thickens the fibre in a single application. A creamy texture that blends into the hair, for a natural, long-lasting result.",
+  "desc_nl": "Camouflagecrème voor haar en hoofdhuid: bedekt dunner wordende zones en verdikt de haarvezel zichtbaar in één toepassing. Romige textuur die opgaat in het haar, natuurlijk en langdurig resultaat.",
+  "desc_de": "Abdeckcreme für Haar und Kopfhaut: kaschiert lichte Stellen und verdichtet die Haarfaser sichtbar in einer einzigen Anwendung. Cremige Textur, die im Haar verschmilzt — natürliches, langanhaltendes Ergebnis.",
+  "desc_tr": "Saç ve saç derisi için kapatıcı krem: seyrelen bölgeleri gizler ve tek uygulamada saç telini gözle görülür şekilde kalınlaştırır. Saça karışan kremsi doku, doğal ve uzun süreli sonuç.",
+  "slug": "creme-densifiante-cheveux-8684736673329"
  },
  {
   "ean": "8682035088943",

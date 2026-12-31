@@ -29,13 +29,14 @@
   // familles ; `plus` y ajoute des fiches rangées ailleurs (un shampoing colorant
   // sert aussi à la barbe), `sauf` en retire. `dans` fait d'un rayon une
   // sous-catégorie. Une même fiche peut figurer dans deux rayons.
-  var GELS = ["8682035085850", "8682035081616", "8682035080978", "8682035080589", "8684736674470"];
+  var GELS = ["8682035085850", "8682035081616", "8682035080978", "8682035080589", "8684736674470", "8682035089964"];
   var MILK_MOUSSE = ["8684736671523"], SHAMPOINGS_COLORANTS = ["8684736672278", "8684736672285"];
   // L'arrivage du 31/12/2026, dans l'ordre où la page d'accueil le montre (Dilhan : les coffrets d'abord).
   var RETOURS = ["8682035084846", "8682035084839", "8684736673589"];
   var NOUVEAUTES = ["8684736676467", "8684736676474", "8682035082392", "8682035082378", "8682035081746",
     "8682035084167", "8682035084174", "8682035084198", "8682035084204", "8682035084211", "8682035084228",
-    "8682035084235", "8682035084242", "8682035084860", "8684736675064", "8684736676061", "8684736676504", "8684736676511"];
+    "8682035084235", "8682035084242", "8682035084860", "8684736675064", "8684736676061", "8684736676504", "8684736676511",
+    "8682035082361", "8684736676160", "8684736675095", "8682035089964", "8684736670960", "8682035082385", "8684736672841", "8684736673329", "8682035082248"];
   var ARRIVAGE = RETOURS.concat(NOUVEAUTES);
   var RAYONS = {
     coiffage:   { nom: "Coiffage", fam: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE },
@@ -113,7 +114,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=380")
+  fetch("/assets/data/boutique.json?v=381")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js

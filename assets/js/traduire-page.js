@@ -9,7 +9,7 @@
   if (!l && !document.querySelector("[data-page-fr]")) try { l = localStorage.getItem("nishman-lang") || ""; } catch (e) {}
   if (["en", "nl", "de", "tr"].indexOf(l) < 0) return;
   Promise.all([import("/assets/js/traduire-commun.js?v=1"),
-    fetch("/assets/data/traductions.json?v=5").then(function (r) { return r.json(); })]).then(function (o) {
+    fetch("/assets/data/traductions.json?v=6").then(function (r) { return r.json(); })]).then(function (o) {
     var t = o[0].traducteur(o[1], l), A = ["placeholder", "aria-label"];
     function noeud(n) {
       if (n.nodeType === 3) {

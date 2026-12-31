@@ -11,7 +11,8 @@
   var DEBUT = Date.UTC(2026, 11, 31, 23, 0, 0);  // 1er janv. 00h00
   var FIN   = Date.UTC(2027, 0, 30, 23, 0, 0);   // 30 janv. 23h59'59
   var TAUX = { "Crème & Bien-être": 0.50, "Shampoings & Après-shampoings": 0.50, "Soins barbe": 0.25, "Poudres coiffantes": 0.15 };
-  var TAUX_FICHE = { "8684736672278": 0.25, "8684736672285": 0.25 };   // shampoings noir et brun en sachets : rayon barbe
+  var TAUX_FICHE = { "8684736672278": 0.25, "8684736672285": 0.25, "8682035084143": 0.25,   // sachets : rayon barbe ; masque Inca : tarif salon
+    "8682035082361": 0, "8684736676160": 0, "8682035082248": 0 };   // nouveautés du 31/12 : pas de prix barré
 
   function essai() { return !!w.location && /\.nishman-site\.pages\.dev$/.test(String(w.location.hostname || "")); }
   function remiseActive(t) {
@@ -21,7 +22,7 @@
     return t >= DEBUT && t < FIN;
   }
   function prixSoldes(p) {
-    var taux = p && (TAUX_FICHE[String(p.ean)] || TAUX[p.famille]);
+    var f = p && TAUX_FICHE[String(p.ean)], taux = p && (f !== undefined ? f : TAUX[p.famille]);
     if (!taux) return null;
     var plein = Math.round(Number(p.ttc) * 100);
     if (!(plein > 0)) return null;
@@ -66,7 +67,7 @@
     barbe:   ["Soins de la barbe", "Beard care", "Baardverzorging", "Bartpflege", "Sakal bakımı"],
     poudres: ["Poudres coiffantes", "Styling powders", "Stylingpoeders", "Stylingpuder", "Şekillendirici tozlar"],
     voir:    ["En profiter", "Shop now", "Shop nu", "Jetzt shoppen", "Alışverişe başla"],
-    pied:    ["Jusqu'au 30 janvier 2027 · livraison offerte dès 29,90 €", "Until 30 January 2027 · free delivery from €29.90", "Tot en met 30 januari 2027 · gratis levering vanaf € 29,90", "Bis 30. Januar 2027 · kostenloser Versand ab 29,90 €", "30 Ocak 2027'ye kadar · 29,90 € üzeri ücretsiz teslimat"]
+    pied:    ["Jusqu'au 30 janvier 2027, sur les articles signalés · livraison offerte dès 29,90 €", "Until 30 January 2027, on marked items · free delivery from €29.90", "Tot en met 30 januari 2027, op aangeduide artikelen · gratis levering vanaf € 29,90", "Bis 30. Januar 2027, auf markierte Artikel · kostenloser Versand ab 29,90 €", "30 Ocak 2027'ye kadar, işaretli ürünlerde · 29,90 € üzeri ücretsiz teslimat"]
   };
   function rang() { return Math.max(0, RANG.indexOf(String(document.documentElement.lang || "fr").slice(0, 2))); }
   function x(cle) { return X[cle][rang()]; }

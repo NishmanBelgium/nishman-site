@@ -24,7 +24,8 @@ for (const p of J) if (p.ttc_plein) {
 for (const p of J) if ((p.famille === "Poudres coiffantes" && !/ X1$/.test(p.nom_court))) dire(p.ttc_plein === 11.9 && p.ttc === 10.1, p.nom_court + " " + p.ttc_plein + " → " + p.ttc);
 /* Pas de prix bizarre : les centimes finissent par 0 ou 5 (Dilhan, 31/12). */
 for (const p of J) dire([0, 5].includes(Math.round(p.ttc * 100) % 10), p.nom + " " + p.ttc);
-dire(J.filter((p) => S.TAUX_FICHE[p.ean] && p.ttc_plein).length === 2, "shampoings en sachets");
+dire(J.filter((p) => S.TAUX_FICHE[p.ean] && p.ttc_plein).length === 3, "sachets et masque Inca");
+for (const e of ["8682035082361", "8684736676160", "8682035082248"]) { const p = J.find((x) => x.ean === e); dire(p && !p.ttc_plein, e + " : nouveauté, pas de prix barré"); }
 dire(JSON.stringify(S.appliquer(J, T("2027-01-15"))) === JSON.stringify(J), "appliquer deux fois change un prix");
 for (const [pays, d, v] of [["BE", "2027-01-01T12:00:00+01:00", false], ["BE", "2027-01-02T00:00:00+01:00", true], ["FR", "2027-01-05T12:00:00+01:00", false], ["FR", "2027-01-06T08:00:00+01:00", true], ["LU", "2027-01-31T00:00:00+01:00", false], ["CH", "2027-01-10", false]])
   dire(N.motPermis(pays, T(d)) === v, "mot soldes " + pays + " " + d);
