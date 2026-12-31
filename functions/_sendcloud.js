@@ -378,6 +378,12 @@ export function decouperRue(rue) {
    perdre l'étiquette, le numéro trop long repart dans la ligne de rue. */
 const NUMERO_MAX = 8;
 
+export function villeCourte(v) {
+  let t = String(v || "").trim();
+  if (t.length > 30) t = t.split(/\s*[\/(]\s*| - /)[0].trim() || t;
+  return t.slice(0, 30).trim();
+}
+
 function adresseV3(d) {
   let numero = String(d.numero || "").trim();
   let rue = d.adresse;
@@ -395,7 +401,9 @@ function adresseV3(d) {
     address_line_1: r.l1,
     house_number: numero.slice(0, NUMERO_MAX),
     postal_code: String(d.code_postal || "").slice(0, 20),
-    city: String(d.ville || "").slice(0, 75),
+    /* Mondial Relay et bpost refusent une ville de plus de 30 caractères (S00970, 30/12/2026 :
+       « Molenbeek-Saint-Jean/Sint-Jans-Molenbeek »). Une commune bilingue garde son premier nom. */
+    city: villeCourte(d.ville),
     country_code: String(d.pays || "BE").toUpperCase(),
   };
   if (r.l2) a.address_line_2 = r.l2;
