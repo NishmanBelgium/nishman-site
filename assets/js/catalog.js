@@ -16,7 +16,7 @@
   // écran d'accueil sauté. On reprend la main.
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-  const ASSET_V = "459";
+  const ASSET_V = "460";
 
   /* ── L'OFFRE DE DÉCEMBRE, DANS LA FENÊTRE D'ACCUEIL ────────────────────
    * Miroir daté de `functions/_calcul.js`. Le serveur fait foi ; cette
@@ -43,6 +43,12 @@
     FR: { seuil: 500, forfait: 15 },
     LU: { seuil: 500, forfait: 15 },
   };
+
+  // Janvier 2027 : le port offert descend à 300 € HT en France et au Luxembourg, comme côté
+  // serveur (functions/_calcul.js). S'éteint seul le 1er février.
+  const PORT_JANVIER = (Date.now() >= Date.UTC(2026, 11, 31, 23) && Date.now() < Date.UTC(2027, 0, 31, 23))
+    || /\.nishman-site\.pages\.dev$/.test(location.hostname);
+  if (PORT_JANVIER) PORT.FR.seuil = PORT.LU.seuil = 300;
 
   const STORAGE_KEY = "nishman_selection_v1";
 
@@ -523,6 +529,7 @@
   };
 
   const T = I18N[LANG];
+  if (PORT_JANVIER) ["portRegles", "banFR"].forEach((k) => { T[k] = T[k].replace("500", "300"); });
 
   const CAT_I18N = {
     "Aqua Wax": { en: "Aqua Wax", nl: "Aqua Wax", de: "Aqua Wax", tr: "Aqua Wax" },
@@ -2087,6 +2094,9 @@
   // supposer qu'il lit.
   function initBienvenue() {
     if (connecte()) return;
+    // Un salon venu d'une pub ou d'un mail a déjà les prix ouverts : la fenêtre les lui cachait dès qu'il
+    // faisait défiler la page (vu le 30/12/2026). Le compte est demandé au moment de commander.
+    if (document.documentElement.classList.contains("vient-offre")) return;
     try { if (localStorage.getItem(CLE_BIENVENUE)) return; } catch (x) {}
 
     let fait = false;

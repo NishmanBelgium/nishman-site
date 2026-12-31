@@ -77,7 +77,7 @@
   }
 
   /* L'habillage suit exactement la remise : pas d'avant-première. */
-  function habillageActif(t) { return remiseActive(t); }
+  function habillageActif(t) { return remiseActive(t) && !(w.PROMO_SOLDES && w.PROMO_SOLDES.remiseActive(t)); }
 
   function estEligible() { return true; }
 

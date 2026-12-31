@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  const ASSET_V = "459";
+  const ASSET_V = "460";
 
   // Mêmes conditions commerciales que le catalogue.
   //
@@ -21,6 +21,12 @@
     FR: { seuil: 500, forfait: 15 },
     LU: { seuil: 500, forfait: 15 },
   };
+
+  // Janvier 2027 : le port offert descend à 300 € HT en France et au Luxembourg, comme côté
+  // serveur (functions/_calcul.js). S'éteint seul le 1er février.
+  const PORT_JANVIER = (Date.now() >= Date.UTC(2026, 11, 31, 23) && Date.now() < Date.UTC(2027, 0, 31, 23))
+    || /\.nishman-site\.pages\.dev$/.test(location.hostname);
+  if (PORT_JANVIER) PORT.FR.seuil = PORT.LU.seuil = 300;
   const PAYS_CODE = { Belgique: "BE", France: "FR", Luxembourg: "LU" };
 
   // Le seuil s'apprécie sur le montant commandé, AVANT remise : le code

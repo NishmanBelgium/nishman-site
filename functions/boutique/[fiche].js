@@ -17,6 +17,7 @@ import { ENTETES_SECURITE, CSP_PAGE } from "../_commun.js";
 import { REGLES } from "../_calcul_b2c.js";
 import { FAMILLES, ODEURS, slugFamille, pied } from "./famille/[nom].js";
 import { remiseActive as decembreActif, fetesActives } from "../_promo_decembre.js";
+import { remiseActive as soldesActifs } from "../_promo_soldes.js";
 import { disponibiliteUnitaire, INDISPONIBLES } from "../_stock.js";
 import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseils, traductions, traducteur, traduireHtml, ranger, numero } from "./_galerie.js";
 
@@ -31,6 +32,7 @@ import { galerie, notes, echelle, choixLangue, langueDe, mots, planches, conseil
  * Cette fonction ne choisit que le mot. Hors opération, le bloc n'est pas
  * rendu du tout, puisqu'il n'y a pas de `ttc_plein`. */
 function operationEnCours() {
+  if (soldesActifs()) return "Offre de janvier";
   if (fetesActives()) return "Offre des fêtes";
   return decembreActif() ? "Offre de décembre" : "Black Friday";
 }
@@ -38,6 +40,7 @@ function operationEnCours() {
 /* La date de fin suit le palier : −25 % s'arrête le 25 (on revient ensuite
    à −20 % jusqu'au 31). Annoncer « jusqu'au 31 » sous un −25 % serait faux. */
 function finOperation() {
+  if (soldesActifs()) return "jusqu'au 30 janvier";
   if (fetesActives()) return "jusqu'au 31 décembre";
   return decembreActif() ? "jusqu'au 31 décembre" : "jusqu'au 30 novembre";
 }
@@ -440,6 +443,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
+<link rel="stylesheet" href="/assets/css/promo-soldes.css?v=1" />
 <link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
@@ -676,6 +680,7 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
 <script src="/assets/js/traduire-page.js?v=2" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
+<script src="/assets/js/promo-soldes.js?v=1"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>

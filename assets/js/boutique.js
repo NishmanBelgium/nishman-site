@@ -44,7 +44,8 @@
     visage:     { nom: "Soin du visage", fam: ["Crème & Bien-être"] },
     coloration: { nom: "Coloration", fam: ["Coloration"] },
     consommables: { nom: "Consommables", fam: ["Consommables"] },
-    coffrets:   { nom: "Coffrets", fam: ["Coffrets"] }
+    coffrets:   { nom: "Coffrets", fam: ["Coffrets"] },
+    soins:      { nom: "Soins", cache: true, fam: ["Crème & Bien-être", "Shampoings & Après-shampoings"] }   // lien des soldes de janvier, jamais dans le menu
   };
   function duRayon(cle) {
     var r = RAYONS[cle];
@@ -120,8 +121,9 @@
        * l'instant où décembre commence — et la seconde laisse de toute
        * façon intacte une fiche qui porte déjà `ttc_plein`. Un script
        * absent ne casse rien : la liste passe telle quelle. */
-      PRODUITS = (window.PROMO_BF ? window.PROMO_BF.appliquer(d) : d);
-      if (window.PROMO_DECEMBRE) PRODUITS = window.PROMO_DECEMBRE.appliquer(PRODUITS);
+      var S = window.PROMO_SOLDES;   // janvier 2027 : passe devant, comme dans functions/_boutique.js
+      PRODUITS = S && S.remiseActive() ? S.appliquer(d) : (window.PROMO_BF ? window.PROMO_BF.appliquer(d) : d);
+      if (window.PROMO_DECEMBRE && !(S && S.remiseActive())) PRODUITS = window.PROMO_DECEMBRE.appliquer(PRODUITS);
       lirePanier();
       dessinerFiltres();
       brancherOutils();
@@ -135,7 +137,7 @@
   // ── filtres ─────────────────────────────────────────────────────────────
   function dessinerFiltres() {
     $("#filtres").innerHTML = '<button class="chip" data-rayon="" data-sur-place>' + L("Tout") + "</button>" +
-      Object.keys(RAYONS).filter(function (c) { return !RAYONS[c].dans; }).map(function (c) {
+      Object.keys(RAYONS).filter(function (c) { return !RAYONS[c].dans && !RAYONS[c].cache; }).map(function (c) {
         return '<button class="chip" data-sur-place data-rayon="' + c + '">' + echappe(L(RAYONS[c].nom)) + "</button>";
       }).join("");
   }
