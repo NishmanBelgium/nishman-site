@@ -35,7 +35,7 @@
   var RETOURS = ["8682035084846", "8682035084839", "8684736673589"];
   var NOUVEAUTES = ["8684736676467", "8684736676474", "8682035082392", "8682035082378", "8682035081746",
     "8682035084167", "8682035084174", "8682035084198", "8682035084204", "8682035084211", "8682035084228",
-    "8682035084235", "8682035084242", "8682035084860", "8684736675064", "8684736676061"];
+    "8682035084235", "8682035084242", "8682035084860", "8684736675064", "8684736676061", "8684736676504", "8684736676511"];
   var ARRIVAGE = RETOURS.concat(NOUVEAUTES);
   var RAYONS = {
     coiffage:   { nom: "Coiffage", fam: ["Mat Wax", "Aqua Wax", "Spider", "Poudres coiffantes", "Gels & Mousses", "Crèmes & Brillantine"], plus: MILK_MOUSSE },
@@ -113,7 +113,7 @@
     .catch(function () { /* on garde les valeurs de secours */ });
 
   // ── chargement ──────────────────────────────────────────────────────────
-  fetch("/assets/data/boutique.json?v=377")
+  fetch("/assets/data/boutique.json?v=378")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       d = d.filter(function (p) { return !p.retire; });   // comme functions/_boutique.js

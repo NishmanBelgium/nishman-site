@@ -8,7 +8,7 @@
    répond qu'à une session ouverte, et doivent toujours être frais.
    ========================================================================== */
 
-const VERSION = "nishman-218";
+const VERSION = "nishman-219";
 const SOCLE = [
   "/produits/",
   "/assets/css/site.css?v=205",
