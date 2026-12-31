@@ -1995,7 +1995,8 @@
   "tagline_de": "Würzig & warm",
   "description_de": "Ein warmer, würziger Duft von der holzigen Seite des Sortiments. Dieses Eau de Cologne trägt man den ganzen Tag: ein paar Sprühstöße auf Nacken und Brust, morgens oder nach dem Haarschnitt. 100-ML-Sprühflasche.",
   "tagline_tr": "Baharatlı & sıcak",
-  "description_tr": "Serinin odunsu tarafından sıcak, baharatlı bir koku. Bu eau de cologne gün boyu taşınmak için: sabah ya da kesim sonunda enseye ve göğse birkaç fıs. 100 ML sprey şişe."
+  "description_tr": "Serinin odunsu tarafından sıcak, baharatlı bir koku. Bu eau de cologne gün boyu taşınmak için: sabah ya da kesim sonunda enseye ve göğse birkaç fıs. 100 ML sprey şişe.",
+  "retire": true
  },
  {
   "ean": "8684736676511",
@@ -2014,7 +2015,8 @@
   "tagline_de": "Frisch & aquatisch",
   "description_de": "Ein frischer Duft, das Gegenstück zu den würzigen Noten der Nr. 20. Dieses Eau de Cologne trägt man den ganzen Tag: ein paar Sprühstöße auf Nacken und Brust, morgens oder nach dem Haarschnitt. 100-ML-Sprühflasche.",
   "tagline_tr": "Ferah & akuatik",
-  "description_tr": "20 numaranın baharatlı notalarının tersine ferah bir koku. Bu eau de cologne gün boyu taşınmak için: sabah ya da kesim sonunda enseye ve göğse birkaç fıs. 100 ML sprey şişe."
+  "description_tr": "20 numaranın baharatlı notalarının tersine ferah bir koku. Bu eau de cologne gün boyu taşınmak için: sabah ya da kesim sonunda enseye ve göğse birkaç fıs. 100 ML sprey şişe.",
+  "retire": true
  },
  {
   "ean": "8682035088691",
@@ -2552,7 +2554,8 @@
   "tagline_de": "Rasierseife",
   "description_de": "Rasierseife im Tiegel für die klassische Nassrasur mit Pinsel. Sie ergibt einen reichen, geschmeidigen, lang anhaltenden Schaum, der den Bart weich macht und die Rasur angenehm. Tiegel mit 150 GR.",
   "tagline_tr": "Tıraş sabunu",
-  "description_tr": "Fırçayla geleneksel tıraş için kapta tıraş sabunu. Sakalı yumuşatan, zengin, pürüzsüz ve kalıcı bir köpük verir; tıraşı rahatlatır. 150 GR kap."
+  "description_tr": "Fırçayla geleneksel tıraş için kapta tıraş sabunu. Sakalı yumuşatan, zengin, pürüzsüz ve kalıcı bir köpük verir; tıraşı rahatlatır. 150 GR kap.",
+  "retire": true
  },
  {
   "ean": "8682035082967",
@@ -2879,7 +2882,8 @@
   "tagline_de": "Keratin, ohne Silikone",
   "description_de": "Professioneller Conditioner mit Keratin-Komplex für trockenes und strapaziertes Haar. Entwirrt, macht weich und lässt das Haar glänzen und leicht stylen. Ohne Parabene und Silikone. 400-ML-Pumpflasche.",
   "tagline_tr": "Keratinli, silikonsuz",
-  "description_tr": "Kuru ve yıpranmış saçlar için keratin kompleksli profesyonel saç kremi. Açar, yumuşatır; saçı parlak ve kolay şekillenir bırakır. Paraben ve silikon içermez. 400 ML pompalı şişe."
+  "description_tr": "Kuru ve yıpranmış saçlar için keratin kompleksli profesyonel saç kremi. Açar, yumuşatır; saçı parlak ve kolay şekillenir bırakır. Paraben ve silikon içermez. 400 ML pompalı şişe.",
+  "retire": true
  },
  {
   "ean": "8682035080688",
@@ -4148,14 +4152,15 @@
   "tagline_de": "Nackenpinsel",
   "description_de": "Professioneller Nackenpinsel: fegt Schnitthaar sanft von Gesicht und Nacken. Dichte, hautfreundliche Fasern, ausgewogener Griff.",
   "tagline_tr": "Ense fırçası",
-  "description_tr": "Profesyonel ense fırçası: kesilen kılları yüzden ve enseden nazikçe süpürür. Sık, cilt dostu lifler, dengeli sap."
+  "description_tr": "Profesyonel ense fırçası: kesilen kılları yüzden ve enseden nazikçe süpürür. Sık, cilt dostu lifler, dengeli sap.",
+  "retire": true
  },
  {
   "ean": "8682035081623",
   "name": "NECK BRUSH 974 S (SYNTHETIC BRISTLE)",
   "volume": "",
   "category": "Peignes & Brosses",
-  "image": "8682035081623-2027c.webp",
+  "image": "8682035081623-2027b.webp",
   "tagline": "Balai à cou",
   "description": "Balai à cou professionnel : chasse les cheveux coupés du visage et de la nuque avec douceur. Fibres denses et agréables sur la peau, manche équilibré.",
   "usage": null,

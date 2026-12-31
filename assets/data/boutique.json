@@ -1517,7 +1517,8 @@
   "desc_nl": "Een warme, kruidige geur aan de houtachtige kant van het gamma. Deze eau de cologne draag je de hele dag: enkele verstuivingen op nek en borst, 's morgens of na de knipbeurt. Sprayfles van 100 ML.",
   "desc_de": "Ein warmer, würziger Duft von der holzigen Seite des Sortiments. Dieses Eau de Cologne trägt man den ganzen Tag: ein paar Sprühstöße auf Nacken und Brust, morgens oder nach dem Haarschnitt. 100-ML-Sprühflasche.",
   "desc_tr": "Serinin odunsu tarafından sıcak, baharatlı bir koku. Bu eau de cologne gün boyu taşınmak için: sabah ya da kesim sonunda enseye ve göğse birkaç fıs. 100 ML sprey şişe.",
-  "slug": "cologne-20-warm-spice-100-ml-8684736676504"
+  "slug": "cologne-20-warm-spice-100-ml-8684736676504",
+  "retire": true
  },
  {
   "ean": "8684736676511",
@@ -1533,7 +1534,8 @@
   "desc_nl": "Een frisse geur, het tegendeel van de kruidige noten van nr. 20. Deze eau de cologne draag je de hele dag: enkele verstuivingen op nek en borst, 's morgens of na de knipbeurt. Sprayfles van 100 ML.",
   "desc_de": "Ein frischer Duft, das Gegenstück zu den würzigen Noten der Nr. 20. Dieses Eau de Cologne trägt man den ganzen Tag: ein paar Sprühstöße auf Nacken und Brust, morgens oder nach dem Haarschnitt. 100-ML-Sprühflasche.",
   "desc_tr": "20 numaranın baharatlı notalarının tersine ferah bir koku. Bu eau de cologne gün boyu taşınmak için: sabah ya da kesim sonunda enseye ve göğse birkaç fıs. 100 ML sprey şişe.",
-  "slug": "cologne-21-aqua-royal-100-ml-8684736676511"
+  "slug": "cologne-21-aqua-royal-100-ml-8684736676511",
+  "retire": true
  },
  {
   "ean": "8682035088691",
