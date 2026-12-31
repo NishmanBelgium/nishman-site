@@ -2631,7 +2631,8 @@
   "tagline_de": "Transparent & präzise",
   "description_de": "Transparentes Rasiergel, praktisches Format: volle Sicht auf die Rasurlinie für gestochen scharfe Konturen. Optimales Gleiten, geschützte Haut, trocknet nicht aus.",
   "tagline_tr": "Şeffaf & hassas",
-  "description_tr": "Şeffaf tıraş jeli, pratik boy: keskin konturlar için tıraş çizgisinde tam görüş. Optimum kayganlık, korunan cilt, kurutmaz."
+  "description_tr": "Şeffaf tıraş jeli, pratik boy: keskin konturlar için tıraş çizgisinde tam görüş. Optimum kayganlık, korunan cilt, kurutmaz.",
+  "retire": true
  },
  {
   "ean": "8682035080688",
@@ -2650,7 +2651,8 @@
   "tagline_de": "Salongröße",
   "description_de": "Profi-Conditioner im Großformat: entwirrt, macht weich und versiegelt die Schuppenschicht für ein seidiges Gefühl, ohne zu beschweren. Für den intensiven Einsatz am Waschbecken entwickelt.",
   "tagline_tr": "Salon boyu",
-  "description_tr": "Büyük boy profesyonel saç kremi: açar, yumuşatır ve ipeksi bir his için saç pullarını kapatır, ağırlık yapmadan. Yıkama ünitesinde yoğun kullanım için tasarlandı."
+  "description_tr": "Büyük boy profesyonel saç kremi: açar, yumuşatır ve ipeksi bir his için saç pullarını kapatır, ağırlık yapmadan. Yıkama ünitesinde yoğun kullanım için tasarlandı.",
+  "retire": true
  },
  {
   "ean": "8682035088912",
@@ -3145,7 +3147,7 @@
   "description_de": "Schwarzes Farbshampoo für Haar und Bart: lässt weiße Haare nach und nach verschwinden, für ein natürliches Ergebnis ohne Ansatz. Je nach gewünschter Intensität dosieren.",
   "tagline_tr": "Siyah renklendirici şampuan",
   "description_tr": "Saç ve sakal için siyah renklendirici şampuan: beyaz kılları kademeli olarak kapatır, dip izi olmayan doğal bir sonuç verir. İstenen yoğunluğa göre dozlayın.",
-  "hidden": true
+  "retire": true
  },
  {
   "ean": "8684736673954",
@@ -3841,7 +3843,8 @@
   "tagline_de": "Bartkamm",
   "description_de": "Bartkamm im Taschenformat: diszipliniert und strukturiert den Bart, ohne das Haar zu brechen oder statisch aufzuladen. Der Alltagsbegleiter zwischen zwei Besuchen im Shop.",
   "tagline_tr": "Sakal tarağı",
-  "description_tr": "Cep boy sakal tarağı: kılı kırmadan ve elektriklendirmeden sakalı disipline eder ve şekillendirir. İki salon ziyareti arasının günlük aksesuarı."
+  "description_tr": "Cep boy sakal tarağı: kılı kırmadan ve elektriklendirmeden sakalı disipline eder ve şekillendirir. İki salon ziyareti arasının günlük aksesuarı.",
+  "retire": true
  },
  {
   "ean": "8682035083351",
