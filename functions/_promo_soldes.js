@@ -14,11 +14,11 @@
      - Soins à −50 % et barbe à −25 % : la remise continue celle de décembre
        (−20, −25, puis −25 ou −50) sans baisser. Le prix barré reste donc le
        prix d'avant décembre, inchangé depuis octobre.
-     - Poudres : le prix est bien 11,90 − 15 % = 10,10 €, MAIS SANS PRIX BARRÉ
-       NI POURCENTAGE (SANS_ANNONCE). Elles se sont vendues 7,40 à 8,90 € en
-       décembre, et 11,90 € n'existe que depuis le 26/12 : barrer 11,90 € serait
-       annoncer un faux rabais (prix le plus bas des 30 derniers jours, art.
-       VI.18 du CDE en Belgique, L112-1-1 du code de la consommation en France).
+     - Poudres : prix de base barré et −15 %, décision de Dilhan du 31/12 à
+       13 h, en connaissance du risque : elles se sont vendues 7,40 à
+       8,90 € en décembre, or la loi prend pour référence le prix le plus bas
+       des 30 derniers jours. La fiche dit donc « prix de base », pas « prix de
+       référence ».
 
    LE MOT « SOLDES » est réservé aux dates légales : du 2 au 30 janvier au
    Luxembourg, du 2 au 31 en Belgique, dès le 6 à 8 h en France (vente en ligne
@@ -41,9 +41,6 @@ export const TAUX = {
   "Poudres coiffantes": 0.15,
 };
 
-/* Prix de janvier appliqué, mais jamais présenté comme une réduction. */
-export const SANS_ANNONCE = ["Poudres coiffantes"];
-
 export function remiseActive(maintenant) {
   if (!ACTIVE) return false;
   if (globalThis.__ESSAI_SOLDES__ === true) return true;  // adresses de prévisualisation (_middleware.js)
@@ -51,7 +48,7 @@ export function remiseActive(maintenant) {
   return t >= DEBUT && t < FIN;
 }
 
-/** { ttc, ttc_plein } en euros ({ ttc } seul pour SANS_ANNONCE), ou null si la fiche n'est pas concernée. */
+/** { ttc, ttc_plein } en euros, ou null si la fiche n'est pas concernée. */
 export function prixSoldes(p) {
   const taux = p && TAUX[p.famille];
   if (!taux) return null;
@@ -60,7 +57,6 @@ export function prixSoldes(p) {
   const exact = plein * (1 - taux);
   /* Prix ronds (Dilhan, 19/12), sauf si l’arrondi changeait le pourcentage affiché ; à −50 %, la moitié exacte. */
   let prix = Math.round(exact / 10 + 1e-9) * 10;
-  if (SANS_ANNONCE.includes(p.famille)) return { ttc: prix / 100 };
   if (taux === 0.5 || Math.round((plein - prix) / plein * 100) !== Math.round(taux * 100)) prix = Math.floor(exact + 1e-9);
   return { ttc: prix / 100, ttc_plein: plein / 100 };
 }
@@ -68,10 +64,9 @@ export function prixSoldes(p) {
 export function appliquer(produits, maintenant) {
   if (!remiseActive(maintenant)) return produits;
   return (produits || []).map((p) => {
-    if (!p || p.ttc_plein !== undefined || p.prix_janvier) return p;
+    if (!p || p.ttc_plein !== undefined) return p;
     const x = prixSoldes(p);
-    if (!x) return p;
-    return x.ttc_plein ? { ...p, ...x, promo: (x.ttc_plein - x.ttc) / x.ttc_plein } : { ...p, ...x, prix_janvier: true };
+    return x ? { ...p, ...x, promo: (x.ttc_plein - x.ttc) / x.ttc_plein } : p;
   });
 }
 

@@ -381,7 +381,7 @@ function page(slug, f, produits, base, indexable, l) {
 <link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
-<link rel="stylesheet" href="/assets/css/promo-soldes.css?v=2" />
+<link rel="stylesheet" href="/assets/css/promo-soldes.css?v=3" />
 <style>
   .fam-page { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; }
   .fam-retour { display: inline-block; margin-bottom: 14px; font-size: .9rem; }
@@ -489,11 +489,11 @@ function page(slug, f, produits, base, indexable, l) {
 ${pied()}
 
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=3"></script>
+<script src="/assets/js/promo-soldes.js?v=4"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=2" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=3" defer></script>`}
 </body>
 </html>`;
 }

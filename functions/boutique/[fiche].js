@@ -443,7 +443,7 @@ function page(p, base, indexable, autres, enStock, usine, extra = {}) {
 <link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
 <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
 <link rel="stylesheet" href="/assets/css/promo-bf.css?v=418" />
-<link rel="stylesheet" href="/assets/css/promo-soldes.css?v=2" />
+<link rel="stylesheet" href="/assets/css/promo-soldes.css?v=3" />
 <link rel="stylesheet" href="/assets/css/galerie.css?v=7" />
 <style>
   .fiche-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 72px;
@@ -559,7 +559,7 @@ ${extra.autreTaille ? `    <div class="tailles"><span aria-current="true">${echa
         ? `<s class="prix-plein">${euros(p.ttc_plein)}</s> <span class="prix-promo">${euros(p.ttc)}</span>`
         : euros(p.ttc)}</div>
       <div class="fiche-prix-note">${p.ttc_plein
-        ? `${operationEnCours()} · −${Math.round(p.promo * 100)} % ${finOperation()} · prix de référence ${euros(p.ttc_plein)}`
+        ? `${operationEnCours()} · −${Math.round(p.promo * 100)} % ${finOperation()} · ${soldesActifs() ? "prix de base" : "prix de référence"} ${euros(p.ttc_plein)}`
         : u.prix}</div>
     </div>
 
@@ -678,9 +678,9 @@ ${p.bientot || INDISPONIBLES.has(String(p.ean)) ? "" : `<div class="achat-colle"
 })();
 </script>
 <script src="/assets/js/galerie.js?v=2" defer></script>${l === "fr" ? "" : `
-<script src="/assets/js/traduire-page.js?v=2" defer></script>`}
+<script src="/assets/js/traduire-page.js?v=3" defer></script>`}
 <script src="/assets/js/promo-bf.js?v=423"></script>
-<script src="/assets/js/promo-soldes.js?v=3"></script>
+<script src="/assets/js/promo-soldes.js?v=4"></script>
 <script src="/assets/js/promo-decembre.js?v=422"></script>
 <script src="/assets/js/mesure.js?v=391" defer></script>
 <script src="/assets/js/consentement.js?v=394" defer></script>

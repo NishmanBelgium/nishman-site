@@ -8,7 +8,7 @@ new Function("window", "document", readFileSync(new URL("../assets/js/promo-sold
 const N = w.PROMO_SOLDES; let ko = 0;
 const dire = (ok, t) => { if (!ok) { ko++; console.log("KO", t); } };
 const T = (s) => Date.parse(s);
-for (const [d, n] of [["2026-12-31T23:59:59+01:00", 0], ["2027-01-01T00:00:00+01:00", 26], ["2027-01-15T12:00:00+01:00", 26], ["2027-01-30T23:59:59+01:00", 26], ["2027-01-31T00:00:00+01:00", 0]]) {
+for (const [d, n] of [["2026-12-31T23:59:59+01:00", 0], ["2027-01-01T00:00:00+01:00", 37], ["2027-01-15T12:00:00+01:00", 37], ["2027-01-30T23:59:59+01:00", 37], ["2027-01-31T00:00:00+01:00", 0]]) {
   const a = S.appliquer(P, T(d)), b = N.appliquer(P, T(d));
   dire(JSON.stringify(a) === JSON.stringify(b), d + " serveur et navigateur différents");
   const r = a.filter((p) => p.ttc_plein); dire(r.length === n, d + " : " + r.length + " fiches remisées, attendu " + n);
@@ -18,13 +18,10 @@ const J = S.appliquer(P, T("2027-01-15")), base = (p) => P.find((x) => x.ean ===
 for (const p of J) if (p.ttc_plein) {
   dire(Math.round(p.promo * 100) === S.TAUX[p.famille] * 100, p.nom + " badge " + p.promo);
   dire(p.ttc_plein === base(p), p.nom + " : la référence n'est pas le prix de base");
-  dire(p.ttc <= D.prixRemise(base(p), T("2026-12-30")), p.nom + " plus cher qu'en décembre");
+  if (p.famille !== "Poudres coiffantes") dire(p.ttc <= D.prixRemise(base(p), T("2026-12-30")), p.nom + " plus cher qu'en décembre");
 }
-/* Poudres : prix de base −15 %, sans prix barré ni pourcentage. */
-const pd = J.filter((p) => p.famille === "Poudres coiffantes");
-for (const p of pd) { dire(p.ttc_plein === undefined && p.promo === undefined, p.nom + " annonce une réduction"); dire(Math.abs(p.ttc - base(p) * 0.85) <= 0.051, p.nom + " " + p.ttc); }
-dire(pd.find((p) => p.ean === "8684736671011").ttc === 10.1, "Flaming à 10,10 €");
-dire(Math.min(...pd.map((p) => p.ttc)) === 8.4, "« dès 8,40 € » n'est plus vrai");
+/* Poudres : toutes les 20 g de la gamme P et X5 à 11,90 → 10,10 €. */
+for (const p of J) if (/^POUDRE /.test(p.nom_court)) dire(p.ttc_plein === 11.9 && p.ttc === 10.1, p.nom_court + " " + p.ttc_plein + " → " + p.ttc);
 dire(JSON.stringify(S.appliquer(J, T("2027-01-15"))) === JSON.stringify(J), "appliquer deux fois change un prix");
 for (const [pays, d, v] of [["BE", "2027-01-01T12:00:00+01:00", false], ["BE", "2027-01-02T00:00:00+01:00", true], ["FR", "2027-01-05T12:00:00+01:00", false], ["FR", "2027-01-06T08:00:00+01:00", true], ["LU", "2027-01-31T00:00:00+01:00", false], ["CH", "2027-01-10", false]])
   dire(N.motPermis(pays, T(d)) === v, "mot soldes " + pays + " " + d);

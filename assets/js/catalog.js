@@ -16,7 +16,7 @@
   // écran d'accueil sauté. On reprend la main.
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-  const ASSET_V = "461";
+  const ASSET_V = "462";
 
   /* ── L'OFFRE DE DÉCEMBRE, DANS LA FENÊTRE D'ACCUEIL ────────────────────
    * Miroir daté de `functions/_calcul.js`. Le serveur fait foi ; cette
@@ -1160,7 +1160,7 @@
       const lire = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       enrichissement = Promise.all([import("/assets/js/galerie-commun.js?v=3"),
         lire("/assets/data/planches.json?v=3"), lire("/assets/data/conseils.json?v=1"),
-        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=2")]);
+        import("/assets/js/traduire-commun.js?v=1"), LANG === "fr" ? null : lire("/assets/data/traductions.json?v=3")]);
     }
     enrichissement.then(([G, pl, co, tc, dico]) => {
       const nom = sheet.querySelector(".sheet-name");
