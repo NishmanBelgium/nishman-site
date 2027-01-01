@@ -469,11 +469,7 @@
     if (!o || !o.ouverte || !j) { zone.hidden = true; zone.innerHTML = ""; return; }
     const x = j.textes();
     const montant = Number(o.montant || 0);
-    const max = 700;
-    const jauge = '<span class="janv-jauge" aria-hidden="true"><span class="janv-jauge-plein" style="width:'
-      + Math.max(3, Math.min(100, Math.round((montant / max) * 100))) + '%"></span>'
-      + (o.paliers || []).map((p) => '<span class="janv-cran' + (p.atteint ? " est-atteint" : "") + '" style="left:'
-        + Math.round((p.seuil / max) * 100) + '%"><span>' + p.seuil + "</span></span>").join("") + "</span>";
+    const jauge = j.etapes(montant);
     const manque = o.prochain
       ? '<p class="janv-cmd-manque">' + echapper(x.manque(euros(o.prochain.manque), o.prochain.pieces, x.produit[(o.paliers.find((p) => p.seuil === o.prochain.seuil) || {}).cle] || o.prochain.produit))
         + ' <a href="/produits/">' + echapper(x.completer) + "</a></p>"

@@ -1087,6 +1087,9 @@
     const b = boxCount();
     document.body.classList.toggle("has-float", u + b > 0);
     majOffreP1();
+    const jv = window.NishmanJanvier;
+    const totalJv = jv && u + b > 0 ? totalHT() : null;
+    if (jv) jv.maj(totalJv);
     if (u + b === 0) {
       bar.hidden = true;
       majOffreBarre();
@@ -1096,7 +1099,13 @@
     if (u) parts.push(T.articles(u));
     if (b) parts.push(T.box(b));
     bar.hidden = false;
-    bar.innerHTML = `<span class="fb-count">${u + b}</span> ${parts.join(" + ")} — ${T.seeSelection}`;
+    // Janvier 2027 : les trois barres de l'offre suivent le client pendant
+    // qu'il remplit son panier (offre-janvier.js).
+    const bande = jv ? jv.bande(totalJv) : "";
+    bar.classList.toggle("a-bande", !!bande);
+    bar.innerHTML = (bande ? '<span class="fb-ligne">' : "")
+      + `<span class="fb-count">${u + b}</span> ${parts.join(" + ")} — ${T.seeSelection}`
+      + (bande ? "</span>" + bande : "");
     majOffreBarre();
   }
 
@@ -1483,7 +1492,7 @@
         if (window.NishmanP1) {
           window.NishmanP1.poserDansTiroir(list, totalHT(), () => renderDrawer());
         }
-        // Janvier 2027 : la jauge des trois paliers (300, 500, 700 € HT) et
+        // Janvier 2027 : une barre par palier (300, 500, 700 € HT) et
         // les produits offerts déjà gagnés (offre-janvier.js).
         if (window.NishmanJanvier) window.NishmanJanvier.poserDansTiroir(list, totalHT());
       }
@@ -1668,6 +1677,16 @@
     // Black Friday pro : un parfum choisi (depuis le pop-up des 300 € HT
     // ou depuis le tiroir) se voit aussitôt dans le tiroir.
     if (window.NishmanP1) window.NishmanP1.surChoix(() => renderDrawer());
+
+    // Janvier 2027 : le menu des sortes offertes grise celles dont il ne
+    // reste pas 12 pièces une fois le panier servi.
+    if (window.NishmanJanvier) {
+      window.NishmanJanvier.surStock((ean) => {
+        const p = PRODUCTS.find((x) => x.ean === ean);
+        return !p || maxUnits(p) - piecesInCart(p) >= window.NishmanJanvier.PIECES;
+      });
+      window.NishmanJanvier.surChoix(() => renderDrawer());
+    }
 
     // La vue « poudres P1 », demandée par la bannière ou le pop-up de
     // l'offre (offre-p1.js), et les boutons qui ramènent au catalogue.

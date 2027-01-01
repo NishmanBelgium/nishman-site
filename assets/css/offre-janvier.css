@@ -23,51 +23,50 @@
   font-size: 11px;
   color: #8E8A8B;
 }
-.janv-jauge {
-  position: relative;
-  display: block;
-  height: 6px;
-  margin: 6px 0 18px;
-  border-radius: 3px;
-  background: #2a2a2a;
+/* Une barre par palier */
+.janv-etapes { display: grid; gap: 12px; }
+.janv-etape {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  grid-template-areas: "img txt etat" "img barre barre" ". choix choix";
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: center;
 }
-.janv-jauge-plein {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  border-radius: 3px;
-  background: #ED9B24;
-  transition: width .3s ease;
+.janv-etape > img { grid-area: img; align-self: start; width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 4px; }
+.janv-etape-txt { grid-area: txt; display: flex; flex-direction: column; line-height: 1.25; font-size: 13px; }
+.janv-etape-txt b { font-size: 11px; font-weight: 600; color: #A5A1A2; }
+.janv-etape-txt > span { font-weight: 700; }
+.janv-etape-etat { grid-area: etat; align-self: end; font-size: 12px; color: #A5A1A2; white-space: nowrap; }
+.janv-etape.est-en-cours .janv-etape-etat { color: #fff; font-weight: 700; }
+.janv-etape.est-atteinte .janv-etape-etat { color: #ED9B24; font-weight: 700; }
+.janv-barre { grid-area: barre; display: block; height: 6px; border-radius: 3px; background: #333; overflow: hidden; }
+.janv-barre > span { display: block; height: 100%; border-radius: 3px; background: #ED9B24; transition: width .35s ease; }
+@media (prefers-reduced-motion: reduce) { .janv-barre > span { transition: none; } }
+
+.janv-choix { grid-area: choix; display: flex; align-items: center; gap: 8px; }
+.janv-choix-lib { font-size: 12px; color: #A5A1A2; white-space: nowrap; }
+.janv-choix select {
+  flex: 1; min-width: 0; min-height: 40px; padding: 0 34px 0 12px;
+  font: 600 14px/1.2 inherit; font-family: inherit; color: #fff;
+  background: #1d1d1d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ED9B24' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid #3a3a3a; border-radius: 6px; appearance: none; -webkit-appearance: none; cursor: pointer;
 }
-.janv-cran {
-  position: absolute;
-  top: -3px;
-  width: 12px; height: 12px;
-  margin-left: -6px;
-  border-radius: 50%;
-  background: #2a2a2a;
-  border: 2px solid #101010;
-}
-.janv-cran.est-atteint { background: #ED9B24; }
-.janv-cran > span {
-  position: absolute;
-  top: 14px; left: 50%;
-  transform: translateX(-50%);
-  font-size: 10px;
-  color: #8E8A8B;
-  white-space: nowrap;
-}
-.janv-cran:last-child { margin-left: -12px; }
-.janv-cran:last-child > span { left: auto; right: 0; transform: none; }
+.janv-choix select:focus-visible { outline: 2px solid #ED9B24; outline-offset: 2px; }
+/* Sur téléphone, le bandeau ne montre le menu que pour le palier en cours ou gagné ; le panier les montre tous. */
+@media (max-width: 759px) { .janv-bandeau .janv-etape:not(.est-en-cours):not(.est-atteinte) .janv-choix { display: none; } .janv-choix select { font-size: 16px; } }
+
+/* Les mêmes barres, dans la barre flottante du catalogue */
+.float-bar.a-bande { font-family: inherit; border: 1px solid #3a3a3a; flex-direction: column; align-items: stretch; gap: 9px; border-radius: 16px; padding: 13px 18px 12px; width: min(440px, calc(100% - 28px)); max-width: none; }
+.fb-ligne { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.janv-bande { display: flex; flex-direction: column; gap: 7px; }
+.janv-bande .janv-barre { grid-area: auto; }
+.janv-bande-barres { display: grid; grid-template-columns: 3fr 2fr 2fr; gap: 4px; }
+.janv-bande-txt { font-size: 12.5px; font-weight: 600; line-height: 1.3; text-align: center; }
+@media (max-width: 900px) { body.has-float .to-top { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); } }
+
 .janv-manque { font-weight: 600; }
 .janv-manque.est-fini { color: #ED9B24; }
-.janv-gagne {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.janv-gagne img { width: 32px; height: 32px; object-fit: contain; background: #fff; border-radius: 4px; }
-.janv-gagne > span:nth-child(2) { flex: 1; }
-.janv-zero { color: #ED9B24; font-weight: 700; white-space: nowrap; }
 
 /* Le bandeau du catalogue */
 .janv-bandeau {
@@ -97,7 +96,8 @@
   font-size: clamp(20px, 3.2vw, 30px);
   line-height: .98;
 }
-.janv-bandeau-paliers { margin: 0 0 4px; font-size: 14px; }
+.janv-suivi { margin: 14px 0 12px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+@media (min-width: 760px) { .janv-bandeau .janv-etapes { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
 .janv-bandeau-note { margin: 0; font-size: 13px; color: #8E8A8B; }
 
 /* La page de commande */
@@ -117,9 +117,13 @@
   letter-spacing: .04em;
   font-size: 15px;
 }
-.janv-cmd .janv-jauge { background: #e9e9e9; }
-.janv-cmd .janv-cran { background: #e9e9e9; border-color: #fff; }
-.janv-cmd .janv-cran.est-atteint { background: #ED9B24; }
+.janv-cmd .janv-barre { background: #e4e4e4; }
+.janv-cmd .janv-etapes { margin: 12px 0 14px; }
+.janv-cmd .janv-etape > img { background: #f6f6f6; }
+.janv-cmd .janv-etape-txt b, .janv-cmd .janv-etape-etat { color: #6b6768; }
+.janv-cmd .janv-etape.est-en-cours .janv-etape-etat { color: #101010; }
+.janv-cmd .janv-etape.est-atteinte .janv-etape-etat { color: #B05600; }
+@media (min-width: 760px) { .janv-cmd .janv-etapes { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
 .janv-cmd-palier { margin: 14px 0 0; }
 .janv-cmd-palier > p { margin: 0 0 8px; font-weight: 600; font-size: 14px; }
 .janv-parfums { display: flex; flex-wrap: wrap; gap: 6px; }

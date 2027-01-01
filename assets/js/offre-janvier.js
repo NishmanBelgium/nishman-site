@@ -1,6 +1,6 @@
 /* ==========================================================================
-   OFFRE PRO DE JANVIER 2027 — côté navigateur : la jauge des trois paliers
-   dans le panier du catalogue, le bandeau du catalogue, et ce que la page de
+   OFFRE PRO DE JANVIER 2027 — côté navigateur : une barre de progression
+   par palier (bandeau du catalogue, barre flottante, panier) et ce que la page de
    commande montre des produits offerts.
 
    CE FICHIER NE DÉCIDE RIEN. Le serveur fait foi (functions/_offre_janvier.js) :
@@ -50,7 +50,7 @@
       titre: "Offre pro de janvier",
       bandeau: "Janvier : jusqu'à 36 produits offerts sur votre commande",
       paliers: "Dès 300 € HT : 12 eaux de Cologne · dès 500 € : + 12 poudres coiffantes · dès 700 € : + 12 Aqua Wax",
-      ajoutes: "Ajoutés automatiquement à votre commande, parfum au choix.",
+      ajoutes: "Choisissez une sorte par palier : vos 12 pièces s'ajoutent toutes seules à la commande.",
       manque: function (m, n, p) { return "Plus que " + m + " HT pour recevoir " + n + " " + p + " offertes"; },
       gagne: function (n, p, parfum) { return n + " " + p + " offertes · " + parfum; },
       tout: "Les trois cadeaux de janvier sont gagnés",
@@ -58,6 +58,10 @@
       choisir: function (p) { return "Parfum de vos " + PIECES + " " + p + " offertes :"; },
       ligne: "Offert — offre pro de janvier",
       offert: "Offert",
+      seuil: function (n) { return "Dès " + n + " € HT"; },
+      reste: function (m) { return "encore " + m; },
+      sorte: "Votre sorte",
+      epuise: "épuisé",
       completer: "Compléter mon panier",
       stock: "Ce parfum n'est plus disponible en quantité suffisante : choisissez-en un autre.",
     },
@@ -66,7 +70,7 @@
       titre: "Pro-actie januari",
       bandeau: "Januari: tot 36 gratis producten bij uw bestelling",
       paliers: "Vanaf € 300 excl. btw: 12 eau de colognes · vanaf € 500: + 12 stylingpoeders · vanaf € 700: + 12 Aqua Wax",
-      ajoutes: "Automatisch toegevoegd aan uw bestelling, geur naar keuze.",
+      ajoutes: "Kies één soort per drempel: uw 12 stuks worden automatisch aan de bestelling toegevoegd.",
       manque: function (m, n, p) { return "Nog " + m + " excl. btw voor " + n + " gratis " + p; },
       gagne: function (n, p, parfum) { return n + " gratis " + p + " · " + parfum; },
       tout: "De drie geschenken van januari zijn binnen",
@@ -74,6 +78,10 @@
       choisir: function (p) { return "Geur van uw " + PIECES + " gratis " + p + ":"; },
       ligne: "Gratis — pro-actie januari",
       offert: "Gratis",
+      seuil: function (n) { return "Vanaf € " + n + " excl. btw"; },
+      reste: function (m) { return "nog " + m; },
+      sorte: "Uw soort",
+      epuise: "uitverkocht",
       completer: "Mijn mandje aanvullen",
       stock: "Deze geur is niet meer voldoende beschikbaar: kies een andere.",
     },
@@ -82,7 +90,7 @@
       titre: "January pro offer",
       bandeau: "January: up to 36 free products with your order",
       paliers: "From €300 excl. VAT: 12 colognes · from €500: + 12 styling powders · from €700: + 12 Aqua Wax",
-      ajoutes: "Added to your order automatically, scent of your choice.",
+      ajoutes: "Pick one variety per tier: your 12 pieces are added to the order automatically.",
       manque: function (m, n, p) { return "Only " + m + " excl. VAT left to get " + n + " free " + p; },
       gagne: function (n, p, parfum) { return n + " free " + p + " · " + parfum; },
       tout: "All three January gifts unlocked",
@@ -90,6 +98,10 @@
       choisir: function (p) { return "Scent of your " + PIECES + " free " + p + ":"; },
       ligne: "Free — January pro offer",
       offert: "Free",
+      seuil: function (n) { return "From €" + n + " excl. VAT"; },
+      reste: function (m) { return m + " to go"; },
+      sorte: "Your pick",
+      epuise: "sold out",
       completer: "Add to my basket",
       stock: "This scent is no longer available in sufficient quantity: please pick another.",
     },
@@ -152,14 +164,75 @@
     try { w.localStorage.removeItem(CLE_CHOIX); } catch (e) { /* rien */ }
   }
 
-  /* La jauge : trois crans (300, 500, 700), remplie jusqu'au total HT. */
-  function jauge(total) {
-    var max = 700, part = Math.max(3, Math.min(100, Math.round((total / max) * 100)));
-    return '<span class="janv-jauge" aria-hidden="true"><span class="janv-jauge-plein" style="width:' + part + '%"></span>'
-      + PALIERS.map(function (p) {
-          return '<span class="janv-cran' + (total >= p.seuil ? " est-atteint" : "") + '" style="left:'
-            + Math.round((p.seuil / max) * 100) + '%"><span>' + p.seuil + "</span></span>";
-        }).join("") + "</span>";
+  /* Une barre par palier (demande de Dilhan, 1/01/2027) : la première se remplit
+     de 0 à 300 € HT, la deuxième de 300 à 500, la troisième de 500 à 700. Ce que
+     le palier offre est écrit à côté de sa barre, avec la photo du produit.
+     `total` null (prix verrouillés, panier vide) : les barres restent vides. */
+  function part(i, total) {
+    var bas = i ? PALIERS[i - 1].seuil : 0, haut = PALIERS[i].seuil;
+    return Math.max(0, Math.min(1, ((Number(total) || 0) - bas) / (haut - bas)));
+  }
+  function barre(i, total) {
+    // Jamais pleine avant le seuil exact : 99 % au plus.
+    var p = part(i, total), l = p >= 1 ? 100 : Math.min(99, Math.round(p * 100));
+    return '<span class="janv-barre"><span style="width:' + l + '%"></span></span>';
+  }
+  function prochainDe(total) {
+    for (var i = 0; i < PALIERS.length; i++) if ((Number(total) || 0) < PALIERS[i].seuil) return PALIERS[i];
+    return null;
+  }
+  /* Une seule sorte par palier : un menu, rien d'autre. Le choix est gardé et
+     repris tel quel à la commande ; le serveur vérifie encore le stock. */
+  var dispo = function () { return true; };
+  function menu(p) {
+    var x = t(), r = retenu(p);
+    return '<label class="janv-choix"><span class="janv-choix-lib">' + echapper(x.sorte) + "</span>"
+      + '<select data-janv-choix="' + p.cle + '" aria-label="' + echapper(x.choisir(x.produit[p.cle])) + '">'
+      + p.liste.map(function (l) {
+          var ok = dispo(l[0]);
+          return '<option value="' + l[0] + '"' + (l[0] === r[0] ? " selected" : "") + (ok ? "" : " disabled") + ">"
+            + echapper(l[1] + (ok ? "" : " — " + x.epuise)) + "</option>";
+        }).join("") + "</select></label>";
+  }
+  document.addEventListener("change", function (e) {
+    var s = e.target && e.target.getAttribute && e.target.getAttribute("data-janv-choix");
+    if (!s) return;
+    retenir(s, e.target.value);
+    maj(dernier);
+  });
+  function etapes(total, avecMenu) {
+    var x = t(), suivant = prochainDe(total);
+    return '<span class="janv-etapes">' + PALIERS.map(function (p, i) {
+      var atteint = (Number(total) || 0) >= p.seuil;
+      return '<span class="janv-etape' + (atteint ? " est-atteinte" : (total > 0 && p === suivant ? " est-en-cours" : "")) + '">'
+        + '<img src="' + IMAGES + retenu(p)[0] + '.webp" alt="" width="40" height="40" loading="lazy" />'
+        + '<span class="janv-etape-txt"><b>' + echapper(x.seuil(p.seuil)) + "</b>"
+        + "<span>" + (i ? "+ " : "") + PIECES + " " + echapper(x.produit[p.cle]) + "</span></span>"
+        + barre(i, total)
+        + (avecMenu ? menu(p) : "")
+        + '<span class="janv-etape-etat">' + echapper(atteint ? x.offert : (total > 0 ? x.reste(euros(p.seuil - total)) : "")) + "</span>"
+        + "</span>";
+    }).join("") + "</span>";
+  }
+  function phrase(total) {
+    var x = t(), p = prochainDe(total);
+    return p ? x.manque(euros(p.seuil - total), PIECES, x.produit[p.cle]) : x.tout;
+  }
+  /** La bande de la barre flottante : trois barres fines et ce qui manque. */
+  function bande(total) {
+    if (!ouverte() || !(total > 0)) return "";
+    return '<span class="janv-bande"><span class="janv-bande-barres" aria-hidden="true">'
+      + PALIERS.map(function (p, i) { return barre(i, total); }).join("") + "</span>"
+      + '<span class="janv-bande-txt">' + echapper(phrase(total)) + "</span></span>";
+  }
+  /** Le panier a changé : le bandeau du catalogue suit. */
+  function maj(total) {
+    dernier = total;
+    document.querySelectorAll(".janv-bandeau .janv-suivi").forEach(function (h) { h.innerHTML = suivi(total); });
+  }
+  var dernier = null;
+  function suivi(total) {
+    return etapes(total, true) + (total > 0 && !prochainDe(total) ? '<span class="janv-manque est-fini">' + echapper(t().tout) + "</span>" : "");
   }
 
   /**
@@ -168,22 +241,10 @@
    */
   function poserDansTiroir(liste, total) {
     if (!liste || !ouverte() || !(total > 0)) return;
-    var x = t(), gagnes = [], prochain = null;
-    PALIERS.forEach(function (p) {
-      if (total >= p.seuil) gagnes.push(p);
-      else if (!prochain) prochain = p;
-    });
+    var x = t();
     var html = '<div class="janv-tiroir">'
       + '<span class="janv-titre">' + echapper(x.titre) + "</span>"
-      + jauge(total)
-      + (prochain
-          ? '<span class="janv-manque">' + echapper(x.manque(euros(prochain.seuil - total), PIECES, x.produit[prochain.cle])) + "</span>"
-          : '<span class="janv-manque est-fini">' + echapper(x.tout) + "</span>")
-      + gagnes.map(function (p) {
-          var r = retenu(p);
-          return '<span class="janv-gagne"><img src="' + IMAGES + r[0] + '.webp" alt="" width="32" height="32" loading="lazy" />'
-            + "<span>" + echapper(x.gagne(PIECES, x.produit[p.cle], r[1])) + '</span><span class="janv-zero">0,00 €</span></span>';
-        }).join("")
+      + suivi(total)
       + "</div>";
     liste.insertAdjacentHTML("beforeend", html);
   }
@@ -197,7 +258,7 @@
     s.setAttribute("aria-label", x.titre);
     s.innerHTML = '<p class="janv-bandeau-sur">' + echapper(x.titre) + "</p>"
       + '<p class="janv-bandeau-titre">' + echapper(x.bandeau) + "</p>"
-      + '<p class="janv-bandeau-paliers">' + echapper(x.paliers) + "</p>"
+      + '<div class="janv-suivi" aria-live="polite">' + suivi(dernier) + "</div>"
       + '<p class="janv-bandeau-note">' + echapper(x.ajoutes) + "</p>";
     return s;
   }
@@ -220,6 +281,10 @@
     oublier: oublier,
     surChoix: function (f) { if (typeof f === "function") abonnes.push(f); },
     poserDansTiroir: poserDansTiroir,
+    bande: bande,
+    maj: maj,
+    surStock: function (f) { if (typeof f === "function") dispo = f; },
+    etapes: etapes,
     textes: t,
     image: function (ean) { return IMAGES + ean + ".webp"; },
     echapper: echapper,
