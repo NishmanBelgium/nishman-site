@@ -14,16 +14,31 @@
 
 import { catalogue, echapper, origine } from "./_boutique.js";
 import { disponibiliteAnnoncee } from "./_stock.js";
+import { REGLES } from "./_calcul_b2c.js";
 
 const TITRE_MAX = 150;
 const DESC_MAX = 5000;
 
-// Les pays servis, et ce que coûte le port chez chacun. On annonce le
-// tarif plein : Merchant Center ne sait pas exprimer « offert au-delà de
-// 29,90 € », et annoncer moins que la réalité est un motif de sanction.
-// Promettre 4,95 € puis livrer gratuitement ne déçoit personne.
+// Les pays servis, et ce que coûte le port chez chacun. Le tarif plein d'un
+// côté, et le seuil de livraison offerte de l'autre (free_shipping_threshold) :
+// une ancienne note disait que Merchant Center ne savait pas l'exprimer, c'est
+// faux (support.google.com/merchants/answer/14768922, lu le 2/01/2027).
 const PAYS = ["BE", "FR", "LU"];
 const PORT = "4.95 EUR";
+const FRANCO = REGLES.franco.toFixed(2) + " EUR";
+// Jours ouvrables : expédié sous 48 h, puis 3 à 5 jours de transport. Sans ces
+// délais, Google classe notre livraison « incomplète » en France.
+const DELAIS = { min_handling_time: 1, max_handling_time: 2, min_transit_time: 3, max_transit_time: 5 };
+
+/* Shopping préfère le packshot sur fond blanc ; la photo 2027 passe en seconde
+   image. Les références entrées fin décembre n'ont que la photo 2027 : elle est
+   alors l'image principale. Oublier une ligne ici = fiche refusée par Google ;
+   essais/flux-google.test.mjs vérifie que chaque image existe. */
+const SANS_PACKSHOT = new Set([
+  "8682035084167", "8682035084174", "8682035084198", "8682035084204", "8682035084211", "8682035084228",
+  "8682035084235", "8682035084242", "8682035084860", "8684736676061", "8684736676504", "8684736676511",
+  "8684736675095", "8682035082248", "8682035081746", "8682035082392", "8682035082378",
+]);
 
 /* Catégories Google, relevées dans la taxonomie officielle
    (taxonomy-with-ids). Une catégorie fausse classe mal l'article ;
@@ -112,7 +127,8 @@ function article(p, base, dispo) {
   const nom = p.nom_court || p.nom;
   const titre = couper(["NISHMAN", nom, p.volume].filter(Boolean).join(" "), TITRE_MAX);
   const lien = base + "/boutique/" + p.slug + "/";
-  const image = base + "/assets/img/products/" + String(p.image).replace("-2027b", ""); // Shopping garde les packshots sur fond blanc
+  const photo = base + "/assets/img/products/" + p.image;
+  const image = SANS_PACKSHOT.has(String(p.ean)) ? photo : photo.replace("-2027b", "");
 
   const lignes = [
     "<g:id>" + echapper(p.ean) + "</g:id>",
@@ -120,6 +136,7 @@ function article(p, base, dispo) {
     "<g:description>" + echapper(couper(p.desc_fr, DESC_MAX)) + "</g:description>",
     "<g:link>" + echapper(lien) + "</g:link>",
     "<g:image_link>" + echapper(image) + "</g:image_link>",
+    ...(photo !== image ? ["<g:additional_image_link>" + echapper(photo) + "</g:additional_image_link>"] : []),
     "<g:availability>" + (dispo === false ? "out_of_stock" : "in_stock") + "</g:availability>",
     "<g:price>" + Number(p.ttc).toFixed(2) + " EUR</g:price>",
     "<g:brand>NISHMAN</g:brand>",
@@ -142,7 +159,11 @@ function article(p, base, dispo) {
     lignes.push(
       "<g:shipping>\n        <g:country>" + pays + "</g:country>" +
       "\n        <g:service>Point relais</g:service>" +
-      "\n        <g:price>" + PORT + "</g:price>\n      </g:shipping>"
+      "\n        <g:price>" + PORT + "</g:price>" +
+      Object.entries(DELAIS).map(([k, v]) => `\n        <g:${k}>${v}</g:${k}>`).join("") +
+      "\n      </g:shipping>",
+      "<g:free_shipping_threshold>\n        <g:country>" + pays + "</g:country>" +
+      "\n        <g:price_threshold>" + FRANCO + "</g:price_threshold>\n      </g:free_shipping_threshold>"
     );
   }
 
