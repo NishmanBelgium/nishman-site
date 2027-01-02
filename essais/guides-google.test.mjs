@@ -42,3 +42,6 @@ test("les pages sont au plan du site", () => {
   const plan = readFileSync(new URL("../functions/sitemap.xml.js", import.meta.url), "utf8");
   for (const s of PAGES) assert.ok(plan.includes(`"/${s}/"`), s);
 });
+test("aucun guide ne pousse un produit sous alerte", () => {
+  for (const s of PAGES) for (const ean of ["8682035088455", "8682035084655"]) assert.ok(!lire(s).includes(ean), `${s} → ${ean}`);
+});

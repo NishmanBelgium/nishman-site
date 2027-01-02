@@ -135,7 +135,9 @@ def page(slug, titre, desc, h1, reponse, boutons, corps, faq, image, nom_fil, la
 
 M1, M2, M3, M4, M5 = "8682035081074", "8682035086437", "8682035081050", "8682035081081", "8682035081098"
 M6, M7, M8, M9, M12 = "8682035081326", "8682035085072", "8682035085089", "8682035085096", "8684736673671"
-A1, A5, S1, S6 = "8682035088455", "8682035088486", "8682035088547", "8682035083672"
+# Jamais l'Aqua Wax 01 Gumgum (8682035088455) ici : dossier de sécurité ouvert,
+# « produit rappelé » chez Google (coffre, produits/alerte-dbp-aqua-wax-01-gumgum.md).
+A5, A7, S1, S6 = "8682035088486", "8682035088509", "8682035088547", "8682035083672"
 LIGHT, ULTRA, GUM, X5, X1, TEXT = "8682035088851", "8682035084518", "8684736670991", "8684736673572", "8684736671387", "8684736672810"
 SPRAY, MOUSSE, GEL = "8682035084815", "8684736673657", "8682035089964"
 
@@ -154,7 +156,7 @@ page("cire-cheveux-homme",
     ("Cheveux épais ou indisciplinés", M5, "Fibre Matte Look M5", "Tenue 5 sur 5. Ses fibres accrochent les mèches entre elles."),
     ("Coiffé-décoiffé", M3, "Matte Paste M3", "Tenue souple. Casse la forme et donne du relief."),
     ("Coupe courte texturée", M2, "Matte Clay M2", "Argile à la kératine, tenue 5 sur 5. Épaissit le cheveu."),
-    ("Effet brillant", A1, "Aqua Wax 01 Gumgum", "Cire à l'eau, tenue et brillance élevées."),
+    ("Effet brillant", A5, "Aqua Wax 05 Keratin", "Cire à l'eau, tenue forte et brillance intense."),
     ("Mèches séparées, effet toile", S1, "Spider Wax S1 Black Widow", "Cire fibreuse, tenue forte et flexible."),
   ]) + f'''
 <h2>Cire, pâte, argile, cire à l'eau : les différences</h2>
@@ -163,7 +165,7 @@ page("cire-cheveux-homme",
 <tr><td>Argile</td><td>Mat et sec</td><td>Coupes courtes, envie d'épaisseur</td><td>{lien(M2,"M2")}</td></tr>
 <tr><td>Cire fibreuse</td><td>Mat</td><td>Cheveux épais, texture marquée</td><td>{lien(M5,"M5")}, {lien(M9,"M9")}, {lien(M12,"M12 au sel de mer")}</td></tr>
 <tr><td>Crème coiffante</td><td>Brillance naturelle</td><td>Style classique et soigné</td><td>{lien(M8,"M8")}</td></tr>
-<tr><td>Cire à l'eau</td><td>Brillant</td><td>Coiffures plaquées, raies, effet net</td><td>{lien(A1,"Aqua Wax 01")}, {lien(A5,"05 kératine")}</td></tr>
+<tr><td>Cire à l'eau</td><td>Brillant</td><td>Coiffures plaquées, raies, effet net</td><td>{lien(A5,"Aqua Wax 05")}, {lien(A7,"07 Gold One")}</td></tr>
 <tr><td>Cire Spider</td><td>Légèrement brillant</td><td>Mèches séparées, matière visible</td><td>{lien(S1,"S1")}, {lien(S6,"S6 kératine")}</td></tr>
 </tbody></table></div>
 
@@ -299,7 +301,7 @@ page("france",
   [("Acheter à l'unité", "/boutique/"), ("Je suis un salon", "/produits/"), ("WhatsApp", "https://wa.me/32489970087"), ("Instagram", "https://www.instagram.com/nishman.be.fr/")],
   "<h2>Les produits NISHMAN les plus demandés</h2>" + cartes([
     ("Cire mate", M1, "Matte Paste Argan M1", "Tenue 4 sur 5, sans brillance."),
-    ("Cire à l'eau", A1, "Aqua Wax 01 Gumgum", "Tenue et brillance élevées."),
+    ("Cire à l'eau", A7, "Aqua Wax 07 Gold One", "Fini brillant, part en un shampoing."),
     ("Cire Spider", S1, "Spider Wax S1 Black Widow", "Fils façon toile d'araignée."),
     ("Poudre coiffante", LIGHT, "Poudre Light Control P1", "Volume immédiat à la racine."),
     ("Spray au sel", SPRAY, "Sea Salt Spray 01", "Volume et texture, effet plage."),
