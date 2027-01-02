@@ -162,6 +162,16 @@ const FAMILLES = {
   },
 };
 
+/* Le guide qui aide à choisir dans la famille (janvier 2027). En français
+   seulement : les guides n'existent pas dans les autres langues. */
+const GUIDES = {
+  "mat-wax": ["/cire-cheveux-homme/", "Laquelle choisir ? Lire le guide des cires."],
+  "aqua-wax": ["/cire-cheveux-homme/", "Laquelle choisir ? Lire le guide des cires."],
+  "spider": ["/cire-cheveux-homme/", "Laquelle choisir ? Lire le guide des cires."],
+  "poudres-coiffantes": ["/poudre-coiffante-homme/", "Laquelle choisir, comment l'utiliser ? Lire le guide."],
+  "gels-mousses": ["/spray-sel-cheveux/", "Comment utiliser le spray au sel ? Lire le guide."],
+};
+
 /* L'ordre d'affichage des familles, et pourquoi il est écrit ici.
  *
  * ORDRE valait `Object.keys(FAMILLES)`, c'est-à-dire l'ordre dans lequel
@@ -470,7 +480,8 @@ function page(slug, f, produits, base, indexable, l) {
 <main class="fam-page">
   <div class="fiche-tete"><a class="fam-retour" href="/boutique/">← Toute la boutique</a>${choixLangue(l, "famille/" + slug)}</div>
   <h1 class="fam-titre">${echapper(f.h1)}</h1>
-  <p class="fam-intro">${echapper(f.intro)}</p>
+  <p class="fam-intro">${echapper(f.intro)}${GUIDES[slug] && l === "fr"
+    ? ` <a href="${GUIDES[slug][0]}">${echapper(GUIDES[slug][1])}</a>` : ""}</p>
   <p class="fam-compte">${produits.length} référence${produits.length > 1 ? "s" : ""} ·
      expédition sous 2 jours ouvrables vers la Belgique, la France et le Luxembourg.</p>
 
@@ -549,6 +560,9 @@ export function pied() {
         <p>Expédition sous 2 jours ouvrables</p>
         <a href="/conditions-de-vente/">Conditions générales de vente</a>
         <a href="/retractation/">Formulaire de rétractation</a>
+        <a href="/cire-cheveux-homme/">Guide : choisir sa cire</a>
+        <a href="/poudre-coiffante-homme/">Guide : la poudre coiffante</a>
+        <a href="/spray-sel-cheveux/">Guide : le spray au sel</a>
       </div>
       <div>
         <h3>Nous joindre</h3>
@@ -556,6 +570,7 @@ export function pied() {
         <a href="https://www.instagram.com/nishman.be.fr/" target="_blank" rel="noopener">Instagram</a>
         <a href="https://www.facebook.com/profile.php?id=61592867044572" target="_blank" rel="noopener">Facebook</a>
         <a href="/">Accueil Nishman</a>
+        <a href="/france/">NISHMAN en France</a>
       </div>
       <div>
         <h3>NBD Distribution SRL</h3>

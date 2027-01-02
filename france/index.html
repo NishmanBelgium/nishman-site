@@ -1,217 +1,94 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8" />
+<meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>NISHMAN France — distributeur officiel pour les pros</title>
-<meta name="description" content="NISHMAN pour les salons et barbershops français : tarifs professionnels, vente au carton, livraison depuis la Belgique en deux jours ouvrables." />
-<meta name="theme-color" content="#0a0a0a" />
-  <link rel="canonical" href="https://nishman.be/france/" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="Nishman — NBD Distribution Belgium" />
+<title>NISHMAN France : boutique de l&#x27;importateur officiel</title>
+<meta name="description" content="Achetez NISHMAN en France auprès de l&#x27;importateur officiel : cires, poudres coiffantes et eaux de Cologne. Livraison offerte dès 29,90 €." />
+<link rel="canonical" href="https://nishman.be/france/" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+<link rel="apple-touch-icon" href="/assets/pwa/icon-192.png?v=205" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="NISHMAN — importateur officiel" />
 <meta property="og:url" content="https://nishman.be/france/" />
-<meta property="og:title" content="NISHMAN France — distributeur officiel pour les pros" />
-<meta property="og:description" content="NISHMAN pour les salons et barbershops français : tarifs professionnels, vente au carton, livraison depuis la Belgique en deux jours ouvrables." />
-<meta property="og:image" content="https://nishman.be/assets/img/share.png" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:locale" content="fr_BE" />
+<meta property="og:title" content="NISHMAN France : boutique de l&#x27;importateur officiel" />
+<meta property="og:description" content="Achetez NISHMAN en France auprès de l&#x27;importateur officiel : cires, poudres coiffantes et eaux de Cologne. Livraison offerte dès 29,90 €." />
+<meta property="og:image" content="https://nishman.be/assets/img/products/8682035081074-2027b.webp" />
+<meta property="og:locale" content="fr_FR" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
-<link rel="apple-touch-icon" href="/assets/pwa/icon-192.png?v=205" />
-<style>
-:root{
-  --noir:#0a0a0a; --noir-2:#141416; --ligne:rgba(255,255,255,.10);
-  --or:#ff8a00; --or-clair:#ffb340; --blanc:#f4f4f5; --gris:#8b8b93;
-  --display:"Space Grotesk",sans-serif; --body:"Manrope",system-ui,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{
-  background:var(--noir); color:var(--blanc); font-family:var(--body);
-  display:flex; flex-direction:column; align-items:center;
-  padding:44px 20px 32px; min-height:100dvh; position:relative; overflow-x:hidden;
-}
-/* halo doré très discret derrière le logo */
-body::before{
-  content:""; position:fixed; top:-28%; left:50%; width:150vw; height:70vh;
-  transform:translateX(-50%);
-  background:radial-gradient(closest-side,rgba(255,138,0,.16),transparent 70%);
-  pointer-events:none;
-}
-.shell{width:100%; max-width:400px; position:relative; z-index:1}
-
-.logo{display:block; width:186px; max-width:62%; height:auto; margin:0 auto 22px}
-.baseline{
-  font-family:var(--display); font-size:12px; font-weight:700;
-  letter-spacing:.2em; text-transform:uppercase; color:var(--or);
-  text-align:center; margin:0 0 6px;
-}
-.pays{font-size:13px; color:var(--gris); text-align:center; margin:0 0 34px}
-
-.liens{display:flex; flex-direction:column; gap:12px}
-.lien{
-  display:flex; align-items:center; gap:14px;
-  padding:16px 18px; border-radius:16px;
-  background:var(--noir-2); border:1px solid var(--ligne);
-  color:var(--blanc); text-decoration:none;
-  transition:border-color .18s ease, transform .18s cubic-bezier(.16,1,.3,1);
-}
-.lien:hover,.lien:focus-visible{border-color:rgba(255,138,0,.55); transform:translateY(-2px)}
-.lien:focus-visible{outline:2px solid var(--or); outline-offset:3px}
-.pastille{
-  width:9px; height:9px; border-radius:50%; flex:none;
-  background:linear-gradient(135deg,var(--or-clair),var(--or));
-  box-shadow:0 0 12px rgba(255,138,0,.55);
-}
-.lien-txt{flex:1; min-width:0}
-.lien-titre{font-family:var(--display); font-size:15px; font-weight:700; line-height:1.2}
-.lien-sous{font-size:12px; color:var(--gris); margin-top:3px}
-.chevron{color:var(--gris); font-size:17px; flex:none}
-
-.langues{display:flex; justify-content:center; gap:6px; margin:32px 0 0; flex-wrap:wrap}
-.langue{
-  border:1px solid var(--ligne); background:transparent; color:var(--gris);
-  font-family:var(--body); font-size:11.5px; font-weight:700;
-  padding:6px 11px; border-radius:999px; cursor:pointer;
-  transition:color .15s, border-color .15s;
-}
-.langue:hover{color:var(--blanc)}
-.langue.on{color:var(--noir); background:var(--or); border-color:var(--or)}
-
-.pied{
-  margin-top:28px; padding-top:20px; border-top:1px solid var(--ligne);
-  text-align:center; font-size:11.5px; line-height:1.7; color:#5f6068;
-}
-.pied a{color:#5f6068}
-@media (max-width:360px){ .lien{padding:14px 15px} .logo{width:150px} }
-@media (prefers-reduced-motion:reduce){ .lien{transition:none} }
-</style>
-  <link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Manrope:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="/assets/css/base.css?v=355" />
+<link rel="stylesheet" href="/assets/css/boutique.css?v=453" />
+<link rel="stylesheet" href="/assets/css/guide.css?v=1" />
+<link rel="stylesheet" href="/assets/css/consentement.css?v=359" />
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://nishman.be/"}, {"@type": "ListItem", "position": 2, "name": "NISHMAN en France", "item": "https://nishman.be/france/"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Où acheter NISHMAN en France ?", "acceptedAnswer": {"@type": "Answer", "text": "Sur la boutique en ligne de NBD Distribution, l'importateur officiel pour la France, la Belgique et le Luxembourg, ou chez votre barbeur s'il travaille avec la marque."}}, {"@type": "Question", "name": "NISHMAN est une marque de quel pays ?", "acceptedAnswer": {"@type": "Answer", "text": "NISHMAN est une marque turque de coiffage et de soin pour hommes, fabriquée par ASIL Group à Istanbul."}}, {"@type": "Question", "name": "Nish Man ou NISHMAN ?", "acceptedAnswer": {"@type": "Answer", "text": "C'est la même marque. Elle s'écrit NISHMAN, en un seul mot."}}, {"@type": "Question", "name": "Quels sont les délais ?", "acceptedAnswer": {"@type": "Answer", "text": "Nous expédions sous 48 h. Comptez ensuite en général quatre à cinq jours pour le transport."}}, {"@type": "Question", "name": "Peut-on devenir salon revendeur ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Ouvrez un compte professionnel avec votre SIRET ou votre numéro de TVA."}}]}, {"@context": "https://schema.org", "@type": "OnlineStore", "name": "NISHMAN — NBD Distribution SRL", "url": "https://nishman.be/", "email": "contact@nishman.be", "telephone": "+32489970087", "vatID": "BE0817750283", "image": "https://nishman.be/assets/img/share.png", "address": {"@type": "PostalAddress", "streetAddress": "Avenue Léopold III 21", "postalCode": "7134", "addressLocality": "Binche", "addressCountry": "BE"}, "areaServed": [{"@type": "Country", "name": "France"}, {"@type": "Country", "name": "Belgique"}, {"@type": "Country", "name": "Luxembourg"}], "brand": {"@type": "Brand", "name": "NISHMAN"}}]</script>
 </head>
 <body>
+<div class="ruban">Livraison offerte dès 29,90 € · Expédié sous 48 h · Belgique, France, Luxembourg</div>
+<header class="bar"><div class="wrap bar-in">
+  <a class="logo" href="/" aria-label="Nishman, accueil"><img src="/assets/img/nishman.svg" alt="Nishman" /></a>
+  <div class="bar-sp"></div>
+  <a class="pill pill-gold" href="/boutique/">Boutique</a>
+</div></header>
+<section class="guide-tete"><div class="wrap">
+  <p class="guide-fil"><a href="/">Accueil</a> › NISHMAN en France</p>
+  <h1>NISHMAN France : achetez chez l'importateur officiel</h1>
+  <p class="guide-reponse">NBD Distribution importe officiellement NISHMAN en France, en Belgique et au Luxembourg. Cires, poudres coiffantes, eaux de Cologne et soins de la barbe arrivent directement de l'usine et partent de notre dépôt sous 48 h, partout en France.</p>
+  <p class="guide-boutons"><a href="/boutique/" class="fort">Acheter à l&#x27;unité</a><a href="/produits/">Je suis un salon</a><a href="https://wa.me/32489970087">WhatsApp</a><a href="https://www.instagram.com/nishman.be.fr/">Instagram</a></p>
+</div></section>
+<main class="doc">
+<h2>Les produits NISHMAN les plus demandés</h2><ul class="guide-choix"><li class="guide-carte"><a href="/boutique/matte-paste-argan-m1-8682035081074/"><img src="/assets/img/products/8682035081074-2027b.webp" alt="Matte Paste Argan M1" width="900" height="900" loading="lazy" decoding="async" /><span><span class="envie">Cire mate</span><b>Matte Paste Argan M1</b><span class="trait">Tenue 4 sur 5, sans brillance.</span></span></a></li><li class="guide-carte"><a href="/boutique/aqua-wax-01-gumgum-8682035088455/"><img src="/assets/img/products/8682035088455-2027b.webp" alt="Aqua Wax 01 Gumgum" width="900" height="900" loading="lazy" decoding="async" /><span><span class="envie">Cire à l&#x27;eau</span><b>Aqua Wax 01 Gumgum</b><span class="trait">Tenue et brillance élevées.</span></span></a></li><li class="guide-carte"><a href="/boutique/aqua-spider-wax-s1-black-widow-8682035088547/"><img src="/assets/img/products/8682035088547-2027b.webp" alt="Spider Wax S1 Black Widow" width="900" height="900" loading="lazy" decoding="async" /><span><span class="envie">Cire Spider</span><b>Spider Wax S1 Black Widow</b><span class="trait">Fils façon toile d&#x27;araignée.</span></span></a></li><li class="guide-carte"><a href="/boutique/poudre-light-control-p1-8682035088851/"><img src="/assets/img/products/8682035088851-2027b.webp" alt="Poudre Light Control P1" width="900" height="900" loading="lazy" decoding="async" /><span><span class="envie">Poudre coiffante</span><b>Poudre Light Control P1</b><span class="trait">Volume immédiat à la racine.</span></span></a></li><li class="guide-carte"><a href="/boutique/sea-salt-spray-01-keratin-aloe-vera-8682035084815/"><img src="/assets/img/products/8682035084815-2027b.webp" alt="Sea Salt Spray 01" width="900" height="900" loading="lazy" decoding="async" /><span><span class="envie">Spray au sel</span><b>Sea Salt Spray 01</b><span class="trait">Volume et texture, effet plage.</span></span></a></li><li class="guide-carte"><a href="/boutique/after-shave-cologne-no-00-northern-lights-8682035088004/"><img src="/assets/img/products/8682035088004-2027b.webp" alt="Cologne N°00 Northern Lights" width="900" height="900" loading="lazy" decoding="async" /><span><span class="envie">Eau de Cologne</span><b>Cologne N°00 Northern Lights</b><span class="trait">La touche finale du barbershop.</span></span></a></li></ul>
+<p>Vous hésitez ? Lisez <a href="/cire-cheveux-homme/">quelle cire choisir</a> ou <a href="/poudre-coiffante-homme/">comment utiliser une poudre coiffante</a>.</p>
 
-<main class="shell">
-<h1 class="titre-moteur">NISHMAN France — distributeur officiel pour les coiffeurs et barbiers</h1>
-  <img class="logo" src="/assets/img/logo-gold.png" alt="Nishman" />
-  <p class="baseline" id="t-baseline"></p>
-  <p class="pays">France</p>
+<h2>Livraison en France</h2>
+<ul>
+<li>Commande expédiée sous 48 h.</li>
+<li>Livraison en point relais offerte dès 29,90 € d'achat.</li>
+<li>Produits à l'unité, sans créer de compte.</li>
+</ul>
 
-  <nav class="liens" id="liens"></nav>
+<h2>Comment savoir si un produit NISHMAN vient du réseau officiel ?</h2>
+<p>La marque se trouve aussi chez des vendeurs en ligne qui ne font pas partie de notre réseau. Pour la marchandise que nous importons, nous connaissons le lot, la date de fabrication et le circuit de transport, et nous avons la documentation de sécurité du fabricant. Pour un produit acheté ailleurs, nous ne pouvons apporter ni garantie ni service après-vente.</p>
+<p>Un doute sur un flacon ? <a href="mailto:contact@nishman.be">Envoyez-nous une photo du lot</a> : nous vous dirons s'il vient de chez nous.</p>
 
-  <div class="langues" id="langues"></div>
+<h2>Salons de coiffure et barbershops</h2>
+<p>Ouvrez un compte professionnel pour voir vos prix salon et commander au carton, à toute heure. Le port est offert à partir de 500 € HT en France. Nos commerciaux se déplacent dans le nord et l'est du pays, et le showroom reçoit sur rendez-vous, sept jours sur sept.</p>
+<p><a href="/grossiste-barbier/">Nos conditions pour les salons</a> · <a href="/importateur-officiel/">Notre rôle d'importateur officiel</a></p>
 
-  <footer class="pied">
-    <p>NBD Distribution SRL — showroom : Avenue Léopold III 21, 7134 Binche</p>
-    <p>TVA BE 0817.750.283 — <a href="mailto:contact@nishman.be">contact@nishman.be</a></p>
-    <p><a href="/mentions-legales/">Mentions légales</a> · <a href="/confidentialite/">Politique de confidentialité</a>
-        <a href="#" data-cons-rouvrir>Gérer mes cookies</a></p>
-  </footer>
+<h2>Questions fréquentes</h2><h3>Où acheter NISHMAN en France ?</h3><p>Sur la <a href="/boutique/">boutique en ligne</a> de NBD Distribution, l'importateur officiel pour la France, la Belgique et le Luxembourg, ou chez votre barbeur s'il travaille avec la marque.</p><h3>NISHMAN est une marque de quel pays ?</h3><p>NISHMAN est une marque turque de coiffage et de soin pour hommes, fabriquée par ASIL Group à Istanbul.</p><h3>Nish Man ou NISHMAN ?</h3><p>C'est la même marque. Elle s'écrit NISHMAN, en un seul mot.</p><h3>Quels sont les délais ?</h3><p>Nous expédions sous 48 h. Comptez ensuite en général quatre à cinq jours pour le transport.</p><h3>Peut-on devenir salon revendeur ?</h3><p>Oui. <a href="/produits/">Ouvrez un compte professionnel</a> avec votre SIRET ou votre numéro de TVA.</p>
 </main>
-
-<script>
-(function () {
-  "use strict";
-
-  // ---- Liens. Modifier ici suffit : le QR du véhicule ne change jamais. ----
-  var LIENS = {
-    site:      "https://nishman.be/produits/",
-    instagram: "https://www.instagram.com/nishmanfr_be/",
-    facebook:  "https://www.facebook.com/share/19Kw4PGMRF/",
-    whatsapp:  "https://wa.me/32489970087",
-  };
-
-  var T = {
-    fr: { baseline:"Importateur officiel",
-          site:"Catalogue", siteS:"Toute la gamme professionnelle",
-          insta:"Instagram", instaS:"Nouveautés et coulisses",
-          fb:"Facebook", fbS:"Actualités",
-          wa:"WhatsApp", waS:"Écrire au service commercial",
-          msg:"Bonjour, je vous contacte au sujet des produits Nishman." },
-    en: { baseline:"Official importer",
-          site:"Catalogue", siteS:"The full professional range",
-          insta:"Instagram", instaS:"News and behind the scenes",
-          fb:"Facebook", fbS:"Updates",
-          wa:"WhatsApp", waS:"Message our sales team",
-          msg:"Hello, I am contacting you about Nishman products." },
-    nl: { baseline:"Officiële invoerder",
-          site:"Catalogus", siteS:"Het volledige professionele gamma",
-          insta:"Instagram", instaS:"Nieuws en achter de schermen",
-          fb:"Facebook", fbS:"Nieuws",
-          wa:"WhatsApp", waS:"Schrijf naar onze verkoopdienst",
-          msg:"Hallo, ik neem contact op over de Nishman-producten." },
-    de: { baseline:"Offizieller Importeur",
-          site:"Katalog", siteS:"Das gesamte Profisortiment",
-          insta:"Instagram", instaS:"Neuheiten und Einblicke",
-          fb:"Facebook", fbS:"Aktuelles",
-          wa:"WhatsApp", waS:"Schreiben Sie unserem Vertrieb",
-          msg:"Guten Tag, ich melde mich wegen der Nishman-Produkte." },
-    tr: { baseline:"Resmî ithalatçı",
-          site:"Katalog", siteS:"Tüm profesyonel seri",
-          insta:"Instagram", instaS:"Yenilikler ve kulis",
-          fb:"Facebook", fbS:"Güncellemeler",
-          wa:"WhatsApp", waS:"Satış ekibimize yazın",
-          msg:"Merhaba, Nishman ürünleri hakkında yazıyorum." },
-  };
-
-  var LANGUES = [["fr","FR"],["en","EN"],["nl","NL"],["de","DE"],["tr","TR"]];
-
-  // Langue du téléphone si elle est gérée, français sinon.
-  function langueInitiale() {
-    try {
-      var m = localStorage.getItem("nishman-lang");
-      if (m && T[m]) return m;
-    } catch (e) {}
-    var n = (navigator.language || "fr").slice(0, 2).toLowerCase();
-    return T[n] ? n : "fr";
-  }
-
-  var lang = langueInitiale();
-
-  function dessiner() {
-    var t = T[lang];
-    document.documentElement.lang = lang;
-    document.getElementById("t-baseline").textContent = t.baseline;
-
-    var items = [
-      { url: LIENS.site, titre: t.site, sous: t.siteS },
-      { url: LIENS.instagram, titre: t.insta, sous: t.instaS },
-      { url: LIENS.facebook, titre: t.fb, sous: t.fbS },
-      { url: LIENS.whatsapp ? LIENS.whatsapp + "?text=" + encodeURIComponent(t.msg) : "",
-        titre: t.wa, sous: t.waS },
-    ].filter(function (i) { return i.url; });   // un lien vide ne s'affiche pas
-
-    document.getElementById("liens").innerHTML = items.map(function (i) {
-      return '<a class="lien" href="' + i.url + '" target="_blank" rel="noopener">' +
-               '<span class="pastille" aria-hidden="true"></span>' +
-               '<span class="lien-txt">' +
-                 '<span class="lien-titre">' + i.titre + '</span>' +
-                 '<span class="lien-sous">' + i.sous + '</span>' +
-               '</span>' +
-               '<span class="chevron" aria-hidden="true">&rsaquo;</span>' +
-             '</a>';
-    }).join("");
-
-    document.getElementById("langues").innerHTML = LANGUES.map(function (l) {
-      return '<button class="langue' + (l[0] === lang ? " on" : "") + '" data-l="' + l[0] + '">' +
-             l[1] + '</button>';
-    }).join("");
-  }
-
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest ? e.target.closest(".langue") : null;
-    if (!b) return;
-    lang = b.getAttribute("data-l");
-    try { localStorage.setItem("nishman-lang", lang); } catch (err) {}
-    dessiner();
-  });
-
-  dessiner();
-})();
-</script>
+<footer class="pied">
+  <div class="wrap">
+    <div class="pied-cols">
+      <div>
+        <h3>Nos guides</h3>
+        <a href="/cire-cheveux-homme/">Choisir sa cire cheveux</a>
+        <a href="/poudre-coiffante-homme/">Choisir sa poudre coiffante</a>
+        <a href="/spray-sel-cheveux/">Le spray au sel de mer</a>
+        <a href="/france/">NISHMAN en France</a>
+      </div>
+      <div>
+        <h3>Acheter</h3>
+        <a href="/boutique/">Boutique en ligne</a>
+        <a href="/grossiste-barbier/">Salons et barbershops</a>
+        <a href="/importateur-officiel/">Importateur officiel</a>
+        <a href="/conditions-de-vente/">Conditions générales de vente</a>
+      </div>
+      <div>
+        <h3>NBD Distribution SRL</h3>
+        <p>Siège social : Rue de la Poire d'Or 26, 7033 Mons<br />Showroom : Avenue Léopold III 21, 7134 Binche</p>
+        <p>TVA BE 0817.750.283</p>
+        <a href="mailto:contact@nishman.be">contact@nishman.be</a>
+        <a href="/mentions-legales/">Mentions légales</a>
+        <a href="/confidentialite/">Politique de confidentialité</a>
+        <a href="#" data-cons-rouvrir>Gérer mes cookies</a>
+      </div>
+    </div>
+    <div class="pied-bas">Importateur officiel NISHMAN pour la Belgique, la France et le Luxembourg.</div>
+  </div>
+</footer>
 <script src="/assets/js/mesure.js?v=436" defer></script>
 <script src="/assets/js/consentement.js?v=395" defer></script>
 </body>

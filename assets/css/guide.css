@@ -1,0 +1,28 @@
+/* Guides et page France (janvier 2027). Ne dépend que des variables de
+   base.css et des blocs communs de boutique.css (.ruban, .bar, .doc, .pied). */
+.guide-tete { background: var(--noir); color: var(--encre-inverse); padding: 40px 0 44px; }
+.guide-tete .wrap { max-width: 860px; }
+.guide-fil { font-size: 13px; margin: 0 0 14px; color: var(--encre-inverse-douce); }
+.guide-fil a { color: inherit; }
+.guide-tete h1 { margin: 0 0 14px; font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.02; }
+.guide-reponse { margin: 0; font-size: 1.08rem; line-height: 1.55; max-width: 62ch; }
+.guide-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+.guide-boutons a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 999px;
+  text-decoration: none; font-weight: 700; border: 1px solid var(--filet-sombre); color: var(--encre-inverse); }
+.guide-boutons a.fort { background: var(--orange); border-color: var(--orange); color: #101010; }
+.guide-boutons a:focus-visible, .guide-carte a:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.guide-choix { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 620px) { .guide-choix { grid-template-columns: 1fr 1fr; } }
+.guide-carte a { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; height: 100%;
+  background: var(--blanc); border: 1px solid var(--gris); border-radius: 14px; padding: 12px; text-decoration: none; color: var(--encre); }
+.guide-carte a:hover { border-color: var(--orange); }
+.guide-carte img { width: 92px; height: 92px; object-fit: contain; background: var(--gris-fond); border-radius: 10px; }
+.guide-carte .envie { display: block; font-size: 13px; color: var(--encre-douce); }
+.guide-carte b { display: block; font-size: 1.02rem; line-height: 1.25; margin: 2px 0 4px; }
+.guide-carte .trait { display: block; font-size: 13.5px; line-height: 1.4; }
+.guide-table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 18px 0; }
+.guide-table th, .guide-table td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--gris); }
+.guide-table th { font-size: 13px; color: var(--encre-douce); }
+.guide-defile { overflow-x: auto; }
+.doc ol li, .doc ul li { margin: 0 0 8px; }
+.guide-tete + .doc { padding-top: 0; }
